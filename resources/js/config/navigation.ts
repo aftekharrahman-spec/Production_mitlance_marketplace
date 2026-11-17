@@ -45,6 +45,7 @@ export const buyerNav: NavGroup[] = [
             { title: 'Orders', url: '/orders', icon: ShoppingBag },
             { title: 'My Jobs', url: '/jobs/mine', icon: Briefcase },
             { title: 'Contracts', url: '/contracts', icon: ScrollText },
+            { title: 'Disputes', url: '/disputes', icon: Gavel },
             { title: 'Billing', url: '/billing', icon: Wallet },
         ],
     },
@@ -79,7 +80,8 @@ export const sellerNav: NavGroup[] = [
         items: [
             { title: 'Earnings', url: '/seller/earnings', icon: BadgeDollarSign },
             { title: 'Analytics', url: '/seller/analytics', icon: BarChart3, soon: true },
-            { title: 'Reviews', url: '/seller/reviews', icon: Star, soon: true },
+            { title: 'Reviews', url: '/seller/reviews', icon: Star },
+            { title: 'Disputes', url: '/disputes', icon: Gavel },
         ],
     },
 ];
@@ -91,7 +93,7 @@ export const supportNav: NavGroup[] = [
             { title: 'Overview', url: '/support', icon: LayoutGrid },
             { title: 'Tickets', url: '/support/tickets', icon: Ticket, soon: true },
             { title: 'Live Chat', url: '/support/chat', icon: Inbox, soon: true },
-            { title: 'Disputes', url: '/support/disputes', icon: Gavel, soon: true },
+            { title: 'Disputes', url: '/support/disputes', icon: Gavel },
         ],
     },
     {
@@ -115,6 +117,7 @@ export const adminNav: NavGroup[] = [
             { title: 'Verifications', url: '/admin/kyc', icon: ShieldCheck, permission: 'kyc.review' },
             { title: 'Gigs', url: '/admin/gigs', icon: Package, permission: 'gigs.moderate' },
             { title: 'Flagged Messages', url: '/admin/messages/flagged', icon: MessagesSquare, permission: 'gigs.moderate' },
+            { title: 'Disputes', url: '/support/disputes', icon: Gavel, permission: 'disputes.resolve' },
             { title: 'Jobs', url: '/admin/jobs', icon: Briefcase, permission: 'jobs.moderate', soon: true },
             { title: 'Categories', url: '/admin/categories', icon: FolderTree, permission: 'categories.manage', soon: true },
         ],

@@ -1,4 +1,5 @@
 import { GigCard, type GigCardItem } from '@/components/gigs/gig-card';
+import { ReviewCard, type ReviewItem } from '@/components/reviews/review-components';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,7 @@ interface GigShowProps {
     isPreview?: boolean;
     isSaved?: boolean;
     relatedGigs?: GigCardItem[];
+    reviews?: ReviewItem[];
     gig: {
         id: number;
         title: string;
@@ -81,7 +83,7 @@ interface GigShowProps {
     };
 }
 
-export default function GigShow({ isPreview = false, isSaved = false, relatedGigs = [], gig, seller }: GigShowProps) {
+export default function GigShow({ isPreview = false, isSaved = false, relatedGigs = [], reviews = [], gig, seller }: GigShowProps) {
     const { auth } = usePage<SharedData>().props;
     const getInitials = useInitials();
     const visualMedia = gig.media.filter((m) => m.type === 'image' || m.type === 'video');
@@ -446,6 +448,18 @@ export default function GigShow({ isPreview = false, isSaved = false, relatedGig
                                             </div>
                                         );
                                     })}
+                                </div>
+                            </section>
+                        )}
+
+                        {/* Verified Client Reviews */}
+                        {reviews.length > 0 && (
+                            <section className="space-y-3">
+                                <h2 className="font-display text-xl font-bold">Client Reviews ({reviews.length})</h2>
+                                <div className="space-y-3">
+                                    {reviews.map((review) => (
+                                        <ReviewCard key={review.id} review={review} />
+                                    ))}
                                 </div>
                             </section>
                         )}

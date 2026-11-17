@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Public;
 use App\Enums\GigMediaType;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
+use App\Models\Review;
 use App\Models\SellerProfile;
 use App\Models\User;
 use App\Presenters\GigCardPresenter;
@@ -66,6 +67,27 @@ class SellerProfileController extends Controller
                 'skills' => $profile !== null ? $profile->skills->pluck('name')->values()->all() : [],
             ],
             'gigs' => GigCardPresenter::collection($activeGigs, $request->user()),
+            'reviews' => $seller->reviewsReceived()
+                ->where('is_public', true)
+                ->with(['reviewer:id,name,username,avatar_path,country_code', 'gig:id,title,slug'])
+                ->limit(10)
+                ->get()
+                ->map(fn (Review $r) => [
+                    'id' => $r->id,
+                    'reviewer_name' => $r->reviewer->name,
+                    'reviewer_username' => $r->reviewer->username,
+                    'reviewer_avatar' => $r->reviewer->avatar,
+                    'country_code' => $r->reviewer->country_code,
+                    'gig_title' => $r->gig?->title,
+                    'overall_rating' => $r->overall_rating,
+                    'rating_communication' => $r->rating_communication,
+                    'rating_quality' => $r->rating_quality,
+                    'rating_value' => $r->rating_value,
+                    'comment' => $r->comment,
+                    'reply' => $r->reply,
+                    'created_at' => $r->created_at?->toIso8601String(),
+                ])
+                ->values(),
         ]);
     }
 }

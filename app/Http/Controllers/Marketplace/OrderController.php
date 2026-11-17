@@ -99,6 +99,8 @@ class OrderController extends Controller
             'extensionRequests',
             'cancellationRequests',
             'events.actor:id,name',
+            'reviews.reviewer:id,name,username,avatar_path',
+            'dispute',
         ]);
 
         return Inertia::render('orders/show', [

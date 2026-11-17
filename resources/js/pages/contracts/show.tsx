@@ -1,4 +1,5 @@
 import { WorkflowStatusBadge } from '@/components/jobs/job-badges';
+import { ReviewCard, ReviewFormCard } from '@/components/reviews/review-components';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,7 @@ import {
     CheckCircle2,
     Clock,
     Download,
+    Gavel,
     Lock,
     MessagesSquare,
     Paperclip,
@@ -29,7 +31,7 @@ import {
 import { useState } from 'react';
 
 function MilestoneCard({ contract, milestone }: { contract: ContractWorkspace; milestone: ContractMilestoneItem }) {
-    const [mode, setMode] = useState<'none' | 'submit' | 'revision' | 'refund'>('none');
+    const [mode, setMode] = useState<'none' | 'submit' | 'revision' | 'refund' | 'dispute'>('none');
 
     const submitForm = useForm<{ submission_note: string; files: File[] }>({
         submission_note: '',
@@ -38,6 +40,12 @@ function MilestoneCard({ contract, milestone }: { contract: ContractWorkspace; m
 
     const revisionForm = useForm({ revision_note: '' });
     const refundForm = useForm({ reason: '' });
+    const disputeForm = useForm<{ reason_category: string; summary: string; description: string; files: File[] }>({
+        reason_category: 'scope_mismatch',
+        summary: '',
+        description: '',
+        files: [],
+    });
 
     const fundMilestone = () => {
         router.post(route('contracts.milestones.fund', { contract: contract.id, milestone: milestone.id }));
@@ -75,6 +83,13 @@ function MilestoneCard({ contract, milestone }: { contract: ContractWorkspace; m
                 refundForm.reset();
                 setMode('none');
             },
+        });
+    };
+
+    const sendDispute = (e: React.FormEvent) => {
+        e.preventDefault();
+        disputeForm.post(route('contracts.milestones.disputes.store', { contract: contract.id, milestone: milestone.id }), {
+            forceFormData: true,
         });
     };
 
@@ -162,6 +177,13 @@ function MilestoneCard({ contract, milestone }: { contract: ContractWorkspace; m
                             Refund Milestone
                         </Button>
                     )}
+
+                    {milestone.can_dispute && (
+                        <Button type="button" size="sm" variant="outline" onClick={() => setMode(mode === 'dispute' ? 'none' : 'dispute')}>
+                            <Gavel className="size-3.5 text-amber-500" />
+                            Dispute Milestone
+                        </Button>
+                    )}
                 </div>
 
                 {mode === 'submit' && (
@@ -212,6 +234,37 @@ function MilestoneCard({ contract, milestone }: { contract: ContractWorkspace; m
                         {refundForm.errors.reason && <p className="text-xs text-rose-500">{refundForm.errors.reason}</p>}
                         <Button type="submit" size="sm" variant="destructive" disabled={refundForm.processing}>
                             Confirm Escrow Refund
+                        </Button>
+                    </form>
+                )}
+
+                {mode === 'dispute' && (
+                    <form onSubmit={sendDispute} className="space-y-2.5 rounded-lg border border-amber-500/35 bg-amber-500/5 p-3 text-xs">
+                        <p className="font-semibold">Open Milestone Dispute</p>
+                        <select
+                            value={disputeForm.data.reason_category}
+                            onChange={(e) => disputeForm.setData('reason_category', e.target.value)}
+                            className="border-input bg-background h-8 w-full rounded-md border px-2 text-xs"
+                        >
+                            <option value="scope_mismatch">Scope Mismatch</option>
+                            <option value="quality_issue">Deliverable Quality Issue</option>
+                            <option value="late_delivery">Missed Deadline</option>
+                            <option value="unresponsive">Unresponsive Counterparty</option>
+                            <option value="other">Other</option>
+                        </select>
+                        <Input
+                            placeholder="Brief summary headline..."
+                            value={disputeForm.data.summary}
+                            onChange={(e) => disputeForm.setData('summary', e.target.value)}
+                        />
+                        <Textarea
+                            rows={2}
+                            placeholder="Describe evidence and requested milestone split or resolution..."
+                            value={disputeForm.data.description}
+                            onChange={(e) => disputeForm.setData('description', e.target.value)}
+                        />
+                        <Button type="submit" size="sm" variant="destructive" disabled={disputeForm.processing}>
+                            Submit Dispute &amp; Hold Escrow
                         </Button>
                     </form>
                 )}
@@ -559,6 +612,40 @@ export default function ContractShow({ contract }: { contract: ContractWorkspace
                                     )}
                                 </div>
                             </>
+                        )}
+
+                        {contract.dispute && (
+                            <Card className="border-amber-500/35 bg-amber-500/10">
+                                <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+                                    <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200">
+                                        <Gavel className="size-5 shrink-0" />
+                                        <div>
+                                            <p className="font-semibold">
+                                                Contract Dispute Active: {contract.dispute.dispute_number} ({contract.dispute.status_label})
+                                            </p>
+                                            <p className="text-xs opacity-90">Milestone actions are frozen until Support/Admin settlement.</p>
+                                        </div>
+                                    </div>
+                                    <Button size="sm" asChild className="bg-amber-600 text-white hover:bg-amber-700">
+                                        <Link href={route('disputes.show', contract.dispute.id)}>Open Case Room</Link>
+                                    </Button>
+                                </CardContent>
+                            </Card>
+                        )}
+
+                        {contract.abilities.can_review && <ReviewFormCard postUrl={route('contracts.reviews.store', contract.id)} />}
+
+                        {(contract.reviews?.length ?? 0) > 0 && (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle className="text-lg">Contract Reviews</CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-3">
+                                    {contract.reviews!.map((rev) => (
+                                        <ReviewCard key={rev.id} review={rev} />
+                                    ))}
+                                </CardContent>
+                            </Card>
                         )}
                     </div>
 

@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 Schedule::command('orders:auto-complete')->hourly();
 Schedule::command('wallet:settle-clearance')->hourly();
+Schedule::command('sellers:recompute-levels')->daily();

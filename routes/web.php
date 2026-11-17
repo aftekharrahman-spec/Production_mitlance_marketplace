@@ -16,11 +16,13 @@ use App\Http\Controllers\Marketplace\ConnectsController;
 use App\Http\Controllers\Marketplace\ContractController;
 use App\Http\Controllers\Marketplace\CustomOfferController;
 use App\Http\Controllers\Marketplace\DashboardController;
+use App\Http\Controllers\Marketplace\DisputeController;
 use App\Http\Controllers\Marketplace\InboxController;
 use App\Http\Controllers\Marketplace\OrderController;
 use App\Http\Controllers\Marketplace\OrderPaymentController;
 use App\Http\Controllers\Marketplace\OrderWorkflowController;
 use App\Http\Controllers\Marketplace\ProposalController;
+use App\Http\Controllers\Marketplace\ReviewController;
 use App\Http\Controllers\Marketplace\SavedGigController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Public\CategoryController;
@@ -38,6 +40,7 @@ use App\Http\Controllers\Seller\GigWizardController;
 use App\Http\Controllers\Seller\OnboardingController;
 use App\Http\Controllers\Seller\VerificationController;
 use App\Http\Controllers\Support\DashboardController as SupportDashboardController;
+use App\Http\Controllers\Support\DisputeModerationController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -76,6 +79,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('invoices/{invoice}', [BillingController::class, 'showInvoice'])->name('invoices.show');
     Route::get('invoices/{invoice}/download', [BillingController::class, 'downloadInvoicePdf'])->name('invoices.download');
+
+    Route::get('disputes/{dispute}', [DisputeController::class, 'show'])->name('disputes.show');
+    Route::post('disputes/{dispute}/evidence', [DisputeController::class, 'postEvidence'])->name('disputes.evidence.store');
+    Route::get('disputes/{dispute}/evidence/{evidence}/files/{index}', [DisputeController::class, 'downloadEvidenceFile'])->name('disputes.evidence.download');
 });
 
 /*
@@ -211,7 +218,18 @@ Route::middleware(['auth', 'verified', 'member'])->group(function () {
             Route::post('payout-methods', [EarningsController::class, 'storePayoutMethod'])->name('payout-methods.store');
             Route::post('payout-methods/{payoutMethod}/default', [EarningsController::class, 'setDefaultPayoutMethod'])->name('payout-methods.default');
             Route::delete('payout-methods/{payoutMethod}', [EarningsController::class, 'destroyPayoutMethod'])->name('payout-methods.destroy');
+
+            Route::get('reviews', [ReviewController::class, 'sellerIndex'])->name('reviews.index');
         });
+
+    Route::post('orders/{order}/reviews', [ReviewController::class, 'storeForOrder'])->name('orders.reviews.store');
+    Route::post('contracts/{contract}/reviews', [ReviewController::class, 'storeForContract'])->name('contracts.reviews.store');
+    Route::post('reviews/{review}/reply', [ReviewController::class, 'reply'])->name('reviews.reply');
+
+    Route::get('disputes', [DisputeController::class, 'index'])->name('disputes.index');
+    Route::post('orders/{order}/disputes', [DisputeController::class, 'openForOrder'])->name('orders.disputes.store');
+    Route::post('contracts/{contract}/milestones/{milestone}/disputes', [DisputeController::class, 'openForMilestone'])->name('contracts.milestones.disputes.store');
+    Route::post('disputes/{dispute}/withdraw', [DisputeController::class, 'withdraw'])->name('disputes.withdraw');
 
     Route::get('billing', [BillingController::class, 'index'])->name('billing.index');
     Route::put('billing/profile', [BillingController::class, 'updateProfile'])->name('billing.profile.update');
@@ -227,6 +245,10 @@ Route::middleware(['auth', 'verified', 'permission:'.Permission::AccessSupport->
     ->name('support.')
     ->group(function () {
         Route::get('/', SupportDashboardController::class)->name('dashboard');
+        Route::get('disputes', [DisputeModerationController::class, 'index'])->name('disputes.index');
+        Route::post('disputes/{dispute}/claim', [DisputeModerationController::class, 'claim'])->name('disputes.claim');
+        Route::post('disputes/{dispute}/escalate', [DisputeModerationController::class, 'escalate'])->name('disputes.escalate');
+        Route::post('disputes/{dispute}/resolve', [DisputeModerationController::class, 'resolve'])->name('disputes.resolve');
     });
 
 /*

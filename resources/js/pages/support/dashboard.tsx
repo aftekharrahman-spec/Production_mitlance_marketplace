@@ -5,8 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useAuth } from '@/hooks/use-auth';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head } from '@inertiajs/react';
-import { AlertTriangle, Clock, Gavel, Inbox, LifeBuoy, Ticket } from 'lucide-react';
+import { Head, Link } from '@inertiajs/react';
+import { AlertTriangle, ArrowRight, Clock, Gavel, Inbox, LifeBuoy, Ticket } from 'lucide-react';
 
 interface SupportStats {
     openTickets: number;
@@ -80,19 +80,23 @@ export default function SupportDashboard({ stats }: { stats: SupportStats }) {
                                 <Gavel className="size-5 text-amber-500" />
                                 Dispute Resolution Center
                             </CardTitle>
-                            <CardDescription>Evidence review &amp; escrow mediation arrive in Phase 7.</CardDescription>
+                            <CardDescription>Review active evidence threads, mediate, and escalate complex disputes.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-3 text-sm">
                             <div className="border-border/70 bg-muted/20 rounded-xl border p-3.5">
-                                <p className="font-medium">Agent Capabilities Ready</p>
+                                <p className="font-medium">Live Mediation Queue Ready ({stats.openDisputes} Active)</p>
                                 <ul className="text-muted-foreground mt-2 list-inside list-disc space-y-1 text-xs">
-                                    <li>
-                                        Scoped permission: <code className="text-foreground">support.access</code>
-                                    </li>
-                                    <li>Isolated from buyer/seller marketplace checkout</li>
-                                    <li>Staff cannot place orders or publish gigs</li>
+                                    <li>Inspect disputed orders &amp; contract milestones read-only</li>
+                                    <li>Post internal mediation notes &amp; escalate cases to Admin</li>
                                 </ul>
                             </div>
+                            <Link
+                                href={route('support.disputes.index')}
+                                className="bg-brand-600 hover:bg-brand-700 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold text-white transition-colors"
+                            >
+                                Open Disputes Queue
+                                <ArrowRight className="size-3.5" />
+                            </Link>
                         </CardContent>
                     </Card>
                 </div>

@@ -107,4 +107,47 @@ class PlatformSetting extends Model
             'require_kyc_approved' => true,
         ], is_array($configured) ? $configured : []);
     }
+
+    /**
+     * Configurable thresholds for automatic seller level promotion/demotion.
+     *
+     * @return array<string, array{min_orders: int, min_earnings_cents: int, min_rating: float, min_reviews: int, min_completion_rate: float, min_on_time_rate: float}>
+     */
+    public static function sellerLevelRules(): array
+    {
+        $configured = self::getValue('seller_level_rules', []);
+
+        $defaults = [
+            'level_1' => [
+                'min_orders' => 3,
+                'min_earnings_cents' => 25000,
+                'min_rating' => 4.2,
+                'min_reviews' => 1,
+                'min_completion_rate' => 85.0,
+                'min_on_time_rate' => 85.0,
+            ],
+            'level_2' => [
+                'min_orders' => 10,
+                'min_earnings_cents' => 200000,
+                'min_rating' => 4.5,
+                'min_reviews' => 3,
+                'min_completion_rate' => 90.0,
+                'min_on_time_rate' => 90.0,
+            ],
+            'top_rated' => [
+                'min_orders' => 20,
+                'min_earnings_cents' => 1000000,
+                'min_rating' => 4.7,
+                'min_reviews' => 5,
+                'min_completion_rate' => 95.0,
+                'min_on_time_rate' => 95.0,
+            ],
+        ];
+
+        if (! is_array($configured)) {
+            return $defaults;
+        }
+
+        return array_replace_recursive($defaults, $configured);
+    }
 }

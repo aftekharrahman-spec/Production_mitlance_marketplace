@@ -9,7 +9,10 @@ use App\Enums\TimesheetStatus;
 use App\Models\Contract;
 use App\Models\ContractMilestone;
 use App\Models\ContractTimesheet;
+use App\Models\Dispute;
+use App\Models\Review;
 use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 
 class ContractPresenter
 {
@@ -52,6 +55,9 @@ class ContractPresenter
         $isBuyer = $contract->buyer_id === $viewer->id;
         $isSeller = $contract->seller_id === $viewer->id;
         $isActive = $contract->status === ContractStatus::Active;
+
+        /** @var Dispute|null $dispute */
+        $dispute = $contract->dispute;
 
         $fundedEscrowCents = (int) $contract->milestones
             ->whereIn('status', [MilestoneStatus::Funded, MilestoneStatus::Submitted, MilestoneStatus::RevisionRequested])
@@ -120,9 +126,13 @@ class ContractPresenter
                 ])->values()->all(),
                 'can_fund' => $isBuyer && $isActive && $m->status === MilestoneStatus::Draft,
                 'can_submit' => $isSeller && $isActive && in_array($m->status, [MilestoneStatus::Funded, MilestoneStatus::RevisionRequested], true),
-                'can_approve' => $isBuyer && $m->status === MilestoneStatus::Submitted,
-                'can_request_revision' => $isBuyer && $m->status === MilestoneStatus::Submitted,
-                'can_refund' => $isBuyer && in_array($m->status, [MilestoneStatus::Funded, MilestoneStatus::RevisionRequested, MilestoneStatus::Submitted], true),
+                'can_approve' => $isBuyer && $isActive && $m->status === MilestoneStatus::Submitted,
+                'can_request_revision' => $isBuyer && $isActive && $m->status === MilestoneStatus::Submitted,
+                'can_refund' => $isBuyer && $isActive && in_array($m->status, [MilestoneStatus::Funded, MilestoneStatus::RevisionRequested, MilestoneStatus::Submitted], true),
+                'can_dispute' => ($isBuyer || $isSeller)
+                    && $isActive
+                    && $dispute === null
+                    && in_array($m->status, [MilestoneStatus::Funded, MilestoneStatus::RevisionRequested, MilestoneStatus::Submitted], true),
             ])->values()->all(),
             'timesheets' => $contract->timesheets->map(fn (ContractTimesheet $ts) => [
                 'id' => $ts->id,
@@ -137,12 +147,35 @@ class ContractPresenter
                 'status' => $ts->status->value,
                 'status_label' => $ts->status->label(),
                 'review_note' => $ts->review_note,
-                'can_approve_pay' => $isBuyer && $ts->status === TimesheetStatus::Submitted,
+                'can_approve_pay' => $isBuyer && $isActive && $ts->status === TimesheetStatus::Submitted,
+            ])->values()->all(),
+            'dispute' => $dispute !== null ? [
+                'id' => $dispute->id,
+                'dispute_number' => $dispute->dispute_number,
+                'status' => $dispute->status->value,
+                'status_label' => $dispute->status->label(),
+            ] : null,
+            'reviews' => $contract->reviews->map(fn (Review $r) => [
+                'id' => $r->id,
+                'reviewer_id' => $r->reviewer_id,
+                'reviewer_name' => $r->reviewer->name,
+                'reviewer_role' => $r->reviewer_role,
+                'overall_rating' => $r->overall_rating,
+                'rating_communication' => $r->rating_communication,
+                'rating_quality' => $r->rating_quality,
+                'rating_value' => $r->rating_value,
+                'comment' => $r->comment,
+                'reply' => $r->reply,
+                'can_reply' => Gate::forUser($viewer)->allows('reply', $r),
+                'created_at' => $r->created_at?->toIso8601String(),
             ])->values()->all(),
             'abilities' => [
                 'can_add_milestone' => $isBuyer && $isActive && $contract->contract_type === JobContractType::Fixed,
                 'can_log_timesheet' => $isSeller && $isActive && $contract->contract_type === JobContractType::Hourly,
                 'can_end_contract' => ($isBuyer || $isSeller) && $isActive && ! $hasPendingEscrow,
+                'can_review' => in_array($contract->status, [ContractStatus::Completed, ContractStatus::Ended], true)
+                    && ($isBuyer || $isSeller)
+                    && ! $contract->reviews->contains('reviewer_id', $viewer->id),
             ],
         ];
     }

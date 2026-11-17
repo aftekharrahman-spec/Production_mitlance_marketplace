@@ -1,5 +1,6 @@
 import { GigCard, type GigCardItem } from '@/components/gigs/gig-card';
 import { Reveal, Stagger, StaggerItem } from '@/components/motion';
+import { ReviewCard, type ReviewItem } from '@/components/reviews/review-components';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -48,7 +49,7 @@ interface PublicSeller {
     skills: string[];
 }
 
-export default function SellerProfileShow({ seller, gigs }: { seller: PublicSeller; gigs: GigCardItem[] }) {
+export default function SellerProfileShow({ seller, gigs, reviews = [] }: { seller: PublicSeller; gigs: GigCardItem[]; reviews?: ReviewItem[] }) {
     const { auth } = usePage<SharedData>().props;
     const getInitials = useInitials();
 
@@ -302,6 +303,17 @@ export default function SellerProfileShow({ seller, gigs }: { seller: PublicSell
                                     </Button>
                                 </CardContent>
                             </Card>
+                        )}
+
+                        {reviews.length > 0 && (
+                            <div className="space-y-4 pt-4">
+                                <h2 className="font-display text-xl font-bold">Verified Client Reviews ({seller.reviews_count})</h2>
+                                <div className="space-y-3">
+                                    {reviews.map((review) => (
+                                        <ReviewCard key={review.id} review={review} />
+                                    ))}
+                                </div>
+                            </div>
                         )}
                     </div>
                 </div>

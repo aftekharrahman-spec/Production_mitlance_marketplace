@@ -65,6 +65,11 @@ International freelance services and project marketplace built with **Laravel 12
 - Buyer Billing & Tax Portal (`/billing`, `/invoices/{invoice}`, `/invoices/{invoice}/download`) with saved VAT ID / billing address, idempotent automatic `Invoice` generation across all 4 payment flows (orders, milestones, timesheets, Connects), refund status sync, and zero-dependency pure-PHP `%PDF-1.4` binary generator (`PurePdfInvoiceRenderer`)
 - Multi-Currency display switcher (`CurrencySeeder`, `CurrencyService`, `POST /currency`, `<CurrencySwitcher />`) supporting 10 active currencies anchored to strict USD integer-cent settlement
 
+### Phase 7 — Two-Way Reviews, Seller Level Engine & Dispute Resolution Center
+- Two-way completed Order & Contract reviews (`reviews`) with Communication/Quality/Value breakdown ratings, computed overall score, duplicate prevention, and one-time public replies displayed across `/seller/reviews`, gig pages (`/@{username}/{slug}`), and seller profiles (`/@{username}`)
+- Deterministic `SellerLevelEngine` & nightly `sellers:recompute-levels` command computing completed engagements, completion rate, on-time SLA rate, average rating, and ledger net earnings (`New → Level 1 → Level 2 → Top Rated`)
+- Order & Contract Milestone Disputes (`/disputes`, `/disputes/{id}`, `/support/disputes`) freezing escrow & auto-complete on open, preserving `previous_target_status` for clean withdrawal, private local evidence files, Support internal mediation notes & Admin escalation (`disputes.mediate`), and atomic Admin financial settlement (`disputes.resolve`: Full Refund, Full Release, or Partial Split with 100% zero-sum ledger accounting)
+
 ---
 
 ## Local Setup

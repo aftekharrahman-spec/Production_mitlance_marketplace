@@ -8,6 +8,7 @@ use App\Models\SellerProfile;
 use App\Models\User;
 use App\Notifications\MarketplaceAlert;
 use App\Services\EscrowLedgerService;
+use App\Services\Reputation\SellerLevelEngine;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -15,6 +16,7 @@ class CompleteOrderAction
 {
     public function __construct(
         private readonly EscrowLedgerService $ledger,
+        private readonly SellerLevelEngine $levelEngine,
     ) {}
 
     public function execute(Order $order, ?int $actorId = null, bool $autoCompleted = false): Order
@@ -55,14 +57,17 @@ class CompleteOrderAction
 
         if ($newlyCompleted) {
             $seller = User::query()->find($completedOrder->seller_id);
-            $seller?->notify(new MarketplaceAlert(
-                category: 'orders',
-                title: "Order {$completedOrder->order_number} Completed",
-                body: 'Escrow funds have been released to your pending clearance wallet.',
-                actionUrl: route('orders.show', $completedOrder, absolute: false),
-                actionLabel: 'View Earnings',
-                meta: ['order_id' => $completedOrder->id],
-            ));
+            if ($seller !== null) {
+                $this->levelEngine->evaluateSeller($seller);
+                $seller->notify(new MarketplaceAlert(
+                    category: 'orders',
+                    title: "Order {$completedOrder->order_number} Completed",
+                    body: 'Escrow funds have been released to your pending clearance wallet.',
+                    actionUrl: route('orders.show', $completedOrder, absolute: false),
+                    actionLabel: 'View Earnings',
+                    meta: ['order_id' => $completedOrder->id],
+                ));
+            }
         }
 
         return $completedOrder;

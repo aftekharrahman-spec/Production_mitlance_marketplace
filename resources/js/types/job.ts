@@ -1,3 +1,5 @@
+import type { ReviewItem } from '@/components/reviews/review-components';
+
 export interface JobCategoryRef {
     id: number;
     name: string;
@@ -115,6 +117,7 @@ export interface ContractMilestoneItem {
     can_approve: boolean;
     can_request_revision: boolean;
     can_refund: boolean;
+    can_dispute?: boolean;
 }
 
 export type TimesheetEntry = {
@@ -148,7 +151,7 @@ export interface ContractWorkspace {
     contract_type_label: string;
     agreed_amount_cents: number;
     weekly_hour_limit: number | null;
-    status: 'active' | 'paused' | 'completed' | 'ended';
+    status: 'active' | 'paused' | 'completed' | 'ended' | 'disputed';
     status_label: string;
     role: 'buyer' | 'seller' | 'staff';
     buyer: {
@@ -169,10 +172,13 @@ export interface ContractWorkspace {
     };
     milestones: ContractMilestoneItem[];
     timesheets: ContractTimesheetItem[];
+    dispute?: { id: number; dispute_number: string; status: string; status_label: string } | null;
+    reviews?: ReviewItem[];
     abilities: {
         can_add_milestone: boolean;
         can_log_timesheet: boolean;
         can_end_contract: boolean;
+        can_review?: boolean;
     };
 }
 

@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 /**
@@ -122,5 +123,21 @@ class Contract extends Model
     public function timesheets(): HasMany
     {
         return $this->hasMany(ContractTimesheet::class)->orderByDesc('week_start');
+    }
+
+    /**
+     * @return HasMany<Review, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class)->orderBy('id');
+    }
+
+    /**
+     * @return HasOne<Dispute, $this>
+     */
+    public function dispute(): HasOne
+    {
+        return $this->hasOne(Dispute::class)->latestOfMany();
     }
 }

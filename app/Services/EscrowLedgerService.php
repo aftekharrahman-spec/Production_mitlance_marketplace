@@ -548,6 +548,87 @@ class EscrowLedgerService
         return $group;
     }
 
+    public function recordDisputePartialSettlement(
+        int $sellerId,
+        int $refundCents,
+        int $sellerPayoutCents,
+        int $platformShareCents,
+        string $label,
+        string $refKey,
+        ?int $orderId = null,
+        ?int $contractId = null,
+        ?int $paymentId = null,
+    ): string {
+        $existing = LedgerEntry::query()
+            ->where('meta->dispute_ref', $refKey)
+            ->value('transaction_group');
+
+        if (is_string($existing) && $existing !== '') {
+            return $existing;
+        }
+
+        $group = (string) Str::uuid();
+        $escrow = $this->systemWallet(Wallet::SYSTEM_ESCROW);
+        $clearing = $this->systemWallet(Wallet::SYSTEM_CLEARING);
+        $revenue = $this->systemWallet(Wallet::SYSTEM_REVENUE);
+        $sellerWallet = $this->userWallet($sellerId);
+
+        $clearanceDays = PlatformSetting::feeSchedule()['clearance_days'];
+        $availableAt = $clearanceDays <= 0 ? CarbonImmutable::now() : CarbonImmutable::now()->addDays($clearanceDays);
+
+        if ($refundCents > 0) {
+            $this->writeBalancedPair(
+                group: $group,
+                debitWallet: $escrow,
+                debitBucket: LedgerBucket::Escrow,
+                creditWallet: $clearing,
+                creditBucket: LedgerBucket::Clearing,
+                entryType: LedgerEntryType::EscrowRefund,
+                amountCents: $refundCents,
+                description: "Dispute partial refund to buyer ({$label})",
+                orderId: $orderId,
+                contractId: $contractId,
+                paymentId: $paymentId,
+                meta: ['dispute_ref' => $refKey, 'split' => 'buyer_refund'],
+            );
+        }
+
+        if ($sellerPayoutCents > 0) {
+            $this->writeBalancedPair(
+                group: $group,
+                debitWallet: $escrow,
+                debitBucket: LedgerBucket::Escrow,
+                creditWallet: $sellerWallet,
+                creditBucket: LedgerBucket::PendingClearance,
+                entryType: LedgerEntryType::EscrowRelease,
+                amountCents: $sellerPayoutCents,
+                description: "Dispute partial payout to seller ({$label})",
+                orderId: $orderId,
+                contractId: $contractId,
+                availableAt: $availableAt,
+                meta: ['dispute_ref' => $refKey, 'split' => 'seller_payout'],
+            );
+        }
+
+        if ($platformShareCents > 0) {
+            $this->writeBalancedPair(
+                group: $group,
+                debitWallet: $escrow,
+                debitBucket: LedgerBucket::Escrow,
+                creditWallet: $revenue,
+                creditBucket: LedgerBucket::Revenue,
+                entryType: LedgerEntryType::PlatformFee,
+                amountCents: $platformShareCents,
+                description: "Dispute partial split fee ({$label})",
+                orderId: $orderId,
+                contractId: $contractId,
+                meta: ['dispute_ref' => $refKey, 'split' => 'platform_fee'],
+            );
+        }
+
+        return $group;
+    }
+
     /**
      * Derive global marketplace accounting metrics from the immutable ledger.
      *

@@ -4,6 +4,7 @@ namespace App\Presenters;
 
 use App\Enums\OrderRequestStatus;
 use App\Enums\OrderStatus;
+use App\Models\Dispute;
 use App\Models\Order;
 use App\Models\OrderCancellationRequest;
 use App\Models\OrderDelivery;
@@ -11,6 +12,7 @@ use App\Models\OrderEvent;
 use App\Models\OrderExtensionRequest;
 use App\Models\OrderRequirementAnswer;
 use App\Models\OrderRevision;
+use App\Models\Review;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 
@@ -61,6 +63,9 @@ class OrderPresenter
         $isBuyer = $order->buyer_id === $viewer->id;
         $isSeller = $order->seller_id === $viewer->id;
         $cover = $order->gig?->media->first();
+
+        /** @var Dispute|null $dispute */
+        $dispute = $order->dispute;
 
         return [
             'id' => $order->id,
@@ -188,6 +193,26 @@ class OrderPresenter
                 'created_at' => $order->created_at?->toIso8601String(),
             ],
             'cancellation_reason' => $order->cancellation_reason,
+            'dispute' => $dispute !== null ? [
+                'id' => $dispute->id,
+                'dispute_number' => $dispute->dispute_number,
+                'status' => $dispute->status->value,
+                'status_label' => $dispute->status->label(),
+            ] : null,
+            'reviews' => $order->reviews->map(fn (Review $r) => [
+                'id' => $r->id,
+                'reviewer_id' => $r->reviewer_id,
+                'reviewer_name' => $r->reviewer->name,
+                'reviewer_role' => $r->reviewer_role,
+                'overall_rating' => $r->overall_rating,
+                'rating_communication' => $r->rating_communication,
+                'rating_quality' => $r->rating_quality,
+                'rating_value' => $r->rating_value,
+                'comment' => $r->comment,
+                'reply' => $r->reply,
+                'can_reply' => Gate::forUser($viewer)->allows('reply', $r),
+                'created_at' => $r->created_at?->toIso8601String(),
+            ])->values()->all(),
             'abilities' => [
                 'can_pay' => Gate::forUser($viewer)->allows('pay', $order),
                 'can_cancel_unpaid' => Gate::forUser($viewer)->allows('cancelUnpaid', $order),
@@ -198,6 +223,12 @@ class OrderPresenter
                 'can_request_extension' => Gate::forUser($viewer)->allows('requestExtension', $order),
                 'can_request_cancellation' => Gate::forUser($viewer)->allows('requestCancellation', $order)
                     && $order->status !== OrderStatus::Delivered,
+                'can_review' => $order->status === OrderStatus::Completed
+                    && ($isBuyer || $isSeller)
+                    && ! $order->reviews->contains('reviewer_id', $viewer->id),
+                'can_open_dispute' => $order->status->isActive()
+                    && ($isBuyer || $isSeller)
+                    && $dispute === null,
             ],
         ];
     }

@@ -27,6 +27,12 @@ class ApproveMilestoneAction
             /** @var Contract $lockedContract */
             $lockedContract = Contract::query()->whereKey($contract->id)->lockForUpdate()->firstOrFail();
 
+            if ($lockedContract->status !== ContractStatus::Active) {
+                throw ValidationException::withMessages([
+                    'milestone' => __('Milestones cannot be modified while a contract is disputed or closed.'),
+                ]);
+            }
+
             /** @var ContractMilestone $lockedMilestone */
             $lockedMilestone = ContractMilestone::query()
                 ->where('contract_id', $lockedContract->id)

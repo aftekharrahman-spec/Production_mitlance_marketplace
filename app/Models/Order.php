@@ -250,4 +250,20 @@ class Order extends Model
     {
         return $this->hasMany(LedgerEntry::class)->latest('id');
     }
+
+    /**
+     * @return HasMany<Review, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class)->orderBy('id');
+    }
+
+    /**
+     * @return HasOne<Dispute, $this>
+     */
+    public function dispute(): HasOne
+    {
+        return $this->hasOne(Dispute::class)->latestOfMany();
+    }
 }

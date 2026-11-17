@@ -69,6 +69,8 @@ class ContractController extends Controller
             'seller:id,name,username,avatar_path',
             'milestones',
             'timesheets',
+            'reviews.reviewer:id,name,username,avatar_path',
+            'dispute',
         ]);
 
         return Inertia::render('contracts/show', [

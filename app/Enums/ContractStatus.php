@@ -8,6 +8,7 @@ enum ContractStatus: string
     case Paused = 'paused';
     case Completed = 'completed';
     case Ended = 'ended';
+    case Disputed = 'disputed';
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum ContractStatus: string
             self::Paused => 'Paused',
             self::Completed => 'Completed',
             self::Ended => 'Ended',
+            self::Disputed => 'Disputed',
         };
     }
 }

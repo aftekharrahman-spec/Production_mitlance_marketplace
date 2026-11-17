@@ -1,4 +1,5 @@
 import { Reveal } from '@/components/motion';
+import { ReviewCard, ReviewFormCard, type ReviewItem } from '@/components/reviews/review-components';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,7 @@ import {
     Clock,
     Download,
     FileText,
+    Gavel,
     Lock,
     MessagesSquare,
     PackageCheck,
@@ -134,6 +136,8 @@ interface OrderWorkspaceProps {
             created_at: string | null;
         };
         cancellation_reason: string | null;
+        dispute?: { id: number; dispute_number: string; status: string; status_label: string } | null;
+        reviews?: ReviewItem[];
         abilities: {
             can_pay: boolean;
             can_cancel_unpaid: boolean;
@@ -143,6 +147,8 @@ interface OrderWorkspaceProps {
             can_request_revision: boolean;
             can_request_extension: boolean;
             can_request_cancellation: boolean;
+            can_review?: boolean;
+            can_open_dispute?: boolean;
         };
     };
 }
@@ -172,6 +178,13 @@ export default function OrderWorkspace({ order }: OrderWorkspaceProps) {
     const [reqTexts, setReqTexts] = useState<Record<number, string>>({});
     const [reqOptions, setReqOptions] = useState<Record<number, string[]>>({});
     const [reqFiles, setReqFiles] = useState<Record<number, File | null>>({});
+
+    // Dispute form state
+    const [showDisputeForm, setShowDisputeForm] = useState(false);
+    const [disputeCategory, setDisputeCategory] = useState('quality_issue');
+    const [disputeSummary, setDisputeSummary] = useState('');
+    const [disputeDesc, setDisputeDesc] = useState('');
+    const [disputeFiles, setDisputeFiles] = useState<File[]>([]);
 
     // Delivery form state
     const [deliveryMessage, setDeliveryMessage] = useState('');
@@ -300,6 +313,25 @@ export default function OrderWorkspace({ order }: OrderWorkspaceProps) {
         );
     };
 
+    const submitDispute = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (busy) return;
+        setBusy(true);
+        router.post(
+            route('orders.disputes.store', order.id),
+            {
+                reason_category: disputeCategory,
+                summary: disputeSummary,
+                description: disputeDesc,
+                files: disputeFiles,
+            },
+            {
+                forceFormData: true,
+                onFinish: () => setBusy(false),
+            },
+        );
+    };
+
     const pendingExtension = order.extension_requests.find((r) => r.is_pending);
     const pendingCancellation = order.cancellation_requests.find((r) => r.is_pending);
 
@@ -350,6 +382,23 @@ export default function OrderWorkspace({ order }: OrderWorkspaceProps) {
                                     </p>
                                 </div>
                             </div>
+
+                            {order.dispute && (
+                                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 p-4 text-sm">
+                                    <div className="flex items-center gap-2.5 text-amber-800 dark:text-amber-200">
+                                        <Gavel className="size-5 shrink-0" />
+                                        <div>
+                                            <p className="font-semibold">
+                                                Dispute Active: {order.dispute.dispute_number} ({order.dispute.status_label})
+                                            </p>
+                                            <p className="text-xs opacity-90">Escrow is frozen safely while Support/Admin review the evidence.</p>
+                                        </div>
+                                    </div>
+                                    <Button size="sm" asChild className="bg-amber-600 text-white hover:bg-amber-700">
+                                        <Link href={route('disputes.show', order.dispute.id)}>Open Case Room</Link>
+                                    </Button>
+                                </div>
+                            )}
 
                             {order.status === 'cancelled' ? (
                                 <div className="flex items-start gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-300">
@@ -865,6 +914,93 @@ export default function OrderWorkspace({ order }: OrderWorkspaceProps) {
                                         </form>
                                     )}
                                 </CardContent>
+                            </Card>
+                        )}
+
+                        {order.abilities.can_review && <ReviewFormCard postUrl={route('orders.reviews.store', order.id)} />}
+
+                        {(order.reviews?.length ?? 0) > 0 && (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle className="font-display text-lg">Order Feedback &amp; Reviews</CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-3">
+                                    {order.reviews!.map((rev) => (
+                                        <ReviewCard key={rev.id} review={rev} />
+                                    ))}
+                                </CardContent>
+                            </Card>
+                        )}
+
+                        {order.abilities.can_open_dispute && (
+                            <Card className="border-amber-500/25">
+                                <CardHeader className="flex flex-row items-center justify-between gap-2">
+                                    <div>
+                                        <CardTitle className="flex items-center gap-2 text-base">
+                                            <Gavel className="size-4 text-amber-500" />
+                                            Need Resolution Center?
+                                        </CardTitle>
+                                        <CardDescription>Open a formal dispute to freeze escrow and request Support mediation.</CardDescription>
+                                    </div>
+                                    <Button type="button" size="sm" variant="outline" onClick={() => setShowDisputeForm((v) => !v)}>
+                                        {showDisputeForm ? 'Close Form' : 'Open Dispute'}
+                                    </Button>
+                                </CardHeader>
+                                {showDisputeForm && (
+                                    <CardContent>
+                                        <form onSubmit={submitDispute} className="space-y-3 text-sm">
+                                            <div className="space-y-1">
+                                                <Label htmlFor="order-dispute-cat" className="text-xs">
+                                                    Dispute Category
+                                                </Label>
+                                                <select
+                                                    id="order-dispute-cat"
+                                                    value={disputeCategory}
+                                                    onChange={(e) => setDisputeCategory(e.target.value)}
+                                                    className="border-input bg-background h-9 w-full rounded-md border px-3 text-xs"
+                                                >
+                                                    <option value="quality_issue">Deliverable Quality Issue</option>
+                                                    <option value="late_delivery">Missed Deadline / Late Delivery</option>
+                                                    <option value="scope_mismatch">Scope Mismatch</option>
+                                                    <option value="unresponsive">Unresponsive Counterparty</option>
+                                                    <option value="other">Other</option>
+                                                </select>
+                                            </div>
+                                            <div className="space-y-1">
+                                                <Label htmlFor="order-dispute-summary" className="text-xs">
+                                                    Case Headline
+                                                </Label>
+                                                <Input
+                                                    id="order-dispute-summary"
+                                                    value={disputeSummary}
+                                                    onChange={(e) => setDisputeSummary(e.target.value)}
+                                                    placeholder="Brief summary of the dispute..."
+                                                />
+                                            </div>
+                                            <div className="space-y-1">
+                                                <Label htmlFor="order-dispute-desc" className="text-xs">
+                                                    Detailed Statement &amp; Requested Outcome
+                                                </Label>
+                                                <Textarea
+                                                    id="order-dispute-desc"
+                                                    rows={3}
+                                                    value={disputeDesc}
+                                                    onChange={(e) => setDisputeDesc(e.target.value)}
+                                                    placeholder="Include dates, missed deliverables, and requested settlement..."
+                                                />
+                                            </div>
+                                            <Input
+                                                type="file"
+                                                multiple
+                                                className="text-xs"
+                                                onChange={(e) => setDisputeFiles(Array.from(e.target.files ?? []))}
+                                            />
+                                            <Button type="submit" size="sm" variant="destructive" disabled={busy}>
+                                                Submit Dispute &amp; Hold Escrow
+                                            </Button>
+                                        </form>
+                                    </CardContent>
+                                )}
                             </Card>
                         )}
 

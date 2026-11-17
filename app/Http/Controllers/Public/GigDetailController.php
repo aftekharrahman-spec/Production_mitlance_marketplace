@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Gig;
 use App\Models\GigMedia;
 use App\Models\GigPackage;
+use App\Models\Review;
 use App\Models\SellerProfile;
 use App\Models\User;
 use App\Presenters\GigCardPresenter;
@@ -40,6 +41,7 @@ class GigDetailController extends Controller
                 'metadataValues.attribute',
                 'metadataValues.option',
                 'media',
+                'reviews.reviewer:id,name,username,avatar_path,country_code',
             ])
             ->firstOrFail();
 
@@ -152,6 +154,20 @@ class GigDetailController extends Controller
                 'completed_orders_count' => $sellerProfile !== null ? $sellerProfile->completed_orders_count : 0,
                 'is_online' => $gig->seller->isOnline(),
             ],
+            'reviews' => $gig->reviews->take(10)->map(fn (Review $r) => [
+                'id' => $r->id,
+                'reviewer_name' => $r->reviewer->name,
+                'reviewer_username' => $r->reviewer->username,
+                'reviewer_avatar' => $r->reviewer->avatar,
+                'country_code' => $r->reviewer->country_code,
+                'overall_rating' => $r->overall_rating,
+                'rating_communication' => $r->rating_communication,
+                'rating_quality' => $r->rating_quality,
+                'rating_value' => $r->rating_value,
+                'comment' => $r->comment,
+                'reply' => $r->reply,
+                'created_at' => $r->created_at?->toIso8601String(),
+            ])->values(),
             'relatedGigs' => GigCardPresenter::collection($related, $viewer),
         ]);
     }

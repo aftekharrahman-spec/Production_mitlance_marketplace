@@ -326,6 +326,22 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * @return HasMany<Review, $this>
+     */
+    public function reviewsGiven(): HasMany
+    {
+        return $this->hasMany(Review::class, 'reviewer_id')->latest('id');
+    }
+
+    /**
+     * @return HasMany<Review, $this>
+     */
+    public function reviewsReceived(): HasMany
+    {
+        return $this->hasMany(Review::class, 'reviewee_id')->latest('id');
+    }
+
+    /**
      * @return BelongsToMany<Gig, $this>
      */
     public function savedGigs(): BelongsToMany

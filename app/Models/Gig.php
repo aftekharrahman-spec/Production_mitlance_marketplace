@@ -233,4 +233,15 @@ class Gig extends Model
 
         return true;
     }
+
+    /**
+     * @return HasMany<Review, $this>
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class)
+            ->where('reviewer_role', 'buyer')
+            ->where('is_public', true)
+            ->latest('id');
+    }
 }

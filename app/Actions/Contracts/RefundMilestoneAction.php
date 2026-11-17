@@ -3,6 +3,7 @@
 namespace App\Actions\Contracts;
 
 use App\Actions\Billing\IssueInvoiceForPaymentAction;
+use App\Enums\ContractStatus;
 use App\Enums\MilestoneStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Contract;
@@ -30,6 +31,12 @@ class RefundMilestoneAction
         $refunded = DB::transaction(function () use ($contract, $milestone, $reason) {
             /** @var Contract $lockedContract */
             $lockedContract = Contract::query()->whereKey($contract->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedContract->status !== ContractStatus::Active) {
+                throw ValidationException::withMessages([
+                    'milestone' => __('Milestones cannot be refunded directly while a contract is disputed or closed.'),
+                ]);
+            }
 
             /** @var ContractMilestone $lockedMilestone */
             $lockedMilestone = ContractMilestone::query()

@@ -16,7 +16,10 @@ class OrderPolicy
             return true;
         }
 
-        return $user->can(Permission::FinanceView->value) || $user->can(Permission::TicketsManage->value);
+        return $user->can(Permission::FinanceView->value)
+            || $user->can(Permission::TicketsManage->value)
+            || $user->can(Permission::DisputesMediate->value)
+            || $user->can(Permission::DisputesResolve->value);
     }
 
     public function pay(User $user, Order $order): bool
