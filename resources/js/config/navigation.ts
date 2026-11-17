@@ -125,13 +125,13 @@ export const adminNav: NavGroup[] = [
     {
         title: 'Marketplace',
         items: [
-            { title: 'Users', url: '/admin/users', icon: Users, permission: 'users.view', soon: true },
+            { title: 'Users', url: '/admin/users', icon: Users, permission: 'users.view' },
             { title: 'Verifications', url: '/admin/kyc', icon: ShieldCheck, permission: 'kyc.review' },
             { title: 'Gigs', url: '/admin/gigs', icon: Package, permission: 'gigs.moderate' },
             { title: 'Flagged Messages', url: '/admin/messages/flagged', icon: MessagesSquare, permission: 'gigs.moderate' },
             { title: 'Disputes', url: '/support/disputes', icon: Gavel, permission: 'disputes.resolve' },
-            { title: 'Jobs', url: '/admin/jobs', icon: Briefcase, permission: 'jobs.moderate', soon: true },
-            { title: 'Categories', url: '/admin/categories', icon: FolderTree, permission: 'categories.manage', soon: true },
+            { title: 'Jobs', url: '/admin/jobs', icon: Briefcase, permission: 'jobs.moderate' },
+            { title: 'Categories', url: '/admin/categories', icon: FolderTree, permission: 'categories.manage' },
         ],
     },
     {
@@ -144,10 +144,10 @@ export const adminNav: NavGroup[] = [
     {
         title: 'Platform',
         items: [
-            { title: 'Content', url: '/admin/content', icon: Megaphone, permission: 'content.manage', soon: true },
-            { title: 'Staff & Roles', url: '/admin/staff', icon: UserCog, permission: 'staff.manage', soon: true },
-            { title: 'Audit Log', url: '/admin/audit', icon: ScrollText, permission: 'audit.view', soon: true },
-            { title: 'Settings', url: '/admin/settings', icon: Settings2, permission: 'settings.manage', soon: true },
+            { title: 'Content', url: '/admin/content', icon: Megaphone, permission: 'content.manage' },
+            { title: 'Staff & Roles', url: '/admin/staff', icon: UserCog, permission: 'staff.manage' },
+            { title: 'Audit Log', url: '/admin/audit', icon: ScrollText, permission: 'audit.view' },
+            { title: 'Settings', url: '/admin/settings', icon: Settings2, permission: 'settings.manage' },
         ],
     },
 ];

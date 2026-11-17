@@ -280,6 +280,11 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                                     </Link>
                                 </li>
                                 <li>
+                                    <Link href={route('blog.index')} className="hover:text-foreground">
+                                        Blog &amp; FAQs
+                                    </Link>
+                                </li>
+                                <li>
                                     <a href="/sitemap.xml" className="hover:text-foreground">
                                         Sitemap XML
                                     </a>
@@ -292,9 +297,15 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                     <div className="border-border/60 text-muted-foreground mt-10 flex flex-col items-center justify-between gap-4 border-t pt-6 text-xs sm:flex-row">
                         <p>&copy; {new Date().getFullYear()} Hirely Marketplace. All rights reserved.</p>
                         <div className="flex items-center gap-4">
-                            <span>Terms</span>
-                            <span>Privacy</span>
-                            <span>Trust &amp; Safety</span>
+                            <Link href={route('pages.show', 'terms')} className="hover:text-foreground">
+                                Terms
+                            </Link>
+                            <Link href={route('pages.show', 'privacy')} className="hover:text-foreground">
+                                Privacy
+                            </Link>
+                            <Link href={route('pages.show', 'trust-and-safety')} className="hover:text-foreground">
+                                Trust &amp; Safety
+                            </Link>
                         </div>
                     </div>
                 </div>

@@ -2,11 +2,18 @@
 
 use App\Enums\Permission;
 use App\Enums\Role;
+use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\ContentManagementController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\FlaggedMessageController;
 use App\Http\Controllers\Admin\GigModerationController;
+use App\Http\Controllers\Admin\JobModerationController;
 use App\Http\Controllers\Admin\KycModerationController;
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\StaffManagementController;
+use App\Http\Controllers\Admin\TaxonomyController;
 use App\Http\Controllers\Admin\TransactionController;
+use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Admin\WithdrawalController as AdminWithdrawalController;
 use App\Http\Controllers\Marketplace\AccountModeController;
 use App\Http\Controllers\Marketplace\BillingController;
@@ -28,6 +35,7 @@ use App\Http\Controllers\Marketplace\SupportChatController;
 use App\Http\Controllers\Marketplace\TicketController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Public\CategoryController;
+use App\Http\Controllers\Public\ContentController;
 use App\Http\Controllers\Public\CurrencyController;
 use App\Http\Controllers\Public\GigCatalogController;
 use App\Http\Controllers\Public\GigDetailController;
@@ -67,6 +75,9 @@ Route::get('/categories/{category:slug}/{subcategory:slug?}', [CategoryControlle
 Route::get('/help', [HelpCenterController::class, 'index'])->name('help.index');
 Route::get('/help/articles/{article:slug}', [HelpCenterController::class, 'show'])->name('help.articles.show');
 Route::post('/help/articles/{article}/feedback', [HelpCenterController::class, 'feedback'])->name('help.articles.feedback');
+Route::get('/pages/{cmsPage:slug}', [ContentController::class, 'showPage'])->name('pages.show');
+Route::get('/blog', [ContentController::class, 'blogIndex'])->name('blog.index');
+Route::get('/blog/{cmsPost:slug}', [ContentController::class, 'showPost'])->name('blog.show');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::post('/currency', [CurrencyController::class, 'update'])->name('currency.update');
 
@@ -357,6 +368,61 @@ Route::middleware(['auth', 'verified', 'permission:'.Permission::AccessAdmin->va
             Route::get('withdrawals', [AdminWithdrawalController::class, 'index'])->name('withdrawals.index');
             Route::post('withdrawals/{withdrawal}/approve', [AdminWithdrawalController::class, 'approveAndPay'])->name('withdrawals.approve');
             Route::post('withdrawals/{withdrawal}/reject', [AdminWithdrawalController::class, 'reject'])->name('withdrawals.reject');
+        });
+
+        Route::middleware('permission:'.Permission::UsersView->value)->group(function () {
+            Route::get('users', [UserManagementController::class, 'index'])->name('users.index');
+            Route::get('users/{user}', [UserManagementController::class, 'show'])->name('users.show');
+        });
+
+        Route::middleware('permission:'.Permission::UsersManage->value)->group(function () {
+            Route::patch('users/{user}/status', [UserManagementController::class, 'updateStatus'])->name('users.status');
+            Route::patch('users/{user}/seller-level', [UserManagementController::class, 'updateSellerLevel'])->name('users.seller-level');
+        });
+
+        Route::middleware('permission:'.Permission::JobsModerate->value)->group(function () {
+            Route::get('jobs', [JobModerationController::class, 'index'])->name('jobs.index');
+            Route::post('jobs/{projectJob}/moderate', [JobModerationController::class, 'moderate'])->name('jobs.moderate');
+        });
+
+        Route::middleware('permission:'.Permission::CategoriesManage->value)->group(function () {
+            Route::get('categories', [TaxonomyController::class, 'index'])->name('categories.index');
+            Route::post('categories', [TaxonomyController::class, 'storeCategory'])->name('categories.store');
+            Route::patch('categories/{category}', [TaxonomyController::class, 'updateCategory'])->name('categories.update');
+            Route::delete('categories/{category}', [TaxonomyController::class, 'destroyCategory'])->name('categories.destroy');
+            Route::post('skills', [TaxonomyController::class, 'storeSkill'])->name('skills.store');
+            Route::patch('skills/{skill}', [TaxonomyController::class, 'updateSkill'])->name('skills.update');
+            Route::delete('tags/{slug}', [TaxonomyController::class, 'pruneTag'])->name('tags.destroy');
+        });
+
+        Route::middleware('permission:'.Permission::ContentManage->value)->group(function () {
+            Route::get('content', [ContentManagementController::class, 'index'])->name('content.index');
+            Route::post('content/pages', [ContentManagementController::class, 'storePage'])->name('content.pages.store');
+            Route::patch('content/pages/{cmsPage}', [ContentManagementController::class, 'updatePage'])->name('content.pages.update');
+            Route::post('content/posts', [ContentManagementController::class, 'storePost'])->name('content.posts.store');
+            Route::patch('content/posts/{cmsPost}', [ContentManagementController::class, 'updatePost'])->name('content.posts.update');
+            Route::delete('content/posts/{cmsPost}', [ContentManagementController::class, 'destroyPost'])->name('content.posts.destroy');
+            Route::post('content/banners', [ContentManagementController::class, 'storeBanner'])->name('content.banners.store');
+            Route::patch('content/banners/{cmsBanner}/toggle', [ContentManagementController::class, 'toggleBanner'])->name('content.banners.toggle');
+            Route::post('content/faqs', [ContentManagementController::class, 'storeFaq'])->name('content.faqs.store');
+            Route::delete('content/faqs/{cmsFaq}', [ContentManagementController::class, 'destroyFaq'])->name('content.faqs.destroy');
+        });
+
+        Route::middleware('permission:'.Permission::SettingsManage->value)->group(function () {
+            Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
+            Route::put('settings/{group}', [SettingsController::class, 'updateGroup'])->name('settings.update');
+            Route::post('currencies', [SettingsController::class, 'storeCurrency'])->name('currencies.store');
+            Route::patch('currencies/{code}', [SettingsController::class, 'updateCurrency'])->name('currencies.update');
+        });
+
+        Route::middleware('permission:'.Permission::StaffManage->value)->group(function () {
+            Route::get('staff', [StaffManagementController::class, 'index'])->name('staff.index');
+            Route::post('staff', [StaffManagementController::class, 'store'])->name('staff.store');
+            Route::patch('staff/{user}', [StaffManagementController::class, 'update'])->name('staff.update');
+        });
+
+        Route::middleware('permission:'.Permission::AuditView->value)->group(function () {
+            Route::get('audit', [AuditLogController::class, 'index'])->name('audit.index');
         });
     });
 

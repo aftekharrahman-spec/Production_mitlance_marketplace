@@ -67,7 +67,7 @@ class PlatformSetting extends Model
     {
         $configured = self::getValue('fee_schedule', []);
 
-        return array_merge([
+        $merged = array_merge([
             'buyer_fee_percent' => 5.0,
             'buyer_small_order_fee_cents' => 200,
             'buyer_small_order_threshold_cents' => 10000,
@@ -75,6 +75,15 @@ class PlatformSetting extends Model
             'clearance_days' => 14,
             'auto_complete_days' => 3,
         ], is_array($configured) ? $configured : []);
+
+        return [
+            'buyer_fee_percent' => (float) $merged['buyer_fee_percent'],
+            'buyer_small_order_fee_cents' => (int) $merged['buyer_small_order_fee_cents'],
+            'buyer_small_order_threshold_cents' => (int) $merged['buyer_small_order_threshold_cents'],
+            'seller_commission_percent' => (float) $merged['seller_commission_percent'],
+            'clearance_days' => (int) $merged['clearance_days'],
+            'auto_complete_days' => (int) $merged['auto_complete_days'],
+        ];
     }
 
     /**
@@ -172,5 +181,66 @@ class PlatformSetting extends Model
         }
 
         return array_replace_recursive($defaults, $configured);
+    }
+
+    /**
+     * @return array{site_name: string, support_email: string, footer_tagline: string, maintenance_mode: bool, allow_new_registrations: bool}
+     */
+    public static function siteSettings(): array
+    {
+        $configured = self::getValue('site_settings', []);
+
+        return array_merge([
+            'site_name' => 'Hirely Marketplace',
+            'support_email' => 'support@hirely.test',
+            'footer_tagline' => 'Escrow-protected global talent and freelance services.',
+            'maintenance_mode' => false,
+            'allow_new_registrations' => true,
+        ], is_array($configured) ? $configured : []);
+    }
+
+    /**
+     * @return array{default_meta_title: string, default_meta_description: string, robots_index: bool, og_site_name: string}
+     */
+    public static function seoSettings(): array
+    {
+        $configured = self::getValue('seo_settings', []);
+
+        return array_merge([
+            'default_meta_title' => 'Hirely — International Freelance Marketplace',
+            'default_meta_description' => 'Hire vetted global freelancers across Gigs and milestone contracts backed by double-entry escrow.',
+            'robots_index' => true,
+            'og_site_name' => 'Hirely',
+        ], is_array($configured) ? $configured : []);
+    }
+
+    /**
+     * @return array{stripe_enabled: bool, sandbox_enabled: bool, paypal_enabled: bool, auto_issue_invoices: bool}
+     */
+    public static function paymentGatewaySettings(): array
+    {
+        $configured = self::getValue('payment_gateways', []);
+
+        return array_merge([
+            'stripe_enabled' => true,
+            'sandbox_enabled' => true,
+            'paypal_enabled' => false,
+            'auto_issue_invoices' => true,
+        ], is_array($configured) ? $configured : []);
+    }
+
+    /**
+     * @return array{jobs_marketplace_enabled: bool, custom_offers_enabled: bool, live_chat_enabled: bool, multi_currency_enabled: bool}
+     */
+    public static function featureFlags(): array
+    {
+        $configured = self::getValue('feature_flags', []);
+
+        return array_merge([
+            'jobs_marketplace_enabled' => true,
+            'custom_offers_enabled' => true,
+            'live_chat_enabled' => true,
+            'multi_currency_enabled' => true,
+        ], is_array($configured) ? $configured : []);
     }
 }

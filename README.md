@@ -76,6 +76,15 @@ International freelance services and project marketplace built with **Laravel 12
 - Public Searchable Help Center (`/help`, `/help/articles/{slug}`) and Support Knowledge Base Manager (`/support/kb`) with audience filtering, HTMLPurifier sanitization, view analytics, helpfulness voting, and `KbSeeder`
 - Support Agent 360° Account Lookup (`/support/users`, `/support/users/{id}`), strictly Read-Only Order / Contract / Conversation Inspectors (`/support/orders/{order}`, `/support/contracts/{contract}`, `/support/conversations/{conversation}`), and `users.impersonate`-gated audited Super Admin impersonation backed by immutable `audit_logs`
 
+### Phase 9 — Full Admin Console, Analytics, CMS, Settings, RBAC & Audit Explorer
+- Live Executive Control Center (`/admin`) surfacing total captured GMV, platform net revenue, active escrow held, order/contract telemetry, operational moderation queue counts, and a 7-day GMV/order volume trend chart
+- Users & Governance (`/admin/users`, `/admin/users/{id}`) under `users.view` & `users.manage`: status enforcement (active/suspended/banned) with mid-session logout via `EnsureAccountIsActive`, plus manual Seller Level overrides and Pro Verified badge toggling
+- Jobs Moderation (`/admin/jobs`) under `jobs.moderate`: open brief inspection, closing/cancelling with atomic `ConnectsService::refundForClosedJob()` applicant credits, and reopening
+- 3-Level Taxonomy & Skills CRUD (`/admin/categories`) under `categories.manage`: Level 1/2/3 categories, Skills, and Search Tag pruning with safety guards against deleting used nodes
+- CMS Engine (`/admin/content`) and public routes (`/pages/{slug}`, `/blog`, `/blog/{slug}`) under `content.manage`: HTMLPurifier-sanitized Pages (Terms, Privacy, Trust & Safety linked in footer), Blog articles, promotional Banners, FAQs, and `CmsSeeder`
+- Unified Platform Settings & Multi-Currency Manager (`/admin/settings`, `/admin/currencies`) under `settings.manage`: configuring site identity, SEO, fees, Connects, withdrawals, Gig verification gates, payment gateways, runtime feature flags, and FX rates with instant `CurrencyService` cache eviction
+- Staff & RBAC Matrix (`/admin/staff`) under `staff.manage` and Immutable Audit Log Explorer (`/admin/audit`) under `audit.view` guarding against last-Super-Admin lockouts
+
 ---
 
 ## Local Setup
