@@ -24,11 +24,14 @@ use App\Http\Controllers\Marketplace\OrderWorkflowController;
 use App\Http\Controllers\Marketplace\ProposalController;
 use App\Http\Controllers\Marketplace\ReviewController;
 use App\Http\Controllers\Marketplace\SavedGigController;
+use App\Http\Controllers\Marketplace\SupportChatController;
+use App\Http\Controllers\Marketplace\TicketController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Public\CategoryController;
 use App\Http\Controllers\Public\CurrencyController;
 use App\Http\Controllers\Public\GigCatalogController;
 use App\Http\Controllers\Public\GigDetailController;
+use App\Http\Controllers\Public\HelpCenterController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\JobController;
 use App\Http\Controllers\Public\SellerProfileController;
@@ -41,6 +44,12 @@ use App\Http\Controllers\Seller\OnboardingController;
 use App\Http\Controllers\Seller\VerificationController;
 use App\Http\Controllers\Support\DashboardController as SupportDashboardController;
 use App\Http\Controllers\Support\DisputeModerationController;
+use App\Http\Controllers\Support\ImpersonationController;
+use App\Http\Controllers\Support\InspectionController;
+use App\Http\Controllers\Support\KbDeskController;
+use App\Http\Controllers\Support\LiveChatDeskController;
+use App\Http\Controllers\Support\TicketDeskController;
+use App\Http\Controllers\Support\UserLookupController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -55,6 +64,9 @@ Route::get('/gigs', [GigCatalogController::class, 'index'])->name('gigs.index');
 Route::get('/jobs', [JobController::class, 'index'])->name('jobs.index');
 Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
 Route::get('/categories/{category:slug}/{subcategory:slug?}', [CategoryController::class, 'show'])->name('categories.show');
+Route::get('/help', [HelpCenterController::class, 'index'])->name('help.index');
+Route::get('/help/articles/{article:slug}', [HelpCenterController::class, 'show'])->name('help.articles.show');
+Route::post('/help/articles/{article}/feedback', [HelpCenterController::class, 'feedback'])->name('help.articles.feedback');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::post('/currency', [CurrencyController::class, 'update'])->name('currency.update');
 
@@ -66,6 +78,10 @@ Route::get('/@{username}/{slug}', [GigDetailController::class, 'show'])
     ->name('gigs.show');
 
 Route::post('/webhooks/stripe', StripeWebhookController::class)->name('webhooks.stripe');
+
+Route::middleware('auth')->group(function () {
+    Route::post('impersonate/stop', [ImpersonationController::class, 'stop'])->name('impersonate.stop');
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -231,6 +247,18 @@ Route::middleware(['auth', 'verified', 'member'])->group(function () {
     Route::post('contracts/{contract}/milestones/{milestone}/disputes', [DisputeController::class, 'openForMilestone'])->name('contracts.milestones.disputes.store');
     Route::post('disputes/{dispute}/withdraw', [DisputeController::class, 'withdraw'])->name('disputes.withdraw');
 
+    Route::get('tickets', [TicketController::class, 'index'])->name('tickets.index');
+    Route::post('tickets', [TicketController::class, 'store'])->name('tickets.store');
+    Route::get('tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
+    Route::post('tickets/{ticket}/replies', [TicketController::class, 'reply'])->name('tickets.replies.store');
+    Route::get('tickets/{ticket}/replies/{reply}/attachments/{index}', [TicketController::class, 'downloadAttachment'])->name('tickets.attachments.download');
+
+    Route::get('support-chat/widget', [SupportChatController::class, 'widget'])->name('member.chat.widget');
+    Route::post('support-chat/start', [SupportChatController::class, 'start'])->name('member.chat.start');
+    Route::get('support-chat/{chat}/poll', [SupportChatController::class, 'poll'])->name('member.chat.poll');
+    Route::post('support-chat/{chat}/messages', [SupportChatController::class, 'sendMessage'])->name('member.chat.messages.store');
+    Route::post('support-chat/{chat}/close', [SupportChatController::class, 'close'])->name('member.chat.close');
+
     Route::get('billing', [BillingController::class, 'index'])->name('billing.index');
     Route::put('billing/profile', [BillingController::class, 'updateProfile'])->name('billing.profile.update');
 });
@@ -249,6 +277,51 @@ Route::middleware(['auth', 'verified', 'permission:'.Permission::AccessSupport->
         Route::post('disputes/{dispute}/claim', [DisputeModerationController::class, 'claim'])->name('disputes.claim');
         Route::post('disputes/{dispute}/escalate', [DisputeModerationController::class, 'escalate'])->name('disputes.escalate');
         Route::post('disputes/{dispute}/resolve', [DisputeModerationController::class, 'resolve'])->name('disputes.resolve');
+
+        Route::middleware('permission:'.Permission::TicketsManage->value)->group(function () {
+            Route::get('tickets', [TicketDeskController::class, 'index'])->name('tickets.index');
+            Route::get('tickets/{ticket}', [TicketDeskController::class, 'show'])->name('tickets.show');
+            Route::post('tickets/{ticket}/assign', [TicketDeskController::class, 'assign'])->name('tickets.assign');
+            Route::patch('tickets/{ticket}', [TicketDeskController::class, 'update'])->name('tickets.update');
+            Route::post('tickets/{ticket}/replies', [TicketDeskController::class, 'reply'])->name('tickets.replies.store');
+            Route::get('tickets/{ticket}/replies/{reply}/attachments/{index}', [TicketDeskController::class, 'downloadAttachment'])->name('tickets.attachments.download');
+
+            Route::post('canned-replies', [TicketDeskController::class, 'storeCannedReply'])->name('canned-replies.store');
+            Route::patch('canned-replies/{cannedReply}', [TicketDeskController::class, 'updateCannedReply'])->name('canned-replies.update');
+            Route::delete('canned-replies/{cannedReply}', [TicketDeskController::class, 'destroyCannedReply'])->name('canned-replies.destroy');
+
+            Route::get('chat', [LiveChatDeskController::class, 'index'])->name('chat.index');
+            Route::get('chat/{chat}', [LiveChatDeskController::class, 'index'])->name('chat.show');
+            Route::post('chat/{chat}/claim', [LiveChatDeskController::class, 'claim'])->name('chat.claim');
+            Route::get('chat/{chat}/poll', [LiveChatDeskController::class, 'poll'])->name('chat.poll');
+            Route::post('chat/{chat}/messages', [LiveChatDeskController::class, 'sendMessage'])->name('chat.messages.store');
+            Route::post('chat/{chat}/close', [LiveChatDeskController::class, 'close'])->name('chat.close');
+            Route::post('chat/{chat}/convert-ticket', [LiveChatDeskController::class, 'convertToTicket'])->name('chat.convert-ticket');
+        });
+
+        Route::get('kb', [KbDeskController::class, 'index'])->name('kb.index');
+        Route::post('kb/categories', [KbDeskController::class, 'storeCategory'])->name('kb.categories.store');
+        Route::post('kb/articles', [KbDeskController::class, 'storeArticle'])->name('kb.articles.store');
+        Route::patch('kb/articles/{article}', [KbDeskController::class, 'updateArticle'])->name('kb.articles.update');
+        Route::delete('kb/articles/{article}', [KbDeskController::class, 'destroyArticle'])->name('kb.articles.destroy');
+
+        Route::middleware('permission:'.Permission::UsersView->value)->group(function () {
+            Route::get('users', [UserLookupController::class, 'index'])->name('users.index');
+            Route::get('users/{user}', [UserLookupController::class, 'show'])->name('users.show');
+        });
+
+        Route::post('users/{user}/impersonate', [ImpersonationController::class, 'start'])
+            ->middleware('permission:'.Permission::UsersImpersonate->value)
+            ->name('users.impersonate');
+
+        Route::get('orders/{order}', [InspectionController::class, 'showOrder'])->name('orders.show');
+        Route::get('orders/{order}/requirements/{answer}/download', [InspectionController::class, 'downloadOrderRequirement'])->name('orders.requirements.download');
+        Route::get('orders/{order}/deliveries/{delivery}/files/{index}', [InspectionController::class, 'downloadOrderDelivery'])->name('orders.deliveries.download');
+
+        Route::get('contracts/{contract}', [InspectionController::class, 'showContract'])->name('contracts.show');
+        Route::get('contracts/{contract}/milestones/{milestone}/files/{index}', [InspectionController::class, 'downloadContractMilestoneFile'])->name('contracts.milestones.download');
+
+        Route::get('conversations/{conversation}', [InspectionController::class, 'showConversation'])->name('conversations.show');
     });
 
 /*

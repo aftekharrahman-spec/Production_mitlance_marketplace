@@ -200,7 +200,12 @@ export default function OrderWorkspace({ order }: OrderWorkspaceProps) {
     const [cancelReason, setCancelReason] = useState('');
 
     const currentStepIdx = stepIndexFor(order.status);
-    const backHref = order.role === 'seller' ? route('seller.orders.index') : route('orders.index');
+    const backHref =
+        order.role === 'staff'
+            ? route('support.users.show', order.buyer.id)
+            : order.role === 'seller'
+              ? route('seller.orders.index')
+              : route('orders.index');
     const counterparty = order.role === 'seller' ? order.buyer : order.seller;
 
     const toggleChoice = (reqId: number, opt: string, allowMultiple: boolean) => {
@@ -337,15 +342,37 @@ export default function OrderWorkspace({ order }: OrderWorkspaceProps) {
 
     return (
         <AppLayout
-            breadcrumbs={[
-                { title: order.role === 'seller' ? 'Seller Orders' : 'My Orders', href: backHref },
-                { title: order.order_number, href: route('orders.show', order.id) },
-            ]}
-            panel="member"
+            breadcrumbs={
+                order.role === 'staff'
+                    ? [
+                          { title: 'Support Desk', href: '/support' },
+                          { title: `Inspect ${order.order_number}`, href: `/support/orders/${order.id}` },
+                      ]
+                    : [
+                          { title: order.role === 'seller' ? 'Seller Orders' : 'My Orders', href: backHref },
+                          { title: order.order_number, href: route('orders.show', order.id) },
+                      ]
+            }
+            panel={order.role === 'staff' ? 'support' : 'member'}
         >
             <Head title={`Order ${order.order_number}`} />
 
             <div className="space-y-6 p-6">
+                {order.role === 'staff' && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200">
+                        <span className="font-semibold">
+                            Read-Only Support Inspection · Order {order.order_number} ({order.buyer.name} &amp; {order.seller.name})
+                        </span>
+                        <div className="flex items-center gap-3">
+                            <Link href={route('support.users.show', order.buyer.id)} className="underline">
+                                Buyer 360°
+                            </Link>
+                            <Link href={route('support.users.show', order.seller.id)} className="underline">
+                                Seller 360°
+                            </Link>
+                        </div>
+                    </div>
+                )}
                 {/* Header & Stepper */}
                 <Reveal>
                     <Card className="border-border/80">
@@ -1146,6 +1173,12 @@ export default function OrderWorkspace({ order }: OrderWorkspaceProps) {
                                     <ShieldCheck className="size-4 shrink-0 text-emerald-500" />
                                     <span>Protected by immutable double-entry escrow ledger.</span>
                                 </div>
+
+                                {order.role !== 'staff' && (
+                                    <Button variant="outline" size="sm" asChild className="w-full">
+                                        <Link href={`${route('tickets.index')}?order_id=${order.id}`}>Need Help? Open Support Ticket</Link>
+                                    </Button>
+                                )}
                             </CardContent>
                         </Card>
                     </div>

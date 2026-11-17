@@ -134,8 +134,8 @@ class DisputeController extends Controller
                 'resolution_label' => $dispute->resolution_type?->label(),
                 'resolution_note' => $dispute->resolution_note,
                 'target_url' => $dispute->order_id !== null
-                    ? route('orders.show', $dispute->order_id)
-                    : ($dispute->contract_id !== null ? route('contracts.show', $dispute->contract_id) : null),
+                    ? route($isStaff ? 'support.orders.show' : 'orders.show', $dispute->order_id)
+                    : ($dispute->contract_id !== null ? route($isStaff ? 'support.contracts.show' : 'contracts.show', $dispute->contract_id) : null),
                 'target_label' => $dispute->order !== null
                     ? "Order {$dispute->order->order_number}: {$dispute->order->gig_title}"
                     : ($dispute->contract !== null

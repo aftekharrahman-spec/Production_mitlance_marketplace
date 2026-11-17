@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Actions\Support\ImpersonateUserAction;
 use App\Models\User;
 use App\Services\CurrencyService;
 use Illuminate\Http\Request;
@@ -73,6 +74,13 @@ class HandleInertiaRequests extends Middleware
                 'error' => fn () => $request->session()->get('error'),
             ],
             'currency' => fn () => app(CurrencyService::class)->inertiaPayload($request),
+            'impersonating' => fn () => $request->session()->has(ImpersonateUserAction::SESSION_IMPERSONATOR_ID) && $user ? [
+                'active' => true,
+                'impersonator_id' => (int) $request->session()->get(ImpersonateUserAction::SESSION_IMPERSONATOR_ID),
+                'impersonator_name' => (string) $request->session()->get(ImpersonateUserAction::SESSION_IMPERSONATOR_NAME, 'Super Admin'),
+                'target_name' => $user->name,
+                'target_email' => $user->email,
+            ] : null,
         ];
     }
 }

@@ -64,6 +64,14 @@ export interface CurrencyState extends CurrencyOption {
     available: CurrencyOption[];
 }
 
+export interface ImpersonationState {
+    active: boolean;
+    impersonator_id: number;
+    impersonator_name: string;
+    target_name: string;
+    target_email: string;
+}
+
 export interface SharedData {
     name: string;
     auth: Auth;
@@ -71,6 +79,7 @@ export interface SharedData {
     recentNotifications?: NotificationItem[];
     flash: Flash;
     currency?: CurrencyState;
+    impersonating?: ImpersonationState | null;
     ziggy: { location: string; url: string; [key: string]: unknown };
     [key: string]: unknown;
 }

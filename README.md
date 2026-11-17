@@ -70,6 +70,12 @@ International freelance services and project marketplace built with **Laravel 12
 - Deterministic `SellerLevelEngine` & nightly `sellers:recompute-levels` command computing completed engagements, completion rate, on-time SLA rate, average rating, and ledger net earnings (`New → Level 1 → Level 2 → Top Rated`)
 - Order & Contract Milestone Disputes (`/disputes`, `/disputes/{id}`, `/support/disputes`) freezing escrow & auto-complete on open, preserving `previous_target_status` for clean withdrawal, private local evidence files, Support internal mediation notes & Admin escalation (`disputes.mediate`), and atomic Admin financial settlement (`disputes.resolve`: Full Refund, Full Release, or Partial Split with 100% zero-sum ledger accounting)
 
+### Phase 8 — Support Desk, Tickets, Live Chat, Knowledge Base & Agent Tools
+- Customer Support Tickets (`/tickets`, `/tickets/{id}`) and Agent Ticket Queue (`/support/tickets`) featuring priority-driven automatic SLA timers (`support:check-sla` scheduled check), private local attachments, strict internal staff notes isolated from customers, status transitions, assignment, and reusable Canned Replies (`/canned-replies`)
+- Real-Time Live Support Chat (`LiveChatWidget` floating widget + `/support/chat` Agent Console) combining `SupportChatMessageSent` broadcasting compatibility with incremental cursor polling, canned reply insertion, and one-click transcript conversion into tracked support tickets
+- Public Searchable Help Center (`/help`, `/help/articles/{slug}`) and Support Knowledge Base Manager (`/support/kb`) with audience filtering, HTMLPurifier sanitization, view analytics, helpfulness voting, and `KbSeeder`
+- Support Agent 360° Account Lookup (`/support/users`, `/support/users/{id}`), strictly Read-Only Order / Contract / Conversation Inspectors (`/support/orders/{order}`, `/support/contracts/{contract}`, `/support/conversations/{conversation}`), and `users.impersonate`-gated audited Super Admin impersonation backed by immutable `audit_logs`
+
 ---
 
 ## Local Setup

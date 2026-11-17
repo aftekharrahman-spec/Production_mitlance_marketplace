@@ -3,6 +3,8 @@ import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import { PageTransition } from '@/components/motion';
+import { ImpersonationBanner } from '@/components/support/impersonation-banner';
+import { LiveChatWidget } from '@/components/support/live-chat-widget';
 import { useAuth } from '@/hooks/use-auth';
 import { type BreadcrumbItem, type Panel } from '@/types';
 
@@ -23,9 +25,11 @@ export default function AppSidebarLayout({
         <AppShell variant="sidebar">
             <AppSidebar panel={resolvedPanel} />
             <AppContent variant="sidebar" className="overflow-x-hidden">
+                <ImpersonationBanner />
                 <AppSidebarHeader breadcrumbs={breadcrumbs} panel={resolvedPanel} />
                 <PageTransition className="flex flex-1 flex-col">{children}</PageTransition>
             </AppContent>
+            <LiveChatWidget />
         </AppShell>
     );
 }

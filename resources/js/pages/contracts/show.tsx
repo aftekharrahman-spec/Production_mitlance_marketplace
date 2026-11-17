@@ -290,10 +290,16 @@ export default function ContractShow({ contract }: { contract: ContractWorkspace
         entries,
     });
 
-    const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Contracts', href: '/contracts' },
-        { title: contract.contract_number, href: `/contracts/${contract.id}` },
-    ];
+    const breadcrumbs: BreadcrumbItem[] =
+        contract.role === 'staff'
+            ? [
+                  { title: 'Support Desk', href: '/support' },
+                  { title: `Inspect ${contract.contract_number}`, href: `/support/contracts/${contract.id}` },
+              ]
+            : [
+                  { title: 'Contracts', href: '/contracts' },
+                  { title: contract.contract_number, href: `/contracts/${contract.id}` },
+              ];
 
     const addMilestone = (e: React.FormEvent) => {
         e.preventDefault();
@@ -326,19 +332,34 @@ export default function ContractShow({ contract }: { contract: ContractWorkspace
     };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs} panel="member">
+        <AppLayout breadcrumbs={breadcrumbs} panel={contract.role === 'staff' ? 'support' : 'member'}>
             <Head title={`Contract ${contract.contract_number}`} />
 
             <div className="flex flex-1 flex-col gap-6 p-6">
+                {contract.role === 'staff' && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-200">
+                        <span className="font-semibold">
+                            Read-Only Support Inspection · Contract {contract.contract_number} ({contract.buyer.name} &amp; {contract.seller.name})
+                        </span>
+                        <div className="flex items-center gap-3">
+                            <Link href={route('support.users.show', contract.buyer.id)} className="underline">
+                                Client 360°
+                            </Link>
+                            <Link href={route('support.users.show', contract.seller.id)} className="underline">
+                                Freelancer 360°
+                            </Link>
+                        </div>
+                    </div>
+                )}
                 {/* Header */}
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                     <div className="space-y-2">
                         <Link
-                            href={route('contracts.index')}
+                            href={contract.role === 'staff' ? route('support.users.show', contract.buyer.id) : route('contracts.index')}
                             className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs font-medium"
                         >
                             <ArrowLeft className="size-3.5" />
-                            Back to Contracts
+                            {contract.role === 'staff' ? 'Back to Customer 360°' : 'Back to Contracts'}
                         </Link>
                         <div className="flex flex-wrap items-center gap-2">
                             <span className="text-muted-foreground font-mono text-sm">{contract.contract_number}</span>
@@ -349,10 +370,17 @@ export default function ContractShow({ contract }: { contract: ContractWorkspace
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                        <Button type="button" variant="outline" size="sm" onClick={openInbox}>
-                            <MessagesSquare className="size-4" />
-                            Message {counterparty.name.split(' ')[0]}
-                        </Button>
+                        {contract.role !== 'staff' && (
+                            <>
+                                <Button type="button" variant="outline" size="sm" onClick={openInbox}>
+                                    <MessagesSquare className="size-4" />
+                                    Message {counterparty.name.split(' ')[0]}
+                                </Button>
+                                <Button type="button" variant="outline" size="sm" asChild>
+                                    <Link href={`${route('tickets.index')}?contract_id=${contract.id}`}>Get Support</Link>
+                                </Button>
+                            </>
+                        )}
                         {contract.abilities.can_end_contract && (
                             <Button type="button" variant="outline" size="sm" onClick={endContract}>
                                 End Contract

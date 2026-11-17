@@ -118,7 +118,7 @@ class ContractPresenter
                 'submissions' => collect($m->submissions ?? [])->map(fn (array $f, int $idx) => [
                     'original_name' => $f['original_name'],
                     'size_bytes' => $f['size_bytes'],
-                    'download_url' => route('contracts.milestones.download', [
+                    'download_url' => route($viewer->isStaff() ? 'support.contracts.milestones.download' : 'contracts.milestones.download', [
                         'contract' => $contract->id,
                         'milestone' => $m->id,
                         'index' => $idx,

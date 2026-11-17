@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
                 DemoUsersSeeder::class,
                 DemoGigsSeeder::class,
                 DemoJobsSeeder::class,
+                KbSeeder::class,
             ]);
         }
     }

@@ -150,4 +150,27 @@ class PlatformSetting extends Model
 
         return array_replace_recursive($defaults, $configured);
     }
+
+    /**
+     * Configurable SLA response and resolution deadlines (in hours) per ticket priority.
+     *
+     * @return array<string, array{first_response_hours: int, resolution_hours: int}>
+     */
+    public static function supportSlaRules(): array
+    {
+        $configured = self::getValue('support_sla_rules', []);
+
+        $defaults = [
+            'urgent' => ['first_response_hours' => 2, 'resolution_hours' => 12],
+            'high' => ['first_response_hours' => 4, 'resolution_hours' => 24],
+            'normal' => ['first_response_hours' => 12, 'resolution_hours' => 72],
+            'low' => ['first_response_hours' => 24, 'resolution_hours' => 120],
+        ];
+
+        if (! is_array($configured)) {
+            return $defaults;
+        }
+
+        return array_replace_recursive($defaults, $configured);
+    }
 }

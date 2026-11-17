@@ -342,6 +342,30 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * @return HasMany<SupportTicket, $this>
+     */
+    public function supportTickets(): HasMany
+    {
+        return $this->hasMany(SupportTicket::class)->latest('id');
+    }
+
+    /**
+     * @return HasMany<SupportTicket, $this>
+     */
+    public function assignedSupportTickets(): HasMany
+    {
+        return $this->hasMany(SupportTicket::class, 'assigned_agent_id')->latest('id');
+    }
+
+    /**
+     * @return HasMany<SupportChat, $this>
+     */
+    public function supportChats(): HasMany
+    {
+        return $this->hasMany(SupportChat::class)->latest('id');
+    }
+
+    /**
      * @return BelongsToMany<Gig, $this>
      */
     public function savedGigs(): BelongsToMany

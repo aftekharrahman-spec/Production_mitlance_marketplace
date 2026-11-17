@@ -2,6 +2,8 @@ import { LogoMark } from '@/components/app-logo';
 import AppearanceToggleDropdown from '@/components/appearance-dropdown';
 import { CurrencySwitcher } from '@/components/currency-switcher';
 import { NotificationsDropdown } from '@/components/notifications-dropdown';
+import { ImpersonationBanner } from '@/components/support/impersonation-banner';
+import { LiveChatWidget } from '@/components/support/live-chat-widget';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -34,6 +36,7 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
         { label: 'Explore Gigs', href: route('gigs.index') },
         { label: 'Find Work', href: route('jobs.index') },
         { label: 'Categories', href: route('categories.index') },
+        { label: 'Help', href: route('help.index') },
         {
             label: user ? (user.is_seller ? 'Seller Studio' : 'Become a Seller') : 'Become a Seller',
             href: user ? route('seller.activate.show') : `${route('register')}?intent=seller`,
@@ -54,6 +57,7 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
 
     return (
         <div className="bg-background text-foreground selection:bg-brand-500/20 relative flex min-h-screen flex-col">
+            <ImpersonationBanner />
             {/* Sticky Glass Header */}
             <motion.header
                 initial={{ y: -16, opacity: 0 }}
@@ -270,7 +274,11 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                         <div>
                             <h3 className="mb-3 text-xs font-semibold tracking-wider uppercase">Platform</h3>
                             <ul className="text-muted-foreground space-y-2 text-sm">
-                                <li>English (Global) · USD</li>
+                                <li>
+                                    <Link href={route('help.index')} className="hover:text-foreground">
+                                        Help Center &amp; KB
+                                    </Link>
+                                </li>
                                 <li>
                                     <a href="/sitemap.xml" className="hover:text-foreground">
                                         Sitemap XML
@@ -291,6 +299,7 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                     </div>
                 </div>
             </footer>
+            <LiveChatWidget />
         </div>
     );
 }

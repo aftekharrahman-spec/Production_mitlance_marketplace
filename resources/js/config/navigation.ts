@@ -2,6 +2,7 @@ import { type AccountMode, type NavGroup, type Panel } from '@/types';
 import {
     BadgeDollarSign,
     BarChart3,
+    BookOpen,
     Briefcase,
     FileSearch,
     FolderTree,
@@ -51,7 +52,10 @@ export const buyerNav: NavGroup[] = [
     },
     {
         title: 'Help',
-        items: [{ title: 'Support', url: '/help', icon: LifeBuoy, soon: true }],
+        items: [
+            { title: 'Help Center', url: '/help', icon: LifeBuoy },
+            { title: 'My Tickets', url: '/tickets', icon: Ticket },
+        ],
     },
 ];
 
@@ -84,6 +88,13 @@ export const sellerNav: NavGroup[] = [
             { title: 'Disputes', url: '/disputes', icon: Gavel },
         ],
     },
+    {
+        title: 'Help',
+        items: [
+            { title: 'Help Center', url: '/help', icon: LifeBuoy },
+            { title: 'Support Tickets', url: '/tickets', icon: Ticket },
+        ],
+    },
 ];
 
 export const supportNav: NavGroup[] = [
@@ -91,14 +102,15 @@ export const supportNav: NavGroup[] = [
         title: 'Desk',
         items: [
             { title: 'Overview', url: '/support', icon: LayoutGrid },
-            { title: 'Tickets', url: '/support/tickets', icon: Ticket, soon: true },
-            { title: 'Live Chat', url: '/support/chat', icon: Inbox, soon: true },
+            { title: 'Tickets', url: '/support/tickets', icon: Ticket },
+            { title: 'Live Chat', url: '/support/chat', icon: Inbox },
             { title: 'Disputes', url: '/support/disputes', icon: Gavel },
+            { title: 'Knowledge Base', url: '/support/kb', icon: BookOpen },
         ],
     },
     {
         title: 'Lookup',
-        items: [{ title: 'Users', url: '/support/users', icon: Users, soon: true }],
+        items: [{ title: 'Users', url: '/support/users', icon: Users }],
     },
 ];
 

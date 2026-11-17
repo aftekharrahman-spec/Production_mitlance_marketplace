@@ -131,7 +131,9 @@ class OrderPresenter
                 'answer_json' => $ans->answer_json,
                 'file_name' => $ans->file_original_name,
                 'file_size_bytes' => $ans->file_size_bytes,
-                'download_url' => $ans->file_path ? route('orders.requirements.download', ['order' => $order->id, 'answer' => $ans->id]) : null,
+                'download_url' => $ans->file_path
+                    ? route($viewer->isStaff() ? 'support.orders.requirements.download' : 'orders.requirements.download', ['order' => $order->id, 'answer' => $ans->id])
+                    : null,
             ])->values()->all(),
             'deliveries' => $order->deliveries->map(fn (OrderDelivery $delivery) => [
                 'id' => $delivery->id,
@@ -143,7 +145,7 @@ class OrderPresenter
                     'original_name' => $f['original_name'],
                     'size_bytes' => $f['size_bytes'],
                     'mime_type' => $f['mime_type'],
-                    'download_url' => route('orders.deliveries.download', [
+                    'download_url' => route($viewer->isStaff() ? 'support.orders.deliveries.download' : 'orders.deliveries.download', [
                         'order' => $order->id,
                         'delivery' => $delivery->id,
                         'index' => $idx,
