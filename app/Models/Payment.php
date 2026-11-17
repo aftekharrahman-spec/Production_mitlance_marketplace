@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\PaymentStatus;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * @property int $id
+ * @property int $order_id
+ * @property int $buyer_id
+ * @property string $gateway
+ * @property string|null $provider_payment_id
+ * @property string|null $provider_session_id
+ * @property string $idempotency_key
+ * @property int $amount_cents
+ * @property int $refunded_cents
+ * @property string $currency
+ * @property PaymentStatus $status
+ * @property array<string, mixed>|null $payload
+ * @property CarbonImmutable|null $paid_at
+ * @property CarbonImmutable|null $refunded_at
+ */
+class Payment extends Model
+{
+    protected $fillable = [
+        'order_id',
+        'buyer_id',
+        'gateway',
+        'provider_payment_id',
+        'provider_session_id',
+        'idempotency_key',
+        'amount_cents',
+        'refunded_cents',
+        'currency',
+        'status',
+        'payload',
+        'paid_at',
+        'refunded_at',
+    ];
+
+    protected $attributes = [
+        'refunded_cents' => 0,
+        'currency' => 'USD',
+        'status' => PaymentStatus::Pending->value,
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'amount_cents' => 'integer',
+            'refunded_cents' => 'integer',
+            'status' => PaymentStatus::class,
+            'payload' => 'array',
+            'paid_at' => 'immutable_datetime',
+            'refunded_at' => 'immutable_datetime',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Order, $this>
+     */
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function buyer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'buyer_id');
+    }
+}

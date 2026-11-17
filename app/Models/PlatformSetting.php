@@ -59,4 +59,21 @@ class PlatformSetting extends Model
             'auto_approve_trusted_sellers' => false,
         ], is_array($configured) ? $configured : []);
     }
+
+    /**
+     * @return array{buyer_fee_percent: float, buyer_small_order_fee_cents: int, buyer_small_order_threshold_cents: int, seller_commission_percent: float, clearance_days: int, auto_complete_days: int}
+     */
+    public static function feeSchedule(): array
+    {
+        $configured = self::getValue('fee_schedule', []);
+
+        return array_merge([
+            'buyer_fee_percent' => 5.0,
+            'buyer_small_order_fee_cents' => 200,
+            'buyer_small_order_threshold_cents' => 10000,
+            'seller_commission_percent' => 20.0,
+            'clearance_days' => 14,
+            'auto_complete_days' => 3,
+        ], is_array($configured) ? $configured : []);
+    }
 }

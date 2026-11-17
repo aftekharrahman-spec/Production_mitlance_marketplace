@@ -16,9 +16,19 @@ interface BuyerStats {
     totalSpent: number;
 }
 
+interface RecentOrder {
+    id: number;
+    order_number: string;
+    gig_title: string;
+    package_name: string;
+    status_label: string;
+    total_cents: number;
+    counterparty: { name: string };
+}
+
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Buyer Dashboard', href: '/dashboard' }];
 
-export default function BuyerDashboard({ stats }: { stats: BuyerStats }) {
+export default function BuyerDashboard({ stats, recentOrders = [] }: { stats: BuyerStats; recentOrders?: RecentOrder[] }) {
     const { user } = useAuth();
 
     return (
@@ -75,25 +85,56 @@ export default function BuyerDashboard({ stats }: { stats: BuyerStats }) {
                 {/* Next Steps & Readiness */}
                 <div className="grid gap-6 lg:grid-cols-3">
                     <Card className="lg:col-span-2">
-                        <CardHeader>
-                            <CardTitle className="text-lg">Active Orders &amp; Contracts</CardTitle>
-                            <CardDescription>Your recent gig purchases and milestone contracts will appear here.</CardDescription>
+                        <CardHeader className="flex flex-row items-center justify-between gap-4">
+                            <div>
+                                <CardTitle className="text-lg">Active Orders &amp; Contracts</CardTitle>
+                                <CardDescription>Your recent gig purchases and milestone contracts appear here.</CardDescription>
+                            </div>
+                            <Button variant="outline" size="sm" asChild>
+                                <Link href={route('orders.index')}>View All Orders</Link>
+                            </Button>
                         </CardHeader>
                         <CardContent>
-                            <div className="border-border/80 bg-muted/25 flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-12 text-center">
-                                <ShoppingBag className="text-muted-foreground/60 mb-3 size-10" />
-                                <p className="font-semibold">No active orders yet</p>
-                                <p className="text-muted-foreground mt-1 max-w-md text-sm">
-                                    Once the public gig catalog &amp; checkout modules land in Phases 1–3, your live orders, requirements, and
-                                    deliveries will show up right here.
-                                </p>
-                                <Button variant="outline" size="sm" asChild className="mt-4">
-                                    <Link href={route('home')}>
-                                        Explore services
-                                        <ArrowRight className="size-3.5" />
-                                    </Link>
-                                </Button>
-                            </div>
+                            {recentOrders.length > 0 ? (
+                                <div className="space-y-3">
+                                    {recentOrders.map((order) => (
+                                        <Link
+                                            key={order.id}
+                                            href={route('orders.show', order.id)}
+                                            className="hover:border-brand-500/40 flex items-center justify-between gap-4 rounded-xl border p-3.5 transition-colors"
+                                        >
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-2 text-xs">
+                                                    <span className="text-muted-foreground font-mono">{order.order_number}</span>
+                                                    <Badge variant="secondary">{order.status_label}</Badge>
+                                                </div>
+                                                <p className="mt-1 truncate text-sm font-semibold">{order.gig_title}</p>
+                                                <p className="text-muted-foreground text-xs">
+                                                    Seller: {order.counterparty.name} · {order.package_name}
+                                                </p>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <span className="font-display font-bold">${(order.total_cents / 100).toFixed(2)}</span>
+                                                <ArrowRight className="text-muted-foreground size-4" />
+                                            </div>
+                                        </Link>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="border-border/80 bg-muted/25 flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-12 text-center">
+                                    <ShoppingBag className="text-muted-foreground/60 mb-3 size-10" />
+                                    <p className="font-semibold">No active orders yet</p>
+                                    <p className="text-muted-foreground mt-1 max-w-md text-sm">
+                                        Browse the marketplace to commission a verified freelancer with full escrow protection.
+                                    </p>
+                                    <Button variant="outline" size="sm" asChild className="mt-4">
+                                        <Link href={route('gigs.index')}>
+                                            Explore services
+                                            <ArrowRight className="size-3.5" />
+                                        </Link>
+                                    </Button>
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
 

@@ -22,14 +22,25 @@ interface SellerStats {
     rating: number | null;
 }
 
+interface RecentSellerOrder {
+    id: number;
+    order_number: string;
+    gig_title: string;
+    status_label: string;
+    seller_net_cents: number;
+    counterparty: { name: string };
+}
+
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Seller Studio', href: '/dashboard' }];
 
 export default function SellerDashboard({
     stats,
+    recentOrders = [],
     onboardingComplete,
     verifications,
 }: {
     stats: SellerStats;
+    recentOrders?: RecentSellerOrder[];
     onboardingComplete: boolean;
     verifications: VerificationChecklist;
 }) {
@@ -54,6 +65,12 @@ export default function SellerDashboard({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5">
+                        <Button variant="outline" asChild>
+                            <Link href={route('seller.orders.index')}>
+                                <ShoppingBag className="size-4" />
+                                Orders ({stats.activeOrders})
+                            </Link>
+                        </Button>
                         <Button variant="outline" asChild>
                             <Link href={route('seller.gigs.index')}>
                                 <Package className="size-4" />
@@ -207,6 +224,44 @@ export default function SellerDashboard({
                         </CardContent>
                     </Card>
                 </div>
+
+                {recentOrders.length > 0 && (
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between gap-4">
+                            <div>
+                                <CardTitle className="text-lg">Active Client Orders</CardTitle>
+                                <CardDescription>Orders currently funded in escrow needing brief review or delivery.</CardDescription>
+                            </div>
+                            <Button variant="outline" size="sm" asChild>
+                                <Link href={route('seller.orders.index')}>Manage All Orders</Link>
+                            </Button>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                            {recentOrders.map((order) => (
+                                <Link
+                                    key={order.id}
+                                    href={route('orders.show', order.id)}
+                                    className="hover:border-brand-500/40 flex items-center justify-between gap-4 rounded-xl border p-3.5 transition-colors"
+                                >
+                                    <div className="min-w-0">
+                                        <div className="flex items-center gap-2 text-xs">
+                                            <span className="text-muted-foreground font-mono">{order.order_number}</span>
+                                            <Badge variant="secondary">{order.status_label}</Badge>
+                                        </div>
+                                        <p className="mt-1 truncate text-sm font-semibold">{order.gig_title}</p>
+                                        <p className="text-muted-foreground text-xs">Buyer: {order.counterparty.name}</p>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="font-display font-bold text-emerald-600 dark:text-emerald-400">
+                                            ${(order.seller_net_cents / 100).toFixed(2)} net
+                                        </span>
+                                        <ArrowRight className="text-muted-foreground size-4" />
+                                    </div>
+                                </Link>
+                            ))}
+                        </CardContent>
+                    </Card>
+                )}
             </div>
         </AppLayout>
     );

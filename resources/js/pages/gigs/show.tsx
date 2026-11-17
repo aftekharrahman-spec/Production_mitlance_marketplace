@@ -547,9 +547,36 @@ export default function GigShow({ isPreview = false, isSaved = false, relatedGig
                                                 </div>
                                             )}
 
-                                            <Button disabled className="bg-brand-600 w-full text-white">
-                                                Continue (${Math.round(totalPriceCents / 100)}) — Checkout in Phase 3
-                                            </Button>
+                                            {isPreview ? (
+                                                <Button disabled className="bg-brand-600 w-full text-white">
+                                                    Preview Mode — Buyer Checkout (${Math.round(totalPriceCents / 100)})
+                                                </Button>
+                                            ) : auth.user?.is_staff ? (
+                                                <Button disabled variant="secondary" className="w-full">
+                                                    Staff accounts cannot place marketplace orders
+                                                </Button>
+                                            ) : auth.user?.username && auth.user.username === seller.username ? (
+                                                <Button disabled variant="secondary" className="w-full">
+                                                    Your Own Gig (${Math.round(totalPriceCents / 100)})
+                                                </Button>
+                                            ) : (
+                                                <Button asChild className="bg-brand-600 hover:bg-brand-700 w-full text-white">
+                                                    <Link
+                                                        href={
+                                                            seller.username
+                                                                ? route('checkout.show', {
+                                                                      username: seller.username,
+                                                                      slug: gig.slug,
+                                                                      tier: activePkg.tier,
+                                                                      ...(selectedExtraIds.length > 0 ? { extras: selectedExtraIds } : {}),
+                                                                  })
+                                                                : '#'
+                                                        }
+                                                    >
+                                                        Continue to Checkout (${Math.round(totalPriceCents / 100)})
+                                                    </Link>
+                                                </Button>
+                                            )}
 
                                             <div className="text-muted-foreground flex items-center justify-center gap-1.5 text-xs">
                                                 <ShieldCheck className="size-4 text-emerald-500" />

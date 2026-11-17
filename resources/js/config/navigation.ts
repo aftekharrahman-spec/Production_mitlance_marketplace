@@ -42,7 +42,7 @@ export const buyerNav: NavGroup[] = [
         items: [
             { title: 'Browse Gigs', url: '/gigs', icon: FileSearch },
             { title: 'Saved Gigs', url: '/saved', icon: Heart },
-            { title: 'Orders', url: '/orders', icon: ShoppingBag, soon: true },
+            { title: 'Orders', url: '/orders', icon: ShoppingBag },
             { title: 'My Jobs', url: '/jobs/mine', icon: Briefcase, soon: true },
             { title: 'Billing', url: '/billing', icon: Wallet, soon: true },
         ],
@@ -66,7 +66,7 @@ export const sellerNav: NavGroup[] = [
         items: [
             { title: 'My Gigs', url: '/seller/gigs', icon: Package },
             { title: 'Onboarding & KYC', url: '/seller/onboarding', icon: ShieldCheck },
-            { title: 'Orders', url: '/seller/orders', icon: ShoppingBag, soon: true },
+            { title: 'Orders', url: '/seller/orders', icon: ShoppingBag },
             { title: 'Find Work', url: '/jobs', icon: FileSearch, soon: true },
             { title: 'Proposals', url: '/seller/proposals', icon: ScrollText, soon: true },
         ],
@@ -118,7 +118,7 @@ export const adminNav: NavGroup[] = [
     {
         title: 'Finance',
         items: [
-            { title: 'Transactions', url: '/admin/transactions', icon: BadgeDollarSign, permission: 'finance.view', soon: true },
+            { title: 'Transactions', url: '/admin/transactions', icon: BadgeDollarSign, permission: 'finance.view' },
             { title: 'Withdrawals', url: '/admin/withdrawals', icon: Wallet, permission: 'withdrawals.approve', soon: true },
         ],
     },

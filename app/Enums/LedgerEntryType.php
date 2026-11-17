@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Enums;
+
+enum LedgerEntryType: string
+{
+    case PaymentCapture = 'payment_capture';
+    case EscrowRelease = 'escrow_release';
+    case PlatformFee = 'platform_fee';
+    case EscrowRefund = 'escrow_refund';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::PaymentCapture => 'Buyer Payment Captured',
+            self::EscrowRelease => 'Escrow Released to Seller',
+            self::PlatformFee => 'Platform Fee & Commission',
+            self::EscrowRefund => 'Escrow Refunded to Buyer',
+        };
+    }
+}

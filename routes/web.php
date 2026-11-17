@@ -5,8 +5,13 @@ use App\Enums\Role;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\GigModerationController;
 use App\Http\Controllers\Admin\KycModerationController;
+use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Marketplace\AccountModeController;
+use App\Http\Controllers\Marketplace\CheckoutController;
 use App\Http\Controllers\Marketplace\DashboardController;
+use App\Http\Controllers\Marketplace\OrderController;
+use App\Http\Controllers\Marketplace\OrderPaymentController;
+use App\Http\Controllers\Marketplace\OrderWorkflowController;
 use App\Http\Controllers\Marketplace\SavedGigController;
 use App\Http\Controllers\Public\CategoryController;
 use App\Http\Controllers\Public\GigCatalogController;
@@ -20,6 +25,7 @@ use App\Http\Controllers\Seller\GigWizardController;
 use App\Http\Controllers\Seller\OnboardingController;
 use App\Http\Controllers\Seller\VerificationController;
 use App\Http\Controllers\Support\DashboardController as SupportDashboardController;
+use App\Http\Controllers\Webhooks\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -41,6 +47,8 @@ Route::get('/@{username}/{slug}', [GigDetailController::class, 'show'])
     ->where(['username' => '[a-z0-9_]+', 'slug' => '[a-z0-9-]+'])
     ->name('gigs.show');
 
+Route::post('/webhooks/stripe', StripeWebhookController::class)->name('webhooks.stripe');
+
 /*
 |--------------------------------------------------------------------------
 | Marketplace members (buyer / seller dashboards)
@@ -54,8 +62,28 @@ Route::middleware(['auth', 'verified', 'member'])->group(function () {
     Route::get('saved', [SavedGigController::class, 'index'])->name('saved.index');
     Route::post('gigs/{gig}/save', [SavedGigController::class, 'toggle'])->name('gigs.save');
 
-    Route::get('saved', [SavedGigController::class, 'index'])->name('saved.index');
-    Route::post('gigs/{gig}/save', [SavedGigController::class, 'toggle'])->name('gigs.save');
+    Route::get('gigs/@{username}/{slug}/checkout', [CheckoutController::class, 'show'])
+        ->where(['username' => '[a-z0-9_]+', 'slug' => '[a-z0-9-]+'])
+        ->name('checkout.show');
+
+    Route::get('orders', [OrderController::class, 'buyerIndex'])->name('orders.index');
+    Route::post('orders', [CheckoutController::class, 'store'])->name('orders.store');
+    Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+    Route::get('orders/{order}/pay', [OrderPaymentController::class, 'show'])->name('orders.pay');
+    Route::post('orders/{order}/pay/sandbox', [OrderPaymentController::class, 'confirmSandbox'])->name('orders.pay.sandbox');
+    Route::get('orders/{order}/pay/return', [OrderPaymentController::class, 'returnFromGateway'])->name('orders.pay.return');
+    Route::post('orders/{order}/cancel-unpaid', [OrderController::class, 'cancelUnpaid'])->name('orders.cancel-unpaid');
+
+    Route::post('orders/{order}/requirements', [OrderWorkflowController::class, 'submitRequirements'])->name('orders.requirements.store');
+    Route::post('orders/{order}/deliver', [OrderWorkflowController::class, 'deliver'])->name('orders.deliver');
+    Route::post('orders/{order}/accept', [OrderWorkflowController::class, 'accept'])->name('orders.accept');
+    Route::post('orders/{order}/revisions', [OrderWorkflowController::class, 'requestRevision'])->name('orders.revisions.store');
+    Route::post('orders/{order}/extensions', [OrderWorkflowController::class, 'requestExtension'])->name('orders.extensions.store');
+    Route::post('orders/{order}/extensions/{extensionRequest}/respond', [OrderWorkflowController::class, 'respondExtension'])->name('orders.extensions.respond');
+    Route::post('orders/{order}/cancellations', [OrderWorkflowController::class, 'requestCancellation'])->name('orders.cancellations.store');
+    Route::post('orders/{order}/cancellations/{cancellationRequest}/respond', [OrderWorkflowController::class, 'respondCancellation'])->name('orders.cancellations.respond');
+    Route::get('orders/{order}/requirements/{answer}/download', [OrderController::class, 'downloadRequirementFile'])->name('orders.requirements.download');
+    Route::get('orders/{order}/deliveries/{delivery}/files/{index}', [OrderController::class, 'downloadDeliveryFile'])->name('orders.deliveries.download');
 
     Route::get('become-a-seller', fn () => Inertia::render('seller/activate'))->name('seller.activate.show');
     Route::post('become-a-seller', [AccountModeController::class, 'activateSeller'])->name('seller.activate');
@@ -101,6 +129,8 @@ Route::middleware(['auth', 'verified', 'member'])->group(function () {
             Route::get('gigs/{gig}/preview', [GigController::class, 'preview'])->name('gigs.preview');
             Route::patch('gigs/{gig}/toggle-pause', [GigController::class, 'togglePause'])->name('gigs.toggle-pause');
             Route::delete('gigs/{gig}', [GigController::class, 'destroy'])->name('gigs.destroy');
+
+            Route::get('orders', [OrderController::class, 'sellerIndex'])->name('orders.index');
         });
 });
 
@@ -137,6 +167,10 @@ Route::middleware(['auth', 'verified', 'permission:'.Permission::AccessAdmin->va
             Route::get('gigs', [GigModerationController::class, 'index'])->name('gigs.index');
             Route::post('gigs/{gig}/moderate', [GigModerationController::class, 'moderate'])->name('gigs.moderate');
             Route::get('gigs/{gig}/preview', [GigController::class, 'preview'])->name('gigs.preview');
+        });
+
+        Route::middleware('permission:'.Permission::FinanceView->value)->group(function () {
+            Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');
         });
     });
 

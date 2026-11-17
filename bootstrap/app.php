@@ -33,6 +33,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'member' => EnsureMarketplaceMember::class,
         ]);
 
+        $middleware->validateCsrfTokens(except: [
+            'webhooks/*',
+        ]);
+
         // Authenticated users hitting guest-only pages go to their own home panel.
         $middleware->redirectUsersTo(fn ($request) => route($request->user()->homeRoute()));
     })
