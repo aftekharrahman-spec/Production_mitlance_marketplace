@@ -55,7 +55,7 @@ export default function HelpIndex({ filters, categories, articles }: Props) {
 
                     <form onSubmit={submitSearch} className="mx-auto mt-6 flex max-w-xl gap-2">
                         <div className="relative flex-1">
-                            <Search className="text-muted-foreground pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2" />
+                            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 start-3.5 size-4 -translate-y-1/2" />
                             <Input
                                 value={q}
                                 onChange={(e) => setQ(e.target.value)}
@@ -101,11 +101,10 @@ export default function HelpIndex({ filters, categories, articles }: Props) {
                                         <button
                                             type="button"
                                             onClick={() => setCategory(cat.slug)}
-                                            className={`w-full rounded-2xl border p-5 text-left transition-all ${
-                                                selected
+                                            className={`w-full rounded-2xl border p-5 text-left transition-all ${selected
                                                     ? 'border-brand-500 bg-brand-500/8 shadow-sm'
                                                     : 'border-border/80 bg-card hover:border-brand-500/40'
-                                            }`}
+                                                }`}
                                         >
                                             <div className="flex items-center justify-between gap-2">
                                                 <BookOpen className="text-brand-600 size-5" />

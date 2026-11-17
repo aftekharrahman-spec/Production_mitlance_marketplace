@@ -274,7 +274,7 @@ export default function InboxIndex({
                     <div className="flex flex-col border-b md:col-span-4 md:border-e md:border-b-0">
                         <div className="border-b p-3.5">
                             <div className="relative">
-                                <Search className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2" />
+                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 start-3 size-3.5 -translate-y-1/2" />
                                 <Input
                                     value={threadSearch}
                                     onChange={(e) => setThreadSearch(e.target.value)}

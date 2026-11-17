@@ -7,17 +7,20 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useWebPush } from '@/hooks/use-web-push';
 import { readCsrfHeaders } from '@/lib/csrf';
 import { cn } from '@/lib/utils';
 import { type NotificationItem, type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
-import { Bell, CheckCheck, Settings } from 'lucide-react';
+import { Bell, BellRing, CheckCheck, Settings } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 export function NotificationsDropdown() {
     const { auth, unreadCounts, recentNotifications } = usePage<SharedData>().props;
     const [unread, setUnread] = useState<number>(unreadCounts?.notifications ?? 0);
     const [items, setItems] = useState<NotificationItem[]>(recentNotifications ?? []);
+    const webPush = useWebPush();
 
     useEffect(() => {
         setUnread(unreadCounts?.notifications ?? 0);
@@ -109,6 +112,27 @@ export function NotificationsDropdown() {
                     </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+
+                {webPush.enabled && webPush.supported && !webPush.isSubscribed && webPush.permission !== 'denied' && (
+                    <div className="bg-muted/35 border-b px-3 py-2">
+                        <button
+                            type="button"
+                            disabled={webPush.busy}
+                            onClick={async () => {
+                                const res = await webPush.subscribe();
+                                if (res.ok) {
+                                    toast.success('Browser push alerts enabled.');
+                                } else if (res.error) {
+                                    toast.error(res.error);
+                                }
+                            }}
+                            className="text-brand-600 hover:text-brand-700 flex w-full items-center gap-2 text-start text-[11px] font-semibold"
+                        >
+                            <BellRing className="size-3.5 shrink-0" />
+                            <span>{webPush.busy ? 'Activating push...' : 'Enable desktop / mobile push alerts'}</span>
+                        </button>
+                    </div>
+                )}
 
                 {items.length > 0 ? (
                     <div className="max-h-80 overflow-y-auto">

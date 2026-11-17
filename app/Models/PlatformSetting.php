@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
+use Throwable;
 
 /**
  * @property string $key
@@ -242,5 +244,180 @@ class PlatformSetting extends Model
             'live_chat_enabled' => true,
             'multi_currency_enabled' => true,
         ], is_array($configured) ? $configured : []);
+    }
+
+    /**
+     * @return array{
+     *     enabled: bool,
+     *     driver: string,
+     *     host: string,
+     *     port: int,
+     *     encryption: string,
+     *     username: string,
+     *     password_encrypted: string|null,
+     *     from_address: string,
+     *     from_name: string,
+     *     reply_to_address: string|null,
+     *     reply_to_name: string|null,
+     *     timeout_seconds: int,
+     *     verify_peer: bool,
+     *     global_email_enabled: bool,
+     *     email_categories: array{messages: bool, orders: bool, offers: bool, announcements: bool}
+     * }
+     */
+    public static function smtpSettings(): array
+    {
+        $configured = self::getValue('smtp_settings', []);
+        $cfg = is_array($configured) ? $configured : [];
+
+        $defaultCategories = [
+            'messages' => true,
+            'orders' => true,
+            'offers' => true,
+            'announcements' => true,
+        ];
+        $savedCategories = is_array($cfg['email_categories'] ?? null) ? $cfg['email_categories'] : [];
+
+        return [
+            'enabled' => (bool) ($cfg['enabled'] ?? false),
+            'driver' => (string) ($cfg['driver'] ?? 'smtp'),
+            'host' => (string) ($cfg['host'] ?? (config('mail.mailers.smtp.host') ?: '127.0.0.1')),
+            'port' => (int) ($cfg['port'] ?? (config('mail.mailers.smtp.port') ?: 587)),
+            'encryption' => (string) ($cfg['encryption'] ?? (config('mail.mailers.smtp.encryption') ?: 'tls')),
+            'username' => (string) ($cfg['username'] ?? (config('mail.mailers.smtp.username') ?? '')),
+            'password_encrypted' => is_string($cfg['password_encrypted'] ?? null) && $cfg['password_encrypted'] !== ''
+                ? $cfg['password_encrypted']
+                : null,
+            'from_address' => (string) ($cfg['from_address'] ?? (config('mail.from.address') ?: 'hello@hirely.test')),
+            'from_name' => (string) ($cfg['from_name'] ?? (config('mail.from.name') ?: 'Hirely Marketplace')),
+            'reply_to_address' => is_string($cfg['reply_to_address'] ?? null) && $cfg['reply_to_address'] !== ''
+                ? $cfg['reply_to_address']
+                : null,
+            'reply_to_name' => is_string($cfg['reply_to_name'] ?? null) && $cfg['reply_to_name'] !== ''
+                ? $cfg['reply_to_name']
+                : null,
+            'timeout_seconds' => max(5, min(60, (int) ($cfg['timeout_seconds'] ?? 15))),
+            'verify_peer' => (bool) ($cfg['verify_peer'] ?? true),
+            'global_email_enabled' => (bool) ($cfg['global_email_enabled'] ?? true),
+            'email_categories' => [
+                'messages' => (bool) ($savedCategories['messages'] ?? $defaultCategories['messages']),
+                'orders' => (bool) ($savedCategories['orders'] ?? $defaultCategories['orders']),
+                'offers' => (bool) ($savedCategories['offers'] ?? $defaultCategories['offers']),
+                'announcements' => (bool) ($savedCategories['announcements'] ?? $defaultCategories['announcements']),
+            ],
+        ];
+    }
+
+    /**
+     * Sanitized view of SMTP settings for Inertia/Admin props (never exposes encrypted secrets).
+     *
+     * @return array<string, mixed>
+     */
+    public static function safeSmtpSettings(): array
+    {
+        $raw = self::smtpSettings();
+        $hasPassword = $raw['password_encrypted'] !== null;
+        unset($raw['password_encrypted']);
+
+        return [
+            ...$raw,
+            'has_password' => $hasPassword,
+        ];
+    }
+
+    public static function decryptedSmtpPassword(): ?string
+    {
+        $encrypted = self::smtpSettings()['password_encrypted'];
+        if (! $encrypted) {
+            $envPassword = config('mail.mailers.smtp.password');
+
+            return is_string($envPassword) && $envPassword !== '' ? $envPassword : null;
+        }
+
+        return self::decryptSecret($encrypted);
+    }
+
+    /**
+     * @return array{
+     *     enabled: bool,
+     *     subject: string,
+     *     vapid_public_key: string|null,
+     *     vapid_private_key_encrypted: string|null,
+     *     default_ttl_seconds: int,
+     *     default_urgency: string,
+     *     default_icon_url: string,
+     *     default_badge_url: string,
+     *     push_categories: array{messages: bool, orders: bool, offers: bool, announcements: bool}
+     * }
+     */
+    public static function pushSettings(): array
+    {
+        $configured = self::getValue('push_settings', []);
+        $cfg = is_array($configured) ? $configured : [];
+
+        $defaultCategories = [
+            'messages' => true,
+            'orders' => true,
+            'offers' => true,
+            'announcements' => true,
+        ];
+        $savedCategories = is_array($cfg['push_categories'] ?? null) ? $cfg['push_categories'] : [];
+        $urgency = $cfg['default_urgency'] ?? 'normal';
+
+        return [
+            'enabled' => (bool) ($cfg['enabled'] ?? false),
+            'subject' => (string) ($cfg['subject'] ?? 'mailto:'.self::siteSettings()['support_email']),
+            'vapid_public_key' => is_string($cfg['vapid_public_key'] ?? null) && $cfg['vapid_public_key'] !== ''
+                ? $cfg['vapid_public_key']
+                : null,
+            'vapid_private_key_encrypted' => is_string($cfg['vapid_private_key_encrypted'] ?? null) && $cfg['vapid_private_key_encrypted'] !== ''
+                ? $cfg['vapid_private_key_encrypted']
+                : null,
+            'default_ttl_seconds' => max(60, min(2419200, (int) ($cfg['default_ttl_seconds'] ?? 86400))),
+            'default_urgency' => in_array($urgency, ['very-low', 'low', 'normal', 'high'], true)
+                ? (string) $urgency
+                : 'normal',
+            'default_icon_url' => (string) ($cfg['default_icon_url'] ?? '/logo.svg'),
+            'default_badge_url' => (string) ($cfg['default_badge_url'] ?? '/logo.svg'),
+            'push_categories' => [
+                'messages' => (bool) ($savedCategories['messages'] ?? $defaultCategories['messages']),
+                'orders' => (bool) ($savedCategories['orders'] ?? $defaultCategories['orders']),
+                'offers' => (bool) ($savedCategories['offers'] ?? $defaultCategories['offers']),
+                'announcements' => (bool) ($savedCategories['announcements'] ?? $defaultCategories['announcements']),
+            ],
+        ];
+    }
+
+    /**
+     * Sanitized view of Web Push settings for Inertia/Admin props.
+     *
+     * @return array<string, mixed>
+     */
+    public static function safePushSettings(): array
+    {
+        $raw = self::pushSettings();
+        $hasPrivate = $raw['vapid_private_key_encrypted'] !== null;
+        unset($raw['vapid_private_key_encrypted']);
+
+        return [
+            ...$raw,
+            'has_vapid_keys' => $raw['vapid_public_key'] !== null && $hasPrivate,
+        ];
+    }
+
+    public static function decryptedVapidPrivateKey(): ?string
+    {
+        $encrypted = self::pushSettings()['vapid_private_key_encrypted'];
+
+        return $encrypted ? self::decryptSecret($encrypted) : null;
+    }
+
+    private static function decryptSecret(string $encrypted): ?string
+    {
+        try {
+            return Crypt::decryptString($encrypted);
+        } catch (Throwable) {
+            return null;
+        }
     }
 }

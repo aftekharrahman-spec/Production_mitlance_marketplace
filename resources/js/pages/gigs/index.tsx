@@ -345,7 +345,7 @@ export default function GigCatalogIndex({ gigs, pagination, taxonomy, metadataFi
 
                         <form onSubmit={handleSearchSubmit} className="flex w-full max-w-md items-center gap-2">
                             <div className="relative flex-1">
-                                <Search className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2" />
+                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2" />
                                 <Input
                                     value={searchText}
                                     onChange={(e) => setSearchText(e.target.value)}

@@ -3,14 +3,19 @@
 namespace App\Providers;
 
 use App\Enums\Role;
+use App\Listeners\RecordMailDelivery;
 use App\Models\User;
+use App\Services\Mail\DynamicMailConfigurator;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -19,7 +24,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->singleton(DynamicMailConfigurator::class);
     }
 
     public function boot(): void
@@ -42,5 +47,15 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('public-feedback', fn (Request $request) => Limit::perMinute(30)->by($request->ip() ?: 'anon'));
         RateLimiter::for('webhooks', fn (Request $request) => Limit::perMinute(120)->by($request->ip() ?: 'stripe'));
+
+        Event::listen(MessageSent::class, RecordMailDelivery::class);
+
+        if (! $this->app->runningInConsole()) {
+            $this->app->make(DynamicMailConfigurator::class)->apply();
+        }
+
+        Queue::before(function () {
+            $this->app->make(DynamicMailConfigurator::class)->apply();
+        });
     }
 }

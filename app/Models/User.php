@@ -111,7 +111,20 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * @return array{in_app_messages: bool, email_messages: bool, in_app_orders: bool, email_orders: bool, in_app_offers: bool, email_offers: bool}
+     * @return array{
+     *     in_app_messages: bool,
+     *     email_messages: bool,
+     *     push_messages: bool,
+     *     in_app_orders: bool,
+     *     email_orders: bool,
+     *     push_orders: bool,
+     *     in_app_offers: bool,
+     *     email_offers: bool,
+     *     push_offers: bool,
+     *     in_app_announcements: bool,
+     *     email_announcements: bool,
+     *     push_announcements: bool
+     * }
      */
     public function notificationPreferences(): array
     {
@@ -120,10 +133,16 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'in_app_messages' => (bool) ($saved['in_app_messages'] ?? true),
             'email_messages' => (bool) ($saved['email_messages'] ?? true),
+            'push_messages' => (bool) ($saved['push_messages'] ?? true),
             'in_app_orders' => (bool) ($saved['in_app_orders'] ?? true),
             'email_orders' => (bool) ($saved['email_orders'] ?? true),
+            'push_orders' => (bool) ($saved['push_orders'] ?? true),
             'in_app_offers' => (bool) ($saved['in_app_offers'] ?? true),
             'email_offers' => (bool) ($saved['email_offers'] ?? true),
+            'push_offers' => (bool) ($saved['push_offers'] ?? true),
+            'in_app_announcements' => (bool) ($saved['in_app_announcements'] ?? true),
+            'email_announcements' => (bool) ($saved['email_announcements'] ?? true),
+            'push_announcements' => (bool) ($saved['push_announcements'] ?? true),
         ];
     }
 
@@ -251,6 +270,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function proposals(): HasMany
     {
         return $this->hasMany(Proposal::class, 'seller_id');
+    }
+
+    /**
+     * @return HasMany<PushSubscription, $this>
+     */
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class)->latest('id');
     }
 
     /**

@@ -31,6 +31,7 @@ enum Permission: string
 
     // Platform
     case ContentManage = 'content.manage';
+    case CommunicationsManage = 'communications.manage';
     case SettingsManage = 'settings.manage';
     case StaffManage = 'staff.manage';
     case AuditView = 'audit.view';

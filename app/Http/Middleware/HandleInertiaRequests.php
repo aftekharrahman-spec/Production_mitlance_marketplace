@@ -82,6 +82,10 @@ class HandleInertiaRequests extends Middleware
             'site' => fn () => PlatformSetting::siteSettings(),
             'seo' => fn () => PlatformSetting::seoSettings(),
             'featureFlags' => fn () => PlatformSetting::featureFlags(),
+            'push' => fn () => [
+                'enabled' => PlatformSetting::pushSettings()['enabled'] && PlatformSetting::pushSettings()['vapid_public_key'] !== null,
+                'vapid_public_key' => PlatformSetting::pushSettings()['vapid_public_key'],
+            ],
             'impersonating' => fn () => $request->session()->has(ImpersonateUserAction::SESSION_IMPERSONATOR_ID) && $user ? [
                 'active' => true,
                 'impersonator_id' => (int) $request->session()->get(ImpersonateUserAction::SESSION_IMPERSONATOR_ID),

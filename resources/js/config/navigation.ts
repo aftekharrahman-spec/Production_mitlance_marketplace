@@ -2,6 +2,7 @@ import { type AccountMode, type NavGroup, type Panel } from '@/types';
 import {
     BadgeDollarSign,
     BarChart3,
+    BellRing,
     BookOpen,
     Briefcase,
     FileSearch,
@@ -145,6 +146,7 @@ export const adminNav: NavGroup[] = [
         title: 'Platform',
         items: [
             { title: 'Content', url: '/admin/content', icon: Megaphone, permission: 'content.manage' },
+            { title: 'SMTP & Push', url: '/admin/communications', icon: BellRing, permission: 'communications.manage' },
             { title: 'Staff & Roles', url: '/admin/staff', icon: UserCog, permission: 'staff.manage' },
             { title: 'Audit Log', url: '/admin/audit', icon: ScrollText, permission: 'audit.view' },
             { title: 'Settings', url: '/admin/settings', icon: Settings2, permission: 'settings.manage' },

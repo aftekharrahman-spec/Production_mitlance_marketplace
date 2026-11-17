@@ -58,6 +58,7 @@ enum Role: string
                 Permission::DisputesResolve,
                 Permission::TicketsManage,
                 Permission::ContentManage,
+                Permission::CommunicationsManage,
                 Permission::AuditView,
             ],
             self::Support => [

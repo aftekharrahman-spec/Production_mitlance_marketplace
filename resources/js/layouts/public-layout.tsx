@@ -55,8 +55,8 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
         userRoles.includes('super_admin') || userRoles.includes('admin')
             ? route('admin.dashboard')
             : userRoles.includes('support')
-              ? route('support.dashboard')
-              : route('dashboard');
+                ? route('support.dashboard')
+                : route('dashboard');
 
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault();
@@ -105,7 +105,7 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                     {!hideHeaderSearch && (
                         <form onSubmit={handleSearch} className="hidden max-w-sm flex-1 md:flex">
                             <div className="relative w-full">
-                                <Search className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2" />
+                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2" />
                                 <Input
                                     value={headerQuery}
                                     onChange={(e) => setHeaderQuery(e.target.value)}
@@ -183,7 +183,7 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                                 <div className="mt-6 flex flex-col gap-3">
                                     {!hideHeaderSearch && (
                                         <form onSubmit={handleSearch} className="relative md:hidden">
-                                            <Search className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2" />
+                                            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2" />
                                             <Input
                                                 value={headerQuery}
                                                 onChange={(e) => setHeaderQuery(e.target.value)}

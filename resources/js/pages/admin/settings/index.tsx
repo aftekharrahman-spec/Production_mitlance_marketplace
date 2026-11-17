@@ -6,8 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, router, useForm } from '@inertiajs/react';
-import { Coins, CreditCard, Flag, Globe, Save, ShieldCheck } from 'lucide-react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { BellRing, Coins, CreditCard, Flag, Globe, Save, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 
 interface CurrencyRow {
@@ -96,12 +96,19 @@ export default function AdminSettingsIndex({ settings, currencies }: Props) {
             <Head title="Platform Settings · Admin" />
 
             <div className="flex flex-1 flex-col gap-6 p-6">
-                <div>
-                    <h1 className="font-display text-2xl font-bold tracking-tight">Platform Settings &amp; Multi-Currency FX</h1>
-                    <p className="text-muted-foreground mt-1 text-sm">
-                        Configure marketplace commission rates, clearance periods, verification gates, feature flags, and live currency exchange
-                        rates.
-                    </p>
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <h1 className="font-display text-2xl font-bold tracking-tight">Platform Settings &amp; Multi-Currency FX</h1>
+                        <p className="text-muted-foreground mt-1 text-sm">
+                            Configure marketplace commission rates, clearance periods, verification gates, feature flags, and live currency exchange
+                            rates.
+                        </p>
+                    </div>
+                    <Button asChild size="sm" variant="outline">
+                        <Link href={route('admin.communications.index')}>
+                            <BellRing className="size-3.5" /> SMTP &amp; Push System
+                        </Link>
+                    </Button>
                 </div>
 
                 <div className="flex flex-wrap gap-2">

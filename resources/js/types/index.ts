@@ -115,6 +115,10 @@ export interface SharedData {
         og_site_name: string;
     };
     featureFlags?: FeatureFlagsState;
+    push?: {
+        enabled: boolean;
+        vapid_public_key: string | null;
+    };
     impersonating?: ImpersonationState | null;
     ziggy: { location: string; url: string; [key: string]: unknown };
     [key: string]: unknown;

@@ -3,6 +3,7 @@
 use App\Enums\Permission;
 use App\Enums\Role;
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\CommunicationsController;
 use App\Http\Controllers\Admin\ContentManagementController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\FlaggedMessageController;
@@ -46,6 +47,7 @@ use App\Http\Controllers\Public\JobController;
 use App\Http\Controllers\Public\LocaleController;
 use App\Http\Controllers\Public\SellerProfileController;
 use App\Http\Controllers\Public\SitemapController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\Seller\EarningsController;
 use App\Http\Controllers\Seller\GigController;
 use App\Http\Controllers\Seller\GigMediaController;
@@ -111,6 +113,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('notifications/summary', [NotificationController::class, 'summary'])->name('notifications.summary');
     Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
     Route::post('notifications/{notificationId}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+
+    Route::post('push-subscriptions', [PushSubscriptionController::class, 'store'])->name('push-subscriptions.store');
+    Route::post('push-subscriptions/test', [PushSubscriptionController::class, 'sendSelfTest'])->name('push-subscriptions.test');
+    Route::delete('push-subscriptions/{subscription}', [PushSubscriptionController::class, 'destroy'])->name('push-subscriptions.destroy');
 
     Route::get('invoices/{invoice}', [BillingController::class, 'showInvoice'])->name('invoices.show');
     Route::get('invoices/{invoice}/download', [BillingController::class, 'downloadInvoicePdf'])->name('invoices.download');
@@ -421,6 +427,21 @@ Route::middleware(['auth', 'verified', 'permission:'.Permission::AccessAdmin->va
             Route::put('settings/{group}', [SettingsController::class, 'updateGroup'])->name('settings.update');
             Route::post('currencies', [SettingsController::class, 'storeCurrency'])->name('currencies.store');
             Route::patch('currencies/{code}', [SettingsController::class, 'updateCurrency'])->name('currencies.update');
+        });
+
+        Route::middleware('permission:'.Permission::CommunicationsManage->value)->group(function () {
+            Route::get('communications', [CommunicationsController::class, 'index'])->name('communications.index');
+            Route::put('communications/smtp', [CommunicationsController::class, 'updateSmtp'])->name('communications.smtp.update');
+            Route::post('communications/smtp/test', [CommunicationsController::class, 'testSmtp'])->name('communications.smtp.test');
+            Route::delete('communications/mail-logs', [CommunicationsController::class, 'clearMailLogs'])->name('communications.mail-logs.clear');
+            Route::put('communications/push', [CommunicationsController::class, 'updatePushSettings'])->name('communications.push.update');
+            Route::post('communications/push/vapid', [CommunicationsController::class, 'generateVapidKeys'])->name('communications.push.vapid');
+            Route::post('communications/push/devices/{subscription}/test', [CommunicationsController::class, 'testDevice'])->name('communications.push.devices.test');
+            Route::delete('communications/push/devices/{subscription}', [CommunicationsController::class, 'revokeDevice'])->name('communications.push.devices.revoke');
+            Route::post('communications/campaigns', [CommunicationsController::class, 'storeCampaign'])->name('communications.campaigns.store');
+            Route::post('communications/campaigns/{campaign}/dispatch', [CommunicationsController::class, 'dispatchCampaign'])->name('communications.campaigns.dispatch');
+            Route::post('communications/campaigns/{campaign}/cancel', [CommunicationsController::class, 'cancelCampaign'])->name('communications.campaigns.cancel');
+            Route::post('communications/campaigns/run-due', [CommunicationsController::class, 'runDueCampaigns'])->name('communications.campaigns.run-due');
         });
 
         Route::middleware('permission:'.Permission::StaffManage->value)->group(function () {

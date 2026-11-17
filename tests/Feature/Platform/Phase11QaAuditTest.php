@@ -164,6 +164,7 @@ it('renders all buyer, seller, support, and admin panel GET routes with proper a
         '/admin/staff',
         '/admin/audit',
         '/admin/settings',
+        '/admin/communications',
     ];
 
     foreach ($adminRoutes as $url) {
