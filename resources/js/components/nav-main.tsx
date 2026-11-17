@@ -39,7 +39,7 @@ export function NavMain({ groups = [] }: { groups: NavGroup[] }) {
                                             >
                                                 {item.icon && <item.icon />}
                                                 <span>{item.title}</span>
-                                                <span className="bg-muted text-muted-foreground ml-auto rounded-full px-1.5 py-px text-[10px] font-semibold group-data-[collapsible=icon]:hidden">
+                                                <span className="bg-muted text-muted-foreground ms-auto rounded-full px-1.5 py-px text-[10px] font-semibold group-data-[collapsible=icon]:hidden">
                                                     Soon
                                                 </span>
                                             </SidebarMenuButton>

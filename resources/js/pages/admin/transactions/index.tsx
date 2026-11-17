@@ -129,32 +129,32 @@ export default function AdminTransactions({ summary, entries, pagination, recent
                     </CardHeader>
                     <CardContent className="overflow-x-auto">
                         {recentOrders.length > 0 ? (
-                            <table className="w-full text-left text-xs">
+                            <table className="w-full text-start text-xs">
                                 <thead className="text-muted-foreground border-b">
                                     <tr>
-                                        <th className="py-2 pr-4 font-semibold">Order</th>
-                                        <th className="py-2 pr-4 font-semibold">Buyer → Seller</th>
-                                        <th className="py-2 pr-4 font-semibold">Status</th>
-                                        <th className="py-2 pr-4 text-right font-semibold">Total</th>
-                                        <th className="py-2 pr-4 text-right font-semibold">Platform Fees</th>
-                                        <th className="py-2 text-right font-semibold">Seller Net</th>
+                                        <th className="py-2 pe-4 font-semibold">Order</th>
+                                        <th className="py-2 pe-4 font-semibold">Buyer → Seller</th>
+                                        <th className="py-2 pe-4 font-semibold">Status</th>
+                                        <th className="py-2 pe-4 text-end font-semibold">Total</th>
+                                        <th className="py-2 pe-4 text-end font-semibold">Platform Fees</th>
+                                        <th className="py-2 text-end font-semibold">Seller Net</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y">
                                     {recentOrders.map((ord) => (
                                         <tr key={ord.id}>
-                                            <td className="py-2.5 pr-4 font-mono font-semibold">{ord.order_number}</td>
-                                            <td className="py-2.5 pr-4">
+                                            <td className="py-2.5 pe-4 font-mono font-semibold">{ord.order_number}</td>
+                                            <td className="py-2.5 pe-4">
                                                 {ord.buyer_name} → {ord.seller_name}
                                             </td>
-                                            <td className="py-2.5 pr-4">
+                                            <td className="py-2.5 pe-4">
                                                 <Badge variant="outline">{ord.status_label}</Badge>
                                             </td>
-                                            <td className="py-2.5 pr-4 text-right font-semibold">{money(ord.total_cents)}</td>
-                                            <td className="py-2.5 pr-4 text-right text-emerald-600 dark:text-emerald-400">
+                                            <td className="py-2.5 pe-4 text-end font-semibold">{money(ord.total_cents)}</td>
+                                            <td className="py-2.5 pe-4 text-end text-emerald-600 dark:text-emerald-400">
                                                 {money(ord.buyer_fee_cents + ord.seller_commission_cents)}
                                             </td>
-                                            <td className="py-2.5 text-right">{money(ord.seller_net_cents)}</td>
+                                            <td className="py-2.5 text-end">{money(ord.seller_net_cents)}</td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -172,31 +172,31 @@ export default function AdminTransactions({ summary, entries, pagination, recent
                     </CardHeader>
                     <CardContent className="space-y-4 overflow-x-auto">
                         {entries.length > 0 ? (
-                            <table className="w-full text-left text-xs">
+                            <table className="w-full text-start text-xs">
                                 <thead className="text-muted-foreground border-b">
                                     <tr>
-                                        <th className="py-2 pr-4 font-semibold">Group UUID</th>
-                                        <th className="py-2 pr-4 font-semibold">Account / Bucket</th>
-                                        <th className="py-2 pr-4 font-semibold">Entry Type</th>
-                                        <th className="py-2 pr-4 font-semibold">Order</th>
-                                        <th className="py-2 pr-4 font-semibold">Direction</th>
-                                        <th className="py-2 text-right font-semibold">Amount</th>
+                                        <th className="py-2 pe-4 font-semibold">Group UUID</th>
+                                        <th className="py-2 pe-4 font-semibold">Account / Bucket</th>
+                                        <th className="py-2 pe-4 font-semibold">Entry Type</th>
+                                        <th className="py-2 pe-4 font-semibold">Order</th>
+                                        <th className="py-2 pe-4 font-semibold">Direction</th>
+                                        <th className="py-2 text-end font-semibold">Amount</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y">
                                     {entries.map((row) => (
                                         <tr key={row.id}>
-                                            <td className="text-muted-foreground py-2.5 pr-4 font-mono">{row.transaction_group.slice(0, 8)}</td>
-                                            <td className="py-2.5 pr-4">
+                                            <td className="text-muted-foreground py-2.5 pe-4 font-mono">{row.transaction_group.slice(0, 8)}</td>
+                                            <td className="py-2.5 pe-4">
                                                 <p className="font-semibold">{row.wallet_label}</p>
                                                 <p className="text-muted-foreground text-[11px]">{row.bucket}</p>
                                             </td>
-                                            <td className="py-2.5 pr-4">
+                                            <td className="py-2.5 pe-4">
                                                 <p>{row.entry_label}</p>
                                                 <p className="text-muted-foreground text-[11px]">{row.description}</p>
                                             </td>
-                                            <td className="py-2.5 pr-4 font-mono">{row.order_number ?? '—'}</td>
-                                            <td className="py-2.5 pr-4">
+                                            <td className="py-2.5 pe-4 font-mono">{row.order_number ?? '—'}</td>
+                                            <td className="py-2.5 pe-4">
                                                 <span
                                                     className={cn(
                                                         'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase',
@@ -213,7 +213,7 @@ export default function AdminTransactions({ summary, entries, pagination, recent
                                                     {row.direction}
                                                 </span>
                                             </td>
-                                            <td className="py-2.5 text-right font-mono font-bold">{money(row.amount_cents)}</td>
+                                            <td className="py-2.5 text-end font-mono font-bold">{money(row.amount_cents)}</td>
                                         </tr>
                                     ))}
                                 </tbody>

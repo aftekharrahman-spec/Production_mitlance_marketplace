@@ -126,12 +126,12 @@ export default function Welcome({
                                 className="glass shadow-lifted mx-auto mt-8 flex max-w-2xl flex-col gap-2 rounded-2xl p-2 sm:flex-row sm:items-center"
                             >
                                 <div className="relative flex-1">
-                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2" />
+                                    <Search className="text-muted-foreground pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2" />
                                     <Input
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
                                         placeholder="Try “Laravel SaaS”, “Minimalist Logo”, “AI Assistant”..."
-                                        className="border-0 bg-transparent pl-10 shadow-none focus-visible:ring-0"
+                                        className="border-0 bg-transparent ps-10 shadow-none focus-visible:ring-0"
                                     />
                                 </div>
                                 <Button type="submit" className="bg-brand-600 hover:bg-brand-700 shadow-glow h-10 rounded-xl px-5 text-white">

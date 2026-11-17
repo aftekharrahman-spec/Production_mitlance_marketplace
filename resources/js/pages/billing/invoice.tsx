@@ -76,7 +76,7 @@ export default function InvoiceShow({ invoice }: { invoice: InvoiceDetail }) {
                             <p className="font-display text-2xl font-extrabold tracking-tight">HIRELY MARKETPLACE</p>
                             <p className="text-brand-100 mt-1 text-xs tracking-wide uppercase">Tax Invoice &amp; Escrow Payment Receipt</p>
                         </div>
-                        <div className="text-left sm:text-right">
+                        <div className="text-start sm:text-end">
                             <p className="font-mono text-xl font-bold">{invoice.invoice_number}</p>
                             <WorkflowStatusBadge status={invoice.status} label={invoice.status_label} className="mt-2 bg-white text-slate-900" />
                         </div>
@@ -95,7 +95,7 @@ export default function InvoiceShow({ invoice }: { invoice: InvoiceDetail }) {
                                 {invoice.billing_details.email && <p className="text-muted-foreground">{invoice.billing_details.email}</p>}
                             </div>
 
-                            <div className="space-y-1 text-left sm:text-right">
+                            <div className="space-y-1 text-start sm:text-end">
                                 <p className="text-muted-foreground text-xs font-semibold uppercase">Receipt Metadata</p>
                                 <p>Issued: {new Date(invoice.issued_at).toLocaleString()}</p>
                                 <p>Counterparty: {invoice.counterparty_name}</p>
@@ -109,20 +109,20 @@ export default function InvoiceShow({ invoice }: { invoice: InvoiceDetail }) {
                         </div>
 
                         <div className="overflow-x-auto rounded-xl border">
-                            <table className="w-full text-left text-sm">
+                            <table className="w-full text-start text-sm">
                                 <thead className="bg-muted/40 border-b text-xs uppercase">
                                     <tr>
                                         <th className="px-4 py-3 font-semibold">Description</th>
-                                        <th className="px-4 py-3 text-right font-semibold">Qty</th>
-                                        <th className="px-4 py-3 text-right font-semibold">Amount (USD)</th>
+                                        <th className="px-4 py-3 text-end font-semibold">Qty</th>
+                                        <th className="px-4 py-3 text-end font-semibold">Amount (USD)</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y">
                                     {invoice.line_items.map((item, idx) => (
                                         <tr key={idx}>
                                             <td className="px-4 py-3.5">{item.description}</td>
-                                            <td className="px-4 py-3.5 text-right">{item.qty}</td>
-                                            <td className="px-4 py-3.5 text-right font-medium">{formatUsd(item.total_cents)}</td>
+                                            <td className="px-4 py-3.5 text-end">{item.qty}</td>
+                                            <td className="px-4 py-3.5 text-end font-medium">{formatUsd(item.total_cents)}</td>
                                         </tr>
                                     ))}
                                 </tbody>

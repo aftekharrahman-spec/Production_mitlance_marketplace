@@ -152,7 +152,7 @@ export function LiveChatWidget() {
     };
 
     return (
-        <div className="fixed right-5 bottom-5 z-50">
+        <div className="fixed end-4 bottom-4 z-50 sm:end-5 sm:bottom-5">
             <AnimatePresence>
                 {open && (
                     <motion.div
@@ -160,7 +160,7 @@ export function LiveChatWidget() {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 12, scale: 0.96 }}
                         transition={{ duration: 0.2 }}
-                        className="border-border/80 bg-card mb-3 flex h-[430px] w-[350px] flex-col overflow-hidden rounded-2xl border shadow-2xl sm:w-[370px]"
+                        className="border-border/80 bg-card mb-3 flex h-[min(430px,calc(100svh-6rem))] w-[min(350px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border shadow-2xl sm:w-[370px]"
                     >
                         <div className="bg-brand-600 flex items-center justify-between px-4 py-3 text-white">
                             <div className="flex items-center gap-2.5">

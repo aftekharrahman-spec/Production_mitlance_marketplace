@@ -19,7 +19,7 @@ export default function AppLogo({ subtitle }: { subtitle?: string }) {
     return (
         <>
             <LogoMark />
-            <div className="ml-1 grid flex-1 text-left leading-tight">
+            <div className="ms-1 grid flex-1 text-start leading-tight">
                 <span className="font-display truncate text-[15px] font-bold tracking-tight">Hirely</span>
                 {subtitle && <span className="text-muted-foreground truncate text-[11px] font-medium">{subtitle}</span>}
             </div>

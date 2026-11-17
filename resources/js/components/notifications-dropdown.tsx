@@ -85,7 +85,7 @@ export function NotificationsDropdown() {
                 <Button variant="ghost" size="icon" className="relative size-9" aria-label="Notifications">
                     <Bell className="size-4" />
                     {unread > 0 && (
-                        <span className="bg-brand-600 absolute -top-0.5 -right-0.5 flex min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white">
+                        <span className="bg-brand-600 absolute -end-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white">
                             {unread > 99 ? '99+' : unread}
                         </span>
                     )}

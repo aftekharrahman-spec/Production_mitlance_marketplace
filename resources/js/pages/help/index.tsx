@@ -55,12 +55,12 @@ export default function HelpIndex({ filters, categories, articles }: Props) {
 
                     <form onSubmit={submitSearch} className="mx-auto mt-6 flex max-w-xl gap-2">
                         <div className="relative flex-1">
-                            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2" />
+                            <Search className="text-muted-foreground pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2" />
                             <Input
                                 value={q}
                                 onChange={(e) => setQ(e.target.value)}
                                 placeholder="Search articles (e.g. escrow, payout, seller level, dispute)..."
-                                className="h-11 rounded-full pl-10"
+                                className="h-11 rounded-full ps-10"
                             />
                         </div>
                         <Button type="submit" className="bg-brand-600 hover:bg-brand-700 h-11 rounded-full px-6 text-white">

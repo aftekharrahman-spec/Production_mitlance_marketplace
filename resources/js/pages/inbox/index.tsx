@@ -271,15 +271,15 @@ export default function InboxIndex({
             <div className="p-4 sm:p-6">
                 <Card className="grid h-[calc(100vh-8.5rem)] min-h-[540px] overflow-hidden md:grid-cols-12">
                     {/* Threads Sidebar */}
-                    <div className="flex flex-col border-b md:col-span-4 md:border-r md:border-b-0">
+                    <div className="flex flex-col border-b md:col-span-4 md:border-e md:border-b-0">
                         <div className="border-b p-3.5">
                             <div className="relative">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
+                                <Search className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2" />
                                 <Input
                                     value={threadSearch}
                                     onChange={(e) => setThreadSearch(e.target.value)}
                                     placeholder="Search conversations..."
-                                    className="h-9 pl-8 text-xs"
+                                    className="h-9 ps-8 text-xs"
                                 />
                             </div>
                         </div>

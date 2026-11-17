@@ -29,7 +29,7 @@ interface PublicLayoutProps {
 
 export default function PublicLayout({ children, hideHeaderSearch = false }: PublicLayoutProps) {
     const { auth, site } = usePage<SharedData>().props;
-    const { t } = useI18n();
+    const { t, isRtl } = useI18n();
     const user = auth?.user;
     const userRoles = auth?.roles ?? [];
     const getInitials = useInitials();
@@ -60,6 +60,7 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
 
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault();
+        setMobileOpen(false);
         router.get(route('gigs.index'), headerQuery.trim() ? { q: headerQuery.trim() } : {});
     };
 
@@ -104,12 +105,12 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                     {!hideHeaderSearch && (
                         <form onSubmit={handleSearch} className="hidden max-w-sm flex-1 md:flex">
                             <div className="relative w-full">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+                                <Search className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2" />
                                 <Input
                                     value={headerQuery}
                                     onChange={(e) => setHeaderQuery(e.target.value)}
-                                    placeholder="Search services..."
-                                    className="bg-muted/40 h-9 rounded-full pr-4 pl-9 text-xs"
+                                    placeholder={t('search.placeholder', 'Search services...')}
+                                    className="bg-muted/40 h-9 rounded-full ps-9 pe-4 text-xs"
                                 />
                             </div>
                         </form>
@@ -128,8 +129,8 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                                 <NotificationsDropdown />
                                 <Button size="sm" variant="outline" asChild className="hidden sm:inline-flex">
                                     <Link href={dashboardHref}>
-                                        Dashboard
-                                        <ArrowRight className="size-3.5" />
+                                        {t('nav.dashboard', 'Dashboard')}
+                                        <ArrowRight className="size-3.5 rtl:rotate-180" />
                                     </Link>
                                 </Button>
                                 <DropdownMenu>
@@ -154,12 +155,12 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                         ) : (
                             <div className="hidden items-center gap-2 sm:flex">
                                 <Button variant="ghost" size="sm" asChild>
-                                    <Link href={route('login')}>Sign in</Link>
+                                    <Link href={route('login')}>{t('nav.sign_in', 'Sign in')}</Link>
                                 </Button>
                                 <Button size="sm" asChild className="bg-brand-600 hover:bg-brand-700 shadow-glow text-white">
                                     <Link href={route('register')}>
-                                        Join Hirely
-                                        <ArrowRight className="size-3.5" />
+                                        {t('nav.join', 'Join Hirely')}
+                                        <ArrowRight className="size-3.5 rtl:rotate-180" />
                                     </Link>
                                 </Button>
                             </div>
@@ -172,14 +173,25 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                                     <span className="sr-only">Open menu</span>
                                 </Button>
                             </SheetTrigger>
-                            <SheetContent side="right" className="w-72">
+                            <SheetContent side={isRtl ? 'left' : 'right'} className="w-[min(20rem,88vw)] overflow-y-auto">
                                 <SheetHeader>
-                                    <SheetTitle className="flex items-center gap-2 text-left">
+                                    <SheetTitle className="flex items-center gap-2 text-start">
                                         <LogoMark className="size-7" />
                                         <span className="font-display">Hirely</span>
                                     </SheetTitle>
                                 </SheetHeader>
                                 <div className="mt-6 flex flex-col gap-3">
+                                    {!hideHeaderSearch && (
+                                        <form onSubmit={handleSearch} className="relative md:hidden">
+                                            <Search className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2" />
+                                            <Input
+                                                value={headerQuery}
+                                                onChange={(e) => setHeaderQuery(e.target.value)}
+                                                placeholder={t('search.placeholder', 'Search services...')}
+                                                className="bg-muted/40 h-9 rounded-full ps-9 pe-4 text-xs"
+                                            />
+                                        </form>
+                                    )}
                                     {navLinks.map((item) => (
                                         <Link
                                             key={item.label}
@@ -190,18 +202,22 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                                             {item.label}
                                         </Link>
                                     ))}
-                                    <div className="my-2 border-t" />
+                                    <div className="flex flex-wrap items-center gap-2 border-t pt-3 sm:hidden">
+                                        <LocaleSwitcher compact />
+                                        <CurrencySwitcher compact />
+                                    </div>
+                                    <div className="my-1 border-t" />
                                     {user ? (
                                         <Button asChild onClick={() => setMobileOpen(false)}>
-                                            <Link href={dashboardHref}>Go to Dashboard</Link>
+                                            <Link href={dashboardHref}>{t('nav.dashboard', 'Dashboard')}</Link>
                                         </Button>
                                     ) : (
                                         <>
                                             <Button variant="outline" asChild>
-                                                <Link href={route('login')}>Sign in</Link>
+                                                <Link href={route('login')}>{t('nav.sign_in', 'Sign in')}</Link>
                                             </Button>
                                             <Button asChild className="bg-brand-600 hover:bg-brand-700 text-white">
-                                                <Link href={route('register')}>Join Hirely</Link>
+                                                <Link href={route('register')}>{t('nav.join', 'Join Hirely')}</Link>
                                             </Button>
                                         </>
                                     )}

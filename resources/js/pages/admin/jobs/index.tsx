@@ -83,8 +83,8 @@ export default function AdminJobsIndex({ filters, counts, jobs, pagination }: Pr
                     className="flex gap-2"
                 >
                     <div className="relative max-w-md flex-1">
-                        <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-                        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search job title or slug..." className="pl-9" />
+                        <Search className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2" />
+                        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search job title or slug..." className="ps-9" />
                     </div>
                     <Button type="submit" size="sm" variant="secondary">
                         Filter

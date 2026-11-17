@@ -83,7 +83,7 @@ export default function Login({ status, canResetPassword, demoAccounts = [] }: L
                         <div className="flex items-center">
                             <Label htmlFor="password">Password</Label>
                             {canResetPassword && (
-                                <TextLink href={route('password.request')} className="ml-auto text-xs" tabIndex={5}>
+                                <TextLink href={route('password.request')} className="ms-auto text-xs" tabIndex={5}>
                                     Forgot password?
                                 </TextLink>
                             )}

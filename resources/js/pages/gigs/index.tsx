@@ -240,7 +240,7 @@ export default function GigCatalogIndex({ gigs, pagination, taxonomy, metadataFi
                                 type="button"
                                 onClick={() => applyFilters({ delivery: opt.value })}
                                 className={cn(
-                                    'rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors',
+                                    'rounded-lg border px-2.5 py-2 text-start text-xs font-medium transition-colors',
                                     active ? 'border-brand-600 bg-brand-600/10 text-brand-700 dark:text-brand-300' : 'border-border hover:bg-muted',
                                 )}
                             >
@@ -345,12 +345,12 @@ export default function GigCatalogIndex({ gigs, pagination, taxonomy, metadataFi
 
                         <form onSubmit={handleSearchSubmit} className="flex w-full max-w-md items-center gap-2">
                             <div className="relative flex-1">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+                                <Search className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2" />
                                 <Input
                                     value={searchText}
                                     onChange={(e) => setSearchText(e.target.value)}
                                     placeholder="Search gigs, stacks, or skills..."
-                                    className="bg-background pl-9"
+                                    className="bg-background ps-9"
                                 />
                             </div>
                             <Button type="submit" className="bg-brand-600 hover:bg-brand-700 text-white">
