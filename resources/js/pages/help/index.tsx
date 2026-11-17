@@ -114,7 +114,9 @@ export default function HelpIndex({ filters, categories, articles }: Props) {
                                                 </Badge>
                                             </div>
                                             <h3 className="font-display mt-3 text-base font-bold">{cat.name}</h3>
-                                            {cat.description && <p className="text-muted-foreground mt-1 text-xs leading-relaxed">{cat.description}</p>}
+                                            {cat.description && (
+                                                <p className="text-muted-foreground mt-1 text-xs leading-relaxed">{cat.description}</p>
+                                            )}
                                         </button>
                                     </StaggerItem>
                                 );

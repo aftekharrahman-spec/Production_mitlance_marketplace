@@ -219,11 +219,41 @@ export default function AdminDashboard({
                         </CardHeader>
                         <CardContent className="space-y-2.5 text-sm">
                             {[
-                                { label: 'KYC Verifications Pending', count: queues.pending_kyc, href: route('admin.kyc.index'), icon: ShieldCheck, show: permissions.includes('kyc.review') },
-                                { label: 'Gigs Pending Review', count: queues.pending_gigs, href: route('admin.gigs.index'), icon: Package, show: permissions.includes('gigs.moderate') },
-                                { label: 'Withdrawal Payout Queue', count: queues.pending_withdrawals, href: route('admin.withdrawals.index'), icon: Wallet, show: permissions.includes('withdrawals.approve') },
-                                { label: 'Active Disputes', count: queues.open_disputes, href: route('support.disputes.index'), icon: Gavel, show: permissions.includes('disputes.resolve') || permissions.includes('disputes.mediate') },
-                                { label: 'Jobs Marketplace Open', count: analytics.open_jobs, href: route('admin.jobs.index'), icon: Briefcase, show: permissions.includes('jobs.moderate') },
+                                {
+                                    label: 'KYC Verifications Pending',
+                                    count: queues.pending_kyc,
+                                    href: route('admin.kyc.index'),
+                                    icon: ShieldCheck,
+                                    show: permissions.includes('kyc.review'),
+                                },
+                                {
+                                    label: 'Gigs Pending Review',
+                                    count: queues.pending_gigs,
+                                    href: route('admin.gigs.index'),
+                                    icon: Package,
+                                    show: permissions.includes('gigs.moderate'),
+                                },
+                                {
+                                    label: 'Withdrawal Payout Queue',
+                                    count: queues.pending_withdrawals,
+                                    href: route('admin.withdrawals.index'),
+                                    icon: Wallet,
+                                    show: permissions.includes('withdrawals.approve'),
+                                },
+                                {
+                                    label: 'Active Disputes',
+                                    count: queues.open_disputes,
+                                    href: route('support.disputes.index'),
+                                    icon: Gavel,
+                                    show: permissions.includes('disputes.resolve') || permissions.includes('disputes.mediate'),
+                                },
+                                {
+                                    label: 'Jobs Marketplace Open',
+                                    count: analytics.open_jobs,
+                                    href: route('admin.jobs.index'),
+                                    icon: Briefcase,
+                                    show: permissions.includes('jobs.moderate'),
+                                },
                             ]
                                 .filter((row) => row.show)
                                 .map((row) => {

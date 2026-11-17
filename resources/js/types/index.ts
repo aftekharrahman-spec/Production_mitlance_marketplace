@@ -72,6 +72,27 @@ export interface ImpersonationState {
     target_email: string;
 }
 
+export interface LocaleOption {
+    code: 'en' | 'bn' | 'es' | 'ar' | string;
+    name: string;
+    native: string;
+    dir: 'ltr' | 'rtl';
+}
+
+export interface LocaleState {
+    current: string;
+    dir: 'ltr' | 'rtl';
+    native: string;
+    available: LocaleOption[];
+}
+
+export interface FeatureFlagsState {
+    jobs_marketplace_enabled: boolean;
+    custom_offers_enabled: boolean;
+    live_chat_enabled: boolean;
+    multi_currency_enabled: boolean;
+}
+
 export interface SharedData {
     name: string;
     auth: Auth;
@@ -79,6 +100,21 @@ export interface SharedData {
     recentNotifications?: NotificationItem[];
     flash: Flash;
     currency?: CurrencyState;
+    locale?: LocaleState;
+    site?: {
+        site_name: string;
+        support_email: string;
+        footer_tagline: string;
+        maintenance_mode: boolean;
+        allow_new_registrations: boolean;
+    };
+    seo?: {
+        default_meta_title: string;
+        default_meta_description: string;
+        robots_index: boolean;
+        og_site_name: string;
+    };
+    featureFlags?: FeatureFlagsState;
     impersonating?: ImpersonationState | null;
     ziggy: { location: string; url: string; [key: string]: unknown };
     [key: string]: unknown;
@@ -94,6 +130,8 @@ export interface User {
     is_staff: boolean;
     active_mode: AccountMode;
     is_seller: boolean;
+    locale?: string;
+    timezone?: string;
     created_at: string;
     updated_at: string;
     [key: string]: unknown;

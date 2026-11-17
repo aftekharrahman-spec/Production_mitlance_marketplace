@@ -3,8 +3,10 @@
 namespace App\Http\Middleware;
 
 use App\Actions\Support\ImpersonateUserAction;
+use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Services\CurrencyService;
+use App\Services\LocaleService;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
 use Inertia\Middleware;
@@ -40,6 +42,8 @@ class HandleInertiaRequests extends Middleware
                     'is_staff' => $user->is_staff,
                     'active_mode' => $user->active_mode->value,
                     'is_seller' => $user->isSeller(),
+                    'locale' => $user->locale,
+                    'timezone' => $user->timezone,
                     'created_at' => $user->created_at,
                     'updated_at' => $user->updated_at,
                 ] : null,
@@ -74,6 +78,10 @@ class HandleInertiaRequests extends Middleware
                 'error' => fn () => $request->session()->get('error'),
             ],
             'currency' => fn () => app(CurrencyService::class)->inertiaPayload($request),
+            'locale' => fn () => app(LocaleService::class)->inertiaPayload($request),
+            'site' => fn () => PlatformSetting::siteSettings(),
+            'seo' => fn () => PlatformSetting::seoSettings(),
+            'featureFlags' => fn () => PlatformSetting::featureFlags(),
             'impersonating' => fn () => $request->session()->has(ImpersonateUserAction::SESSION_IMPERSONATOR_ID) && $user ? [
                 'active' => true,
                 'impersonator_id' => (int) $request->session()->get(ImpersonateUserAction::SESSION_IMPERSONATOR_ID),

@@ -16,12 +16,27 @@ interface PostDetail {
 }
 
 export default function BlogShow({ post }: { post: PostDetail }) {
+    const articleSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: post.title,
+        description: post.excerpt,
+        author: { '@type': 'Person', name: post.author_name },
+        datePublished: post.published_at ?? undefined,
+    };
+
     return (
         <PublicLayout>
-            <Head title={`${post.title} — Hirely Blog`} />
+            <Head title={`${post.title} — Hirely Blog`}>
+                <meta name="description" content={post.excerpt} />
+                <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }} />
+            </Head>
 
             <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-                <Link href={route('blog.index')} className="text-muted-foreground hover:text-foreground mb-5 inline-flex items-center gap-1.5 text-xs font-medium">
+                <Link
+                    href={route('blog.index')}
+                    className="text-muted-foreground hover:text-foreground mb-5 inline-flex items-center gap-1.5 text-xs font-medium"
+                >
                     <ArrowLeft className="size-3.5" /> Back to Blog &amp; FAQs
                 </Link>
 

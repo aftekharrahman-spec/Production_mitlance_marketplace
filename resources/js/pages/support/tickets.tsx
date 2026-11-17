@@ -50,11 +50,7 @@ export default function SupportTicketsIndex({ filters, summary, tickets, paginat
     });
 
     const applyFilter = (patch: Partial<typeof filters>) => {
-        router.get(
-            route('support.tickets.index'),
-            { ...filters, q: q.trim(), ...patch },
-            { preserveState: true },
-        );
+        router.get(route('support.tickets.index'), { ...filters, q: q.trim(), ...patch }, { preserveState: true });
     };
 
     const submitSearch = (e: React.FormEvent) => {
@@ -271,7 +267,7 @@ export default function SupportTicketsIndex({ filters, summary, tickets, paginat
                                                 <UserCheck className="size-3.5" /> Claim
                                             </Button>
                                         )}
-                                        <Button size="sm" asChild className="bg-brand-600 text-white hover:bg-brand-700">
+                                        <Button size="sm" asChild className="bg-brand-600 hover:bg-brand-700 text-white">
                                             <Link href={route('support.tickets.show', t.id)}>
                                                 Open <ArrowRight className="size-3.5" />
                                             </Link>

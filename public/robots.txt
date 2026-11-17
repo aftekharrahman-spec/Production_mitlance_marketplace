@@ -1,2 +1,13 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /admin
+Disallow: /support
+Disallow: /settings
+Disallow: /billing
+Disallow: /orders
+Disallow: /contracts
+Disallow: /inbox
+Disallow: /tickets
+Disallow: /disputes
+
+Sitemap: /sitemap.xml

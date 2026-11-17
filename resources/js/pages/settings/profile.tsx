@@ -20,12 +20,21 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: boolean; status?: string }) {
-    const { auth } = usePage<SharedData>().props;
+    const { auth, locale: localeState } = usePage<SharedData>().props;
 
     const { data, setData, patch, errors, processing, recentlySuccessful } = useForm({
         name: auth.user.name,
         email: auth.user.email,
+        locale: auth.user.locale ?? localeState?.current ?? 'en',
+        timezone: auth.user.timezone ?? 'UTC',
     });
+
+    const localeOptions = localeState?.available ?? [
+        { code: 'en', name: 'English', native: 'English', dir: 'ltr' },
+        { code: 'bn', name: 'Bengali', native: 'বাংলা', dir: 'ltr' },
+        { code: 'es', name: 'Spanish', native: 'Español', dir: 'ltr' },
+        { code: 'ar', name: 'Arabic', native: 'العربية', dir: 'rtl' },
+    ];
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -73,6 +82,50 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                             />
 
                             <InputError className="mt-2" message={errors.email} />
+                        </div>
+
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="grid gap-2">
+                                <Label htmlFor="locale">Language &amp; Direction</Label>
+                                <select
+                                    id="locale"
+                                    value={data.locale}
+                                    onChange={(e) => setData('locale', e.target.value)}
+                                    className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+                                >
+                                    {localeOptions.map((opt) => (
+                                        <option key={opt.code} value={opt.code}>
+                                            {opt.native} ({opt.name}) · {opt.dir.toUpperCase()}
+                                        </option>
+                                    ))}
+                                </select>
+                                <InputError className="mt-1" message={errors.locale} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="timezone">Timezone</Label>
+                                <select
+                                    id="timezone"
+                                    value={data.timezone}
+                                    onChange={(e) => setData('timezone', e.target.value)}
+                                    className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+                                >
+                                    {[
+                                        'UTC',
+                                        'Asia/Dhaka',
+                                        'Europe/London',
+                                        'America/New_York',
+                                        'America/Los_Angeles',
+                                        'Asia/Dubai',
+                                        'Europe/Madrid',
+                                    ].map((tz) => (
+                                        <option key={tz} value={tz}>
+                                            {tz}
+                                        </option>
+                                    ))}
+                                </select>
+                                <InputError className="mt-1" message={errors.timezone} />
+                            </div>
                         </div>
 
                         {mustVerifyEmail && auth.user.email_verified_at === null && (

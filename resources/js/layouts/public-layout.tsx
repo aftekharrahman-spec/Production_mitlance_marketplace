@@ -1,6 +1,8 @@
 import { LogoMark } from '@/components/app-logo';
 import AppearanceToggleDropdown from '@/components/appearance-dropdown';
+import { CookieConsentBanner } from '@/components/cookie-consent';
 import { CurrencySwitcher } from '@/components/currency-switcher';
+import { LocaleSwitcher } from '@/components/locale-switcher';
 import { NotificationsDropdown } from '@/components/notifications-dropdown';
 import { ImpersonationBanner } from '@/components/support/impersonation-banner';
 import { LiveChatWidget } from '@/components/support/live-chat-widget';
@@ -12,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useInitials } from '@/hooks/use-initials';
+import { useI18n } from '@/lib/i18n';
 import { ease, spring } from '@/lib/motion';
 import { type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
@@ -25,7 +28,8 @@ interface PublicLayoutProps {
 }
 
 export default function PublicLayout({ children, hideHeaderSearch = false }: PublicLayoutProps) {
-    const { auth } = usePage<SharedData>().props;
+    const { auth, site } = usePage<SharedData>().props;
+    const { t } = useI18n();
     const user = auth?.user;
     const userRoles = auth?.roles ?? [];
     const getInitials = useInitials();
@@ -33,12 +37,16 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
     const [headerQuery, setHeaderQuery] = useState('');
 
     const navLinks = [
-        { label: 'Explore Gigs', href: route('gigs.index') },
-        { label: 'Find Work', href: route('jobs.index') },
-        { label: 'Categories', href: route('categories.index') },
-        { label: 'Help', href: route('help.index') },
+        { label: t('nav.explore_gigs', 'Explore Gigs'), href: route('gigs.index') },
+        { label: t('nav.find_work', 'Find Work'), href: route('jobs.index') },
+        { label: t('nav.categories', 'Categories'), href: route('categories.index') },
+        { label: t('nav.help', 'Help'), href: route('help.index') },
         {
-            label: user ? (user.is_seller ? 'Seller Studio' : 'Become a Seller') : 'Become a Seller',
+            label: user
+                ? user.is_seller
+                    ? t('nav.seller_studio', 'Seller Studio')
+                    : t('nav.become_seller', 'Become a Seller')
+                : t('nav.become_seller', 'Become a Seller'),
             href: user ? route('seller.activate.show') : `${route('register')}?intent=seller`,
         },
     ];
@@ -57,6 +65,11 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
 
     return (
         <div className="bg-background text-foreground selection:bg-brand-500/20 relative flex min-h-screen flex-col">
+            {site?.maintenance_mode && (
+                <div className="bg-amber-500 px-4 py-1.5 text-center text-xs font-semibold text-amber-950">
+                    Scheduled platform maintenance notice is active. Transactions remain escrow-protected.
+                </div>
+            )}
             <ImpersonationBanner />
             {/* Sticky Glass Header */}
             <motion.header
@@ -103,7 +116,8 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                     )}
 
                     <div className="flex items-center gap-2 sm:gap-3">
-                        <div className="hidden sm:block">
+                        <div className="hidden sm:flex sm:items-center sm:gap-2">
+                            <LocaleSwitcher compact />
                             <CurrencySwitcher compact />
                         </div>
 
@@ -311,6 +325,7 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                 </div>
             </footer>
             <LiveChatWidget />
+            <CookieConsentBanner />
         </div>
     );
 }

@@ -142,7 +142,7 @@ export default function SupportTicketShow({
                                                 {r.created_at ? new Date(r.created_at).toLocaleString() : ''}
                                             </span>
                                         </div>
-                                        <p className="whitespace-pre-wrap leading-relaxed">{r.body}</p>
+                                        <p className="leading-relaxed whitespace-pre-wrap">{r.body}</p>
                                         {r.attachments.length > 0 && (
                                             <div className="flex flex-wrap gap-2 pt-1">
                                                 {r.attachments.map((f, idx) => (

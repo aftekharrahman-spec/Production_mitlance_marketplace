@@ -37,6 +37,10 @@ class ProfileController extends Controller
 
         $request->user()->save();
 
+        if ($request->filled('locale')) {
+            $request->session()->put('locale', $request->user()->locale);
+        }
+
         return to_route('profile.edit');
     }
 

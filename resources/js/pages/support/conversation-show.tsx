@@ -57,7 +57,10 @@ export default function SupportConversationShow({ conversation, messages }: Prop
                             <CardTitle className="font-display text-lg">
                                 {conversation.participant_one.name} ↔ {conversation.participant_two.name}
                             </CardTitle>
-                            <Link href={route('support.users.show', conversation.participant_one.id)} className="text-muted-foreground inline-flex items-center gap-1 text-xs hover:underline">
+                            <Link
+                                href={route('support.users.show', conversation.participant_one.id)}
+                                className="text-muted-foreground inline-flex items-center gap-1 text-xs hover:underline"
+                            >
                                 <ArrowLeft className="size-3.5" /> Back to Customer 360°
                             </Link>
                         </div>
@@ -81,11 +84,9 @@ export default function SupportConversationShow({ conversation, messages }: Prop
                                                 </Badge>
                                             )}
                                         </div>
-                                        <span className="text-muted-foreground">
-                                            {m.created_at ? new Date(m.created_at).toLocaleString() : ''}
-                                        </span>
+                                        <span className="text-muted-foreground">{m.created_at ? new Date(m.created_at).toLocaleString() : ''}</span>
                                     </div>
-                                    <p className="whitespace-pre-wrap leading-relaxed">{m.body ?? '[Attachment / Offer]'}</p>
+                                    <p className="leading-relaxed whitespace-pre-wrap">{m.body ?? '[Attachment / Offer]'}</p>
                                 </div>
                             ))
                         )}

@@ -110,7 +110,9 @@ export default function SupportChatDesk({ chats, activeChat, messages: initialMe
                 <div className="flex items-center justify-between">
                     <div>
                         <h1 className="font-display text-2xl font-bold tracking-tight">Live Support Chat Console</h1>
-                        <p className="text-muted-foreground text-sm">Real-time customer assistance with canned replies and 1-click ticket escalation.</p>
+                        <p className="text-muted-foreground text-sm">
+                            Real-time customer assistance with canned replies and 1-click ticket escalation.
+                        </p>
                     </div>
                 </div>
 
@@ -168,7 +170,11 @@ export default function SupportChatDesk({ chats, activeChat, messages: initialMe
                                             </Link>
                                         </Button>
                                         {chatState.status === 'waiting' && (
-                                            <Button size="sm" variant="outline" onClick={() => router.post(route('support.chat.claim', chatState.id))}>
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => router.post(route('support.chat.claim', chatState.id))}
+                                            >
                                                 <UserCheck className="size-3.5" /> Claim
                                             </Button>
                                         )}
@@ -206,7 +212,7 @@ export default function SupportChatDesk({ chats, activeChat, messages: initialMe
                                                     )}
                                                 >
                                                     <p className="mb-0.5 text-[10px] font-semibold opacity-75">{m.sender_name}</p>
-                                                    <p className="whitespace-pre-wrap leading-relaxed">{m.body}</p>
+                                                    <p className="leading-relaxed whitespace-pre-wrap">{m.body}</p>
                                                 </div>
                                             )}
                                         </div>
@@ -242,7 +248,11 @@ export default function SupportChatDesk({ chats, activeChat, messages: initialMe
                                                 onChange={(e) => setBody(e.target.value)}
                                                 placeholder="Type response to customer..."
                                             />
-                                            <Button type="submit" disabled={sending || !body.trim()} className="bg-brand-600 text-white hover:bg-brand-700">
+                                            <Button
+                                                type="submit"
+                                                disabled={sending || !body.trim()}
+                                                className="bg-brand-600 hover:bg-brand-700 text-white"
+                                            >
                                                 <Send className="size-4" /> Send
                                             </Button>
                                         </div>

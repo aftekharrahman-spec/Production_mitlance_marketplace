@@ -2,6 +2,7 @@ import { AppContent } from '@/components/app-content';
 import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
+import { CookieConsentBanner } from '@/components/cookie-consent';
 import { PageTransition } from '@/components/motion';
 import { ImpersonationBanner } from '@/components/support/impersonation-banner';
 import { LiveChatWidget } from '@/components/support/live-chat-widget';
@@ -30,6 +31,7 @@ export default function AppSidebarLayout({
                 <PageTransition className="flex flex-1 flex-col">{children}</PageTransition>
             </AppContent>
             <LiveChatWidget />
+            <CookieConsentBanner />
         </AppShell>
     );
 }

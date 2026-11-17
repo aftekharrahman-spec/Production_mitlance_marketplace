@@ -5,10 +5,13 @@ namespace App\Providers;
 use App\Enums\Role;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -36,5 +39,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Super Admin implicitly passes every Gate/Policy check.
         Gate::before(fn (User $user) => $user->hasRole(Role::SuperAdmin->value) ? true : null);
+
+        RateLimiter::for('public-feedback', fn (Request $request) => Limit::perMinute(30)->by($request->ip() ?: 'anon'));
+        RateLimiter::for('webhooks', fn (Request $request) => Limit::perMinute(120)->by($request->ip() ?: 'stripe'));
     }
 }

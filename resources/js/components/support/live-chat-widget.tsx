@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 export function LiveChatWidget() {
-    const { auth, impersonating } = usePage<SharedData>().props;
+    const { auth, impersonating, featureFlags } = usePage<SharedData>().props;
     const user = auth?.user;
     const [open, setOpen] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -24,7 +24,7 @@ export function LiveChatWidget() {
     const latestIdRef = useRef(0);
     const bottomRef = useRef<HTMLDivElement>(null);
 
-    const enabled = Boolean(user && !user.is_staff && !impersonating?.active);
+    const enabled = Boolean(user && !user.is_staff && !impersonating?.active && featureFlags?.live_chat_enabled !== false);
 
     const loadWidgetState = useCallback(async () => {
         if (!enabled) return;
@@ -166,9 +166,13 @@ export function LiveChatWidget() {
                             <div className="flex items-center gap-2.5">
                                 <Headphones className="size-4.5" />
                                 <div>
-                                    <p className="text-sm font-semibold leading-tight">Hirely Live Support</p>
+                                    <p className="text-sm leading-tight font-semibold">Hirely Live Support</p>
                                     <p className="text-[11px] text-white/80">
-                                        {chat ? (chat.assigned_agent ? `Connected · ${chat.assigned_agent.name}` : chat.status_label) : 'Fast help from our team'}
+                                        {chat
+                                            ? chat.assigned_agent
+                                                ? `Connected · ${chat.assigned_agent.name}`
+                                                : chat.status_label
+                                            : 'Fast help from our team'}
                                     </p>
                                 </div>
                             </div>
@@ -210,7 +214,13 @@ export function LiveChatWidget() {
                                 </div>
                             ) : (
                                 messages.map((m) => (
-                                    <div key={m.id} className={cn('flex flex-col', m.sender_role === 'system' ? 'items-center' : m.is_mine ? 'items-end' : 'items-start')}>
+                                    <div
+                                        key={m.id}
+                                        className={cn(
+                                            'flex flex-col',
+                                            m.sender_role === 'system' ? 'items-center' : m.is_mine ? 'items-end' : 'items-start',
+                                        )}
+                                    >
                                         {m.sender_role === 'system' ? (
                                             <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-[10px]">{m.body}</span>
                                         ) : (
@@ -220,8 +230,10 @@ export function LiveChatWidget() {
                                                     m.is_mine ? 'bg-brand-600 text-white' : 'bg-muted text-foreground',
                                                 )}
                                             >
-                                                {!m.is_mine && <p className="mb-0.5 text-[10px] font-semibold opacity-75">{m.sender_name} · Support</p>}
-                                                <p className="whitespace-pre-wrap leading-relaxed">{m.body}</p>
+                                                {!m.is_mine && (
+                                                    <p className="mb-0.5 text-[10px] font-semibold opacity-75">{m.sender_name} · Support</p>
+                                                )}
+                                                <p className="leading-relaxed whitespace-pre-wrap">{m.body}</p>
                                             </div>
                                         )}
                                     </div>
@@ -246,7 +258,12 @@ export function LiveChatWidget() {
                                     placeholder={chat?.status === 'closed' ? 'Send to start a new chat...' : 'Message support...'}
                                     className="h-9 text-xs"
                                 />
-                                <Button type="submit" size="icon" disabled={sending || !body.trim()} className="bg-brand-600 hover:bg-brand-700 size-9 shrink-0 text-white">
+                                <Button
+                                    type="submit"
+                                    size="icon"
+                                    disabled={sending || !body.trim()}
+                                    className="bg-brand-600 hover:bg-brand-700 size-9 shrink-0 text-white"
+                                >
                                     <Send className="size-3.5" />
                                 </Button>
                             </div>

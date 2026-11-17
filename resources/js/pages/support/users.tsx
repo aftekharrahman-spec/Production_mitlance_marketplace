@@ -91,7 +91,7 @@ export default function SupportUsersLookup({ filters, users, pagination, roleOpt
                         <option value="suspended">Suspended</option>
                         <option value="banned">Banned</option>
                     </select>
-                    <Button type="submit" size="sm" className="bg-brand-600 text-white hover:bg-brand-700">
+                    <Button type="submit" size="sm" className="bg-brand-600 hover:bg-brand-700 text-white">
                         Search
                     </Button>
                 </form>
@@ -108,7 +108,7 @@ export default function SupportUsersLookup({ filters, users, pagination, roleOpt
                                 <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4">
                                     <div className="min-w-0 space-y-1">
                                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                                            <span className="font-mono text-muted-foreground">#{u.id}</span>
+                                            <span className="text-muted-foreground font-mono">#{u.id}</span>
                                             <span className="text-sm font-bold">{u.name}</span>
                                             {u.username && <span className="text-muted-foreground">@{u.username}</span>}
                                             <Badge variant={u.status === 'active' ? 'secondary' : 'destructive'} className="text-[10px] capitalize">

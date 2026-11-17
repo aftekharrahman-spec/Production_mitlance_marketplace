@@ -22,7 +22,13 @@ interface CurrencyRow {
 
 interface Props {
     settings: {
-        site_settings: { site_name: string; support_email: string; footer_tagline: string; maintenance_mode: boolean; allow_new_registrations: boolean };
+        site_settings: {
+            site_name: string;
+            support_email: string;
+            footer_tagline: string;
+            maintenance_mode: boolean;
+            allow_new_registrations: boolean;
+        };
         seo_settings: { default_meta_title: string; default_meta_description: string; robots_index: boolean; og_site_name: string };
         fee_schedule: {
             buyer_fee_percent: number;
@@ -93,7 +99,8 @@ export default function AdminSettingsIndex({ settings, currencies }: Props) {
                 <div>
                     <h1 className="font-display text-2xl font-bold tracking-tight">Platform Settings &amp; Multi-Currency FX</h1>
                     <p className="text-muted-foreground mt-1 text-sm">
-                        Configure marketplace commission rates, clearance periods, verification gates, feature flags, and live currency exchange rates.
+                        Configure marketplace commission rates, clearance periods, verification gates, feature flags, and live currency exchange
+                        rates.
                     </p>
                 </div>
 
@@ -133,11 +140,17 @@ export default function AdminSettingsIndex({ settings, currencies }: Props) {
                                     </div>
                                     <div className="space-y-1">
                                         <Label className="text-xs">Support Email</Label>
-                                        <Input value={siteForm.data.support_email} onChange={(e) => siteForm.setData('support_email', e.target.value)} />
+                                        <Input
+                                            value={siteForm.data.support_email}
+                                            onChange={(e) => siteForm.setData('support_email', e.target.value)}
+                                        />
                                     </div>
                                     <div className="space-y-1">
                                         <Label className="text-xs">Footer Tagline</Label>
-                                        <Input value={siteForm.data.footer_tagline} onChange={(e) => siteForm.setData('footer_tagline', e.target.value)} />
+                                        <Input
+                                            value={siteForm.data.footer_tagline}
+                                            onChange={(e) => siteForm.setData('footer_tagline', e.target.value)}
+                                        />
                                     </div>
                                     <div className="flex flex-col gap-2 pt-1 text-xs">
                                         <label className="flex items-center gap-2">
@@ -259,7 +272,7 @@ export default function AdminSettingsIndex({ settings, currencies }: Props) {
                                         e.preventDefault();
                                         feeForm.put(route('admin.settings.update', 'fee_schedule'));
                                     }}
-                                    className="grid gap-3 sm:grid-cols-2 text-sm"
+                                    className="grid gap-3 text-sm sm:grid-cols-2"
                                 >
                                     <div className="space-y-1">
                                         <Label className="text-xs">Buyer Service Fee (%)</Label>
@@ -323,7 +336,7 @@ export default function AdminSettingsIndex({ settings, currencies }: Props) {
                                             e.preventDefault();
                                             withdrawalForm.put(route('admin.settings.update', 'withdrawal_rules'));
                                         }}
-                                        className="grid gap-3 sm:grid-cols-2 text-sm"
+                                        className="grid gap-3 text-sm sm:grid-cols-2"
                                     >
                                         <div className="space-y-1">
                                             <Label className="text-xs">Min Withdrawal (cents)</Label>
@@ -367,7 +380,7 @@ export default function AdminSettingsIndex({ settings, currencies }: Props) {
                                             e.preventDefault();
                                             connectsForm.put(route('admin.settings.update', 'connects_rules'));
                                         }}
-                                        className="grid gap-3 sm:grid-cols-2 text-sm"
+                                        className="grid gap-3 text-sm sm:grid-cols-2"
                                     >
                                         <div className="space-y-1">
                                             <Label className="text-xs">Seller Welcome Grant</Label>
@@ -465,7 +478,7 @@ export default function AdminSettingsIndex({ settings, currencies }: Props) {
                         <Card>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2 text-base">
-                                    <Flag className="text-emerald-500 size-4" /> Runtime Feature Flags
+                                    <Flag className="size-4 text-emerald-500" /> Runtime Feature Flags
                                 </CardTitle>
                             </CardHeader>
                             <CardContent>
@@ -543,7 +556,11 @@ export default function AdminSettingsIndex({ settings, currencies }: Props) {
                                         </div>
                                         <div className="space-y-1">
                                             <Label className="text-xs">Symbol</Label>
-                                            <Input required value={newCurrForm.data.symbol} onChange={(e) => newCurrForm.setData('symbol', e.target.value)} />
+                                            <Input
+                                                required
+                                                value={newCurrForm.data.symbol}
+                                                onChange={(e) => newCurrForm.setData('symbol', e.target.value)}
+                                            />
                                         </div>
                                     </div>
                                     <div className="space-y-1">

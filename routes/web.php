@@ -39,9 +39,11 @@ use App\Http\Controllers\Public\ContentController;
 use App\Http\Controllers\Public\CurrencyController;
 use App\Http\Controllers\Public\GigCatalogController;
 use App\Http\Controllers\Public\GigDetailController;
+use App\Http\Controllers\Public\HealthController;
 use App\Http\Controllers\Public\HelpCenterController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\JobController;
+use App\Http\Controllers\Public\LocaleController;
 use App\Http\Controllers\Public\SellerProfileController;
 use App\Http\Controllers\Public\SitemapController;
 use App\Http\Controllers\Seller\EarningsController;
@@ -74,12 +76,16 @@ Route::get('/categories', [CategoryController::class, 'index'])->name('categorie
 Route::get('/categories/{category:slug}/{subcategory:slug?}', [CategoryController::class, 'show'])->name('categories.show');
 Route::get('/help', [HelpCenterController::class, 'index'])->name('help.index');
 Route::get('/help/articles/{article:slug}', [HelpCenterController::class, 'show'])->name('help.articles.show');
-Route::post('/help/articles/{article}/feedback', [HelpCenterController::class, 'feedback'])->name('help.articles.feedback');
+Route::post('/help/articles/{article}/feedback', [HelpCenterController::class, 'feedback'])
+    ->middleware('throttle:public-feedback')
+    ->name('help.articles.feedback');
 Route::get('/pages/{cmsPage:slug}', [ContentController::class, 'showPage'])->name('pages.show');
 Route::get('/blog', [ContentController::class, 'blogIndex'])->name('blog.index');
 Route::get('/blog/{cmsPost:slug}', [ContentController::class, 'showPost'])->name('blog.show');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
-Route::post('/currency', [CurrencyController::class, 'update'])->name('currency.update');
+Route::get('/health', HealthController::class)->name('health');
+Route::post('/currency', [CurrencyController::class, 'update'])->middleware('throttle:public-feedback')->name('currency.update');
+Route::post('/locale', [LocaleController::class, 'update'])->middleware('throttle:public-feedback')->name('locale.update');
 
 Route::get('/@{username}', [SellerProfileController::class, 'show'])
     ->where('username', '[a-z0-9_]+')
@@ -88,7 +94,9 @@ Route::get('/@{username}/{slug}', [GigDetailController::class, 'show'])
     ->where(['username' => '[a-z0-9_]+', 'slug' => '[a-z0-9-]+'])
     ->name('gigs.show');
 
-Route::post('/webhooks/stripe', StripeWebhookController::class)->name('webhooks.stripe');
+Route::post('/webhooks/stripe', StripeWebhookController::class)
+    ->middleware('throttle:webhooks')
+    ->name('webhooks.stripe');
 
 Route::middleware('auth')->group(function () {
     Route::post('impersonate/stop', [ImpersonationController::class, 'stop'])->name('impersonate.stop');

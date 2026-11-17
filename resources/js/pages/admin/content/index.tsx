@@ -181,7 +181,11 @@ export default function AdminContentIndex({
                                     </div>
                                     <div className="space-y-1">
                                         <Label className="text-xs">Slug (optional)</Label>
-                                        <Input value={pageForm.data.slug} onChange={(e) => pageForm.setData('slug', e.target.value)} placeholder="cookie-policy" />
+                                        <Input
+                                            value={pageForm.data.slug}
+                                            onChange={(e) => pageForm.setData('slug', e.target.value)}
+                                            placeholder="cookie-policy"
+                                        />
                                     </div>
                                     <div className="space-y-1">
                                         <Label className="text-xs">Excerpt</Label>
@@ -189,7 +193,12 @@ export default function AdminContentIndex({
                                     </div>
                                     <div className="space-y-1">
                                         <Label className="text-xs">HTML Body</Label>
-                                        <Textarea rows={5} required value={pageForm.data.body_html} onChange={(e) => pageForm.setData('body_html', e.target.value)} />
+                                        <Textarea
+                                            rows={5}
+                                            required
+                                            value={pageForm.data.body_html}
+                                            onChange={(e) => pageForm.setData('body_html', e.target.value)}
+                                        />
                                     </div>
                                     <div className="flex gap-4 text-xs">
                                         <label className="flex items-center gap-2">
@@ -220,7 +229,7 @@ export default function AdminContentIndex({
                                     <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
                                         <div className="min-w-0 space-y-1">
                                             <div className="flex items-center gap-2 text-xs">
-                                                <span className="font-mono text-muted-foreground">/pages/{p.slug}</span>
+                                                <span className="text-muted-foreground font-mono">/pages/{p.slug}</span>
                                                 <Badge variant={p.is_published ? 'secondary' : 'outline'}>
                                                     {p.is_published ? 'Published' : 'Draft'}
                                                 </Badge>
@@ -239,7 +248,9 @@ export default function AdminContentIndex({
                                             <Button
                                                 size="sm"
                                                 variant="ghost"
-                                                onClick={() => router.patch(route('admin.content.pages.update', p.id), { is_published: !p.is_published })}
+                                                onClick={() =>
+                                                    router.patch(route('admin.content.pages.update', p.id), { is_published: !p.is_published })
+                                                }
                                             >
                                                 {p.is_published ? 'Unpublish' : 'Publish'}
                                             </Button>
@@ -286,11 +297,21 @@ export default function AdminContentIndex({
                                     </div>
                                     <div className="space-y-1">
                                         <Label className="text-xs">Excerpt</Label>
-                                        <Textarea rows={2} required value={postForm.data.excerpt} onChange={(e) => postForm.setData('excerpt', e.target.value)} />
+                                        <Textarea
+                                            rows={2}
+                                            required
+                                            value={postForm.data.excerpt}
+                                            onChange={(e) => postForm.setData('excerpt', e.target.value)}
+                                        />
                                     </div>
                                     <div className="space-y-1">
                                         <Label className="text-xs">Article HTML</Label>
-                                        <Textarea rows={5} required value={postForm.data.body_html} onChange={(e) => postForm.setData('body_html', e.target.value)} />
+                                        <Textarea
+                                            rows={5}
+                                            required
+                                            value={postForm.data.body_html}
+                                            onChange={(e) => postForm.setData('body_html', e.target.value)}
+                                        />
                                     </div>
                                     <div className="flex gap-4 text-xs">
                                         <label className="flex items-center gap-2">
@@ -335,7 +356,9 @@ export default function AdminContentIndex({
                                             <Button
                                                 size="sm"
                                                 variant="ghost"
-                                                onClick={() => router.patch(route('admin.content.posts.update', post.id), { is_published: !post.is_published })}
+                                                onClick={() =>
+                                                    router.patch(route('admin.content.posts.update', post.id), { is_published: !post.is_published })
+                                                }
                                             >
                                                 {post.is_published ? 'Hide' : 'Publish'}
                                             </Button>
@@ -382,7 +405,10 @@ export default function AdminContentIndex({
                                     <div className="grid grid-cols-2 gap-3">
                                         <div className="space-y-1">
                                             <Label className="text-xs">CTA Label</Label>
-                                            <Input value={bannerForm.data.cta_label} onChange={(e) => bannerForm.setData('cta_label', e.target.value)} />
+                                            <Input
+                                                value={bannerForm.data.cta_label}
+                                                onChange={(e) => bannerForm.setData('cta_label', e.target.value)}
+                                            />
                                         </div>
                                         <div className="space-y-1">
                                             <Label className="text-xs">CTA URL</Label>
@@ -423,16 +449,14 @@ export default function AdminContentIndex({
                                         <div className="min-w-0 space-y-1">
                                             <div className="flex items-center gap-2 text-xs">
                                                 <Badge variant="outline">{b.placement}</Badge>
-                                                <Badge variant={b.is_active ? 'secondary' : 'destructive'}>{b.is_active ? 'Active' : 'Inactive'}</Badge>
+                                                <Badge variant={b.is_active ? 'secondary' : 'destructive'}>
+                                                    {b.is_active ? 'Active' : 'Inactive'}
+                                                </Badge>
                                             </div>
                                             <p className="font-bold">{b.title}</p>
                                             {b.subtitle && <p className="text-muted-foreground text-xs">{b.subtitle}</p>}
                                         </div>
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            onClick={() => router.patch(route('admin.content.banners.toggle', b.id))}
-                                        >
+                                        <Button size="sm" variant="outline" onClick={() => router.patch(route('admin.content.banners.toggle', b.id))}>
                                             {b.is_active ? 'Disable' : 'Activate'}
                                         </Button>
                                     </CardContent>
@@ -476,7 +500,12 @@ export default function AdminContentIndex({
                                     </div>
                                     <div className="space-y-1">
                                         <Label className="text-xs">Answer</Label>
-                                        <Textarea rows={4} required value={faqForm.data.answer} onChange={(e) => faqForm.setData('answer', e.target.value)} />
+                                        <Textarea
+                                            rows={4}
+                                            required
+                                            value={faqForm.data.answer}
+                                            onChange={(e) => faqForm.setData('answer', e.target.value)}
+                                        />
                                     </div>
                                     <Button type="submit" disabled={faqForm.processing} className="bg-brand-600 w-full text-white">
                                         Add FAQ

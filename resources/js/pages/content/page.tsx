@@ -19,7 +19,10 @@ export default function CmsPublicPage({ page }: { page: PageData }) {
             <Head title={page.meta_title} />
 
             <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-                <Link href={route('home')} className="text-muted-foreground hover:text-foreground mb-5 inline-flex items-center gap-1.5 text-xs font-medium">
+                <Link
+                    href={route('home')}
+                    className="text-muted-foreground hover:text-foreground mb-5 inline-flex items-center gap-1.5 text-xs font-medium"
+                >
                     <ArrowLeft className="size-3.5" /> Back to Marketplace
                 </Link>
 

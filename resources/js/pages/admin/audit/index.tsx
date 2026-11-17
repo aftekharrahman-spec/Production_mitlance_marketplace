@@ -49,7 +49,8 @@ export default function AdminAuditLogIndex({ filters, staffActors, logs, paginat
                 <div>
                     <h1 className="font-display text-2xl font-bold tracking-tight">Immutable Staff &amp; Security Audit Log</h1>
                     <p className="text-muted-foreground mt-1 text-sm">
-                        Tamper-evident chronological trail covering impersonation sessions, moderation actions, settings updates, and staff RBAC edits.
+                        Tamper-evident chronological trail covering impersonation sessions, moderation actions, settings updates, and staff RBAC
+                        edits.
                     </p>
                 </div>
 
@@ -93,7 +94,7 @@ export default function AdminAuditLogIndex({ filters, staffActors, logs, paginat
                             </option>
                         ))}
                     </select>
-                    <Button type="submit" size="sm" className="bg-brand-600 text-white hover:bg-brand-700">
+                    <Button type="submit" size="sm" className="bg-brand-600 hover:bg-brand-700 text-white">
                         Filter
                     </Button>
                 </form>

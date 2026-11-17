@@ -8,10 +8,17 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useCurrency } from '@/hooks/use-currency';
+import { type SharedData } from '@/types';
+import { usePage } from '@inertiajs/react';
 import { Check, ChevronDown, Globe } from 'lucide-react';
 
 export function CurrencySwitcher({ compact = false }: { compact?: boolean }) {
+    const { featureFlags } = usePage<SharedData>().props;
     const { currency, availableCurrencies, switchCurrency } = useCurrency();
+
+    if (featureFlags?.multi_currency_enabled === false) {
+        return null;
+    }
 
     return (
         <DropdownMenu>

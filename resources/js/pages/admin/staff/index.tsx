@@ -59,7 +59,8 @@ export default function AdminStaffIndex({
                 <div>
                     <h1 className="font-display text-2xl font-bold tracking-tight">Staff Accounts &amp; RBAC Matrix</h1>
                     <p className="text-muted-foreground mt-1 text-sm">
-                        Create Support and Admin staff accounts, reassign RBAC roles, and inspect exact Spatie permissions ({allPermissions.length} scopes).
+                        Create Support and Admin staff accounts, reassign RBAC roles, and inspect exact Spatie permissions ({allPermissions.length}{' '}
+                        scopes).
                     </p>
                 </div>
 
@@ -88,7 +89,11 @@ export default function AdminStaffIndex({
                                 </div>
                                 <div className="space-y-1">
                                     <Label className="text-xs">Username</Label>
-                                    <Input required value={form.data.username} onChange={(e) => form.setData('username', e.target.value.toLowerCase())} />
+                                    <Input
+                                        required
+                                        value={form.data.username}
+                                        onChange={(e) => form.setData('username', e.target.value.toLowerCase())}
+                                    />
                                     {form.errors.username && <p className="text-xs text-rose-500">{form.errors.username}</p>}
                                 </div>
                                 <div className="space-y-1">
@@ -98,7 +103,12 @@ export default function AdminStaffIndex({
                                 </div>
                                 <div className="space-y-1">
                                     <Label className="text-xs">Initial Password (min 8 chars)</Label>
-                                    <Input type="password" required value={form.data.password} onChange={(e) => form.setData('password', e.target.value)} />
+                                    <Input
+                                        type="password"
+                                        required
+                                        value={form.data.password}
+                                        onChange={(e) => form.setData('password', e.target.value)}
+                                    />
                                     {form.errors.password && <p className="text-xs text-rose-500">{form.errors.password}</p>}
                                 </div>
                                 <div className="space-y-1">
@@ -185,7 +195,7 @@ export default function AdminStaffIndex({
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base">
-                            <KeyRound className="text-amber-500 size-4" /> Role Permission Matrix
+                            <KeyRound className="size-4 text-amber-500" /> Role Permission Matrix
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="grid gap-4 md:grid-cols-3">

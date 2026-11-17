@@ -143,13 +143,7 @@ export default function SupportUserShow({
                     </div>
 
                     {canImpersonate && (
-                        <Button
-                            type="button"
-                            variant="destructive"
-                            size="sm"
-                            onClick={startImpersonation}
-                            className="gap-1.5"
-                        >
+                        <Button type="button" variant="destructive" size="sm" onClick={startImpersonation} className="gap-1.5">
                             <ShieldAlert className="size-4" /> Impersonate User (Audited)
                         </Button>
                     )}
@@ -165,7 +159,9 @@ export default function SupportUserShow({
                         <CardContent className="space-y-1.5 text-xs">
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">Email Verified</span>
-                                <Badge variant={member.email_verified ? 'secondary' : 'outline'}>{member.email_verified ? 'Verified' : 'Pending'}</Badge>
+                                <Badge variant={member.email_verified ? 'secondary' : 'outline'}>
+                                    {member.email_verified ? 'Verified' : 'Pending'}
+                                </Badge>
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">Phone OTP</span>
@@ -179,7 +175,9 @@ export default function SupportUserShow({
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">Tax Profile</span>
-                                <Badge variant={member.tax_completed ? 'secondary' : 'outline'}>{member.tax_completed ? 'Submitted' : 'Missing'}</Badge>
+                                <Badge variant={member.tax_completed ? 'secondary' : 'outline'}>
+                                    {member.tax_completed ? 'Submitted' : 'Missing'}
+                                </Badge>
                             </div>
                         </CardContent>
                     </Card>
@@ -222,8 +220,8 @@ export default function SupportUserShow({
                                     <div className="flex justify-between">
                                         <span className="text-muted-foreground">Rating</span>
                                         <span className="font-semibold">
-                                            {member.seller_profile.avg_rating !== null ? Number(member.seller_profile.avg_rating).toFixed(2) : 'N/A'} (
-                                            {member.seller_profile.reviews_count})
+                                            {member.seller_profile.avg_rating !== null ? Number(member.seller_profile.avg_rating).toFixed(2) : 'N/A'}{' '}
+                                            ({member.seller_profile.reviews_count})
                                         </span>
                                     </div>
                                     <div className="flex justify-between">

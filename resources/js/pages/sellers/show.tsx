@@ -53,9 +53,28 @@ export default function SellerProfileShow({ seller, gigs, reviews = [] }: { sell
     const { auth } = usePage<SharedData>().props;
     const getInitials = useInitials();
 
+    const personSchema = {
+        '@context': 'https://schema.org',
+        '@type': 'Person',
+        name: seller.name,
+        alternateName: seller.username ? `@${seller.username}` : undefined,
+        description: seller.tagline ?? seller.bio ?? undefined,
+        ...(seller.rating_avg
+            ? {
+                  aggregateRating: {
+                      '@type': 'AggregateRating',
+                      ratingValue: seller.rating_avg.toFixed(1),
+                      reviewCount: seller.reviews_count,
+                  },
+              }
+            : {}),
+    };
+
     return (
         <PublicLayout>
-            <Head title={`${seller.name}${seller.username ? ` (@${seller.username})` : ''} — Seller Profile`} />
+            <Head title={`${seller.name}${seller.username ? ` (@${seller.username})` : ''} — Seller Profile`}>
+                <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personSchema) }} />
+            </Head>
 
             {/* Profile Hero */}
             <section className="border-border/60 bg-muted/20 border-b">

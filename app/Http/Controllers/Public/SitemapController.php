@@ -5,7 +5,11 @@ namespace App\Http\Controllers\Public;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\CmsPage;
+use App\Models\CmsPost;
 use App\Models\Gig;
+use App\Models\KbArticle;
+use App\Models\ProjectJob;
 use App\Models\User;
 use Illuminate\Http\Response;
 
@@ -16,7 +20,10 @@ class SitemapController extends Controller
         $urls = [
             url('/'),
             route('gigs.index'),
+            route('jobs.index'),
             route('categories.index'),
+            route('help.index'),
+            route('blog.index'),
         ];
 
         $categories = Category::query()
@@ -56,6 +63,28 @@ class SitemapController extends Controller
             $urls[] = route('sellers.show', ['username' => $username]);
         }
 
+        $jobs = ProjectJob::query()
+            ->publiclyBrowseable()
+            ->latest('published_at')
+            ->limit(500)
+            ->pluck('slug');
+
+        foreach ($jobs as $slug) {
+            $urls[] = route('jobs.show', ['projectJob' => $slug]);
+        }
+
+        foreach (CmsPage::query()->published()->pluck('slug') as $slug) {
+            $urls[] = route('pages.show', ['cmsPage' => $slug]);
+        }
+
+        foreach (CmsPost::query()->published()->pluck('slug') as $slug) {
+            $urls[] = route('blog.show', ['cmsPost' => $slug]);
+        }
+
+        foreach (KbArticle::query()->published()->pluck('slug') as $slug) {
+            $urls[] = route('help.articles.show', ['article' => $slug]);
+        }
+
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
         $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
         foreach (array_unique($urls) as $loc) {
@@ -63,6 +92,9 @@ class SitemapController extends Controller
         }
         $xml .= '</urlset>';
 
-        return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+        return response($xml, 200, [
+            'Content-Type' => 'application/xml; charset=UTF-8',
+            'Cache-Control' => 'public, max-age=1800',
+        ]);
     }
 }

@@ -42,7 +42,10 @@ export default function MemberTicketShow({
             <Head title={`Ticket ${ticket.ticket_number}`} />
 
             <div className="flex flex-1 flex-col gap-6 p-6">
-                <Link href={route('tickets.index')} className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs font-medium">
+                <Link
+                    href={route('tickets.index')}
+                    className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs font-medium"
+                >
                     <ArrowLeft className="size-3.5" /> Back to My Tickets
                 </Link>
 
@@ -82,11 +85,9 @@ export default function MemberTicketShow({
                                             {r.author_role}
                                         </Badge>
                                     </div>
-                                    <span className="text-muted-foreground">
-                                        {r.created_at ? new Date(r.created_at).toLocaleString() : ''}
-                                    </span>
+                                    <span className="text-muted-foreground">{r.created_at ? new Date(r.created_at).toLocaleString() : ''}</span>
                                 </div>
-                                <p className="whitespace-pre-wrap leading-relaxed">{r.body}</p>
+                                <p className="leading-relaxed whitespace-pre-wrap">{r.body}</p>
                                 {r.attachments.length > 0 && (
                                     <div className="flex flex-wrap gap-2 pt-1">
                                         {r.attachments.map((file, idx) => (

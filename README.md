@@ -85,6 +85,12 @@ International freelance services and project marketplace built with **Laravel 12
 - Unified Platform Settings & Multi-Currency Manager (`/admin/settings`, `/admin/currencies`) under `settings.manage`: configuring site identity, SEO, fees, Connects, withdrawals, Gig verification gates, payment gateways, runtime feature flags, and FX rates with instant `CurrencyService` cache eviction
 - Staff & RBAC Matrix (`/admin/staff`) under `staff.manage` and Immutable Audit Log Explorer (`/admin/audit`) under `audit.view` guarding against last-Super-Admin lockouts
 
+### Phase 10 — Hardening, i18n/RTL, SEO, Compliance & Launch Readiness
+- **i18n & RTL Support:** `LocaleService`, `ApplyLocale` middleware, `POST /locale`, `useI18n()` React hook, and `<LocaleSwitcher />` supporting English (`en`), Bengali (`bn`), Spanish (`es`), and Arabic (`ar`) with dynamic `dir="rtl"` rendering plus user profile timezone persistence
+- **SEO & Discovery:** Expanded `/sitemap.xml` (`SitemapController`) covering gigs, sellers, jobs, categories, CMS pages, blog posts, and KB guides, updated `public/robots.txt`, configurable `seo_settings` meta tags, and Schema.org JSON-LD (`Product`, `Person`, `Article`)
+- **Security & Observability:** Global OWASP `SecurityHeaders` middleware, named endpoint rate limiters, runtime `featureFlags` enforcement, JSON readiness endpoint (`GET /health`), and CLI integrity gate (`php artisan app:health-check`)
+- **GDPR Privacy & CI/CD:** Privacy Settings (`/settings/privacy`) with sanitized JSON personal archive export (`/settings/privacy/export`), browser session logout, `CookieConsentBanner`, hardened GitHub Actions (`tests.yml`, `lint.yml`), multi-stage `Dockerfile`, and [deploy/DEPLOYMENT.md](deploy/DEPLOYMENT.md)
+
 ---
 
 ## Local Setup

@@ -75,7 +75,10 @@ export default function AdminUserShow({ member, wallet, orders, contracts, audit
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="space-y-1">
-                        <Link href={route('admin.users.index')} className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs">
+                        <Link
+                            href={route('admin.users.index')}
+                            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs"
+                        >
                             <ArrowLeft className="size-3.5" /> Back to Users
                         </Link>
                         <div className="flex flex-wrap items-center gap-2">
@@ -102,7 +105,9 @@ export default function AdminUserShow({ member, wallet, orders, contracts, audit
                         <CardContent className="space-y-1.5 text-xs">
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">Email</span>
-                                <Badge variant={member.email_verified ? 'secondary' : 'outline'}>{member.email_verified ? 'Verified' : 'Pending'}</Badge>
+                                <Badge variant={member.email_verified ? 'secondary' : 'outline'}>
+                                    {member.email_verified ? 'Verified' : 'Pending'}
+                                </Badge>
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">Phone OTP</span>
@@ -116,7 +121,9 @@ export default function AdminUserShow({ member, wallet, orders, contracts, audit
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">Tax Profile</span>
-                                <Badge variant={member.tax_completed ? 'secondary' : 'outline'}>{member.tax_completed ? 'Submitted' : 'Missing'}</Badge>
+                                <Badge variant={member.tax_completed ? 'secondary' : 'outline'}>
+                                    {member.tax_completed ? 'Submitted' : 'Missing'}
+                                </Badge>
                             </div>
                         </CardContent>
                     </Card>
@@ -124,7 +131,7 @@ export default function AdminUserShow({ member, wallet, orders, contracts, audit
                     <Card>
                         <CardHeader className="pb-2">
                             <CardTitle className="flex items-center gap-2 text-sm">
-                                <Wallet className="text-emerald-500 size-4" /> Wallet Summary
+                                <Wallet className="size-4 text-emerald-500" /> Wallet Summary
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-1.5 text-xs">
@@ -150,7 +157,7 @@ export default function AdminUserShow({ member, wallet, orders, contracts, audit
                     <Card>
                         <CardHeader className="pb-2">
                             <CardTitle className="flex items-center gap-2 text-sm">
-                                <Award className="text-amber-500 size-4" /> Reputation Snapshot
+                                <Award className="size-4 text-amber-500" /> Reputation Snapshot
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-1.5 text-xs">
@@ -169,8 +176,8 @@ export default function AdminUserShow({ member, wallet, orders, contracts, audit
                                     <div className="flex justify-between">
                                         <span className="text-muted-foreground">Rating</span>
                                         <span>
-                                            {member.seller_profile.rating_avg !== null ? Number(member.seller_profile.rating_avg).toFixed(2) : 'N/A'} (
-                                            {member.seller_profile.reviews_count})
+                                            {member.seller_profile.rating_avg !== null ? Number(member.seller_profile.rating_avg).toFixed(2) : 'N/A'}{' '}
+                                            ({member.seller_profile.reviews_count})
                                         </span>
                                     </div>
                                     <div className="flex justify-between">

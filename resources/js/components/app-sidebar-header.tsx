@@ -1,6 +1,7 @@
 import AppearanceToggleDropdown from '@/components/appearance-dropdown';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { CurrencySwitcher } from '@/components/currency-switcher';
+import { LocaleSwitcher } from '@/components/locale-switcher';
 import { NotificationsDropdown } from '@/components/notifications-dropdown';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -64,7 +65,8 @@ export function AppSidebarHeader({ breadcrumbs = [], panel = 'member' }: { bread
                     </Link>
                 </Button>
 
-                <div className="hidden sm:block">
+                <div className="hidden sm:flex sm:items-center sm:gap-2">
+                    <LocaleSwitcher compact />
                     <CurrencySwitcher compact />
                 </div>
 

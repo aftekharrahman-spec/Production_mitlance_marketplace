@@ -41,15 +41,7 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Categories & Skills', href: '/admin/categories' },
 ];
 
-export default function AdminCategoriesIndex({
-    categories,
-    skills,
-    topTags,
-}: {
-    categories: CategoryRow[];
-    skills: SkillRow[];
-    topTags: TagRow[];
-}) {
+export default function AdminCategoriesIndex({ categories, skills, topTags }: { categories: CategoryRow[]; skills: SkillRow[]; topTags: TagRow[] }) {
     const catForm = useForm<{
         name: string;
         level: number;

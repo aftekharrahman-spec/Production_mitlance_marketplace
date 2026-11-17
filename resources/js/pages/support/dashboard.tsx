@@ -97,7 +97,7 @@ export default function SupportDashboard({
                                 </CardTitle>
                                 <CardDescription>Ordered by SLA urgency and breach risk.</CardDescription>
                             </div>
-                            <Button size="sm" asChild className="bg-brand-600 text-white hover:bg-brand-700">
+                            <Button size="sm" asChild className="bg-brand-600 hover:bg-brand-700 text-white">
                                 <Link href={route('support.tickets.index')}>
                                     Full Queue <ArrowRight className="size-3.5" />
                                 </Link>
@@ -122,7 +122,10 @@ export default function SupportDashboard({
                                                     <Badge variant="outline" className="text-[10px]">
                                                         {t.priority_label}
                                                     </Badge>
-                                                    <Badge variant="outline" className={`text-[10px] ${SLA_TONES[t.sla_status] ?? SLA_TONES.on_track}`}>
+                                                    <Badge
+                                                        variant="outline"
+                                                        className={`text-[10px] ${SLA_TONES[t.sla_status] ?? SLA_TONES.on_track}`}
+                                                    >
                                                         SLA: {t.sla_status.replace('_', ' ')}
                                                     </Badge>
                                                 </div>
