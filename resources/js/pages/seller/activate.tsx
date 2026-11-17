@@ -38,7 +38,7 @@ export default function ActivateSeller() {
                                     <Sparkles className="text-brand-300 mr-1.5 size-3.5" />
                                     Seller Activation
                                 </Badge>
-                                <h1 className="font-display text-3xl font-bold">Start selling your skills on Hirely</h1>
+                                <h1 className="font-display text-3xl font-bold">Start selling your skills on Mitlance</h1>
                                 <p className="max-w-xl text-sm text-white/75">
                                     Enabling Seller Mode lets you switch anytime between buying and selling using the toggle in your sidebar.
                                 </p>

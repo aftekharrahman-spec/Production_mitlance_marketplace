@@ -3,7 +3,8 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#4f46e5">
+        <meta name="theme-color" content="#0ea5e9">
+        <link rel="icon" type="image/svg+xml" href="/logo.svg">
         @php($seo = \App\Models\PlatformSetting::seoSettings())
         <meta name="description" content="{{ $seo['default_meta_description'] }}">
         <meta name="robots" content="{{ $seo['robots_index'] ? 'index,follow' : 'noindex,nofollow' }}">
@@ -11,7 +12,7 @@
         <meta property="og:type" content="website">
         <link rel="canonical" href="{{ url()->current() }}">
 
-        <title inertia>{{ $seo['default_meta_title'] ?: config('app.name', 'Hirely') }}</title>
+        <title inertia>{{ $seo['default_meta_title'] ?: config('app.name', 'Mitlance') }}</title>
 
         {{-- Apply the stored theme before paint to avoid a light/dark flash. --}}
         <script>

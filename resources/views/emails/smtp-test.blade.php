@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Hirely SMTP Diagnostics</title>
+    <title>Mitlance SMTP Diagnostics</title>
 </head>
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#f8fafc; color:#0f172a; padding:24px;">
     <div style="max-width:560px; margin:0 auto; background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:28px;">
-        <h2 style="margin:0 0 8px; color:#4f46e5;">Hirely SMTP Service Verified</h2>
+        <h2 style="margin:0 0 8px; color:#0284c7;">Mitlance SMTP Service Verified</h2>
         <p style="margin:0 0 18px; color:#475569; font-size:14px;">
             This diagnostic message confirms your dynamic platform mail transport is configured and delivering properly.
         </p>

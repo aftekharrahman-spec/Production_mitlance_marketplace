@@ -73,7 +73,7 @@ export default function InvoiceShow({ invoice }: { invoice: InvoiceDetail }) {
                 <Card className="border-border/80 overflow-hidden">
                     <div className="bg-brand-600 flex flex-col justify-between gap-4 p-8 text-white sm:flex-row sm:items-center">
                         <div>
-                            <p className="font-display text-2xl font-extrabold tracking-tight">HIRELY MARKETPLACE</p>
+                            <p className="font-display text-2xl font-extrabold tracking-tight">MITLANCE MARKETPLACE</p>
                             <p className="text-brand-100 mt-1 text-xs tracking-wide uppercase">Tax Invoice &amp; Escrow Payment Receipt</p>
                         </div>
                         <div className="text-start sm:text-end">

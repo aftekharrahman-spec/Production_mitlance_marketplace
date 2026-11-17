@@ -5,16 +5,16 @@ self.addEventListener('push', (event) => {
         try {
             data = event.data.json();
         } catch {
-            data = { title: 'Hirely Notification', body: event.data.text() };
+            data = { title: 'Mitlance Notification', body: event.data.text() };
         }
     }
 
-    const title = data.title || 'Hirely Notification';
+    const title = data.title || 'Mitlance Notification';
     const options = {
         body: data.body || '',
         icon: data.icon || '/logo.svg',
         badge: data.badge || '/logo.svg',
-        tag: data.tag || 'hirely-alert',
+        tag: data.tag || 'mitlance-alert',
         renotify: true,
         data: {
             url: data.url || '/dashboard',

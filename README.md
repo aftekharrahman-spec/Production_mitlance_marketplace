@@ -1,4 +1,4 @@
-# Production_mitlance_marketplace (Hirely)
+# Production_mitlance_marketplace (Mitlance — Connect. Collaborate. Create.)
 
 International freelance services and project marketplace built with **Laravel 12**, **Inertia.js 2**, **React 19**, **TypeScript**, **Tailwind CSS 4**, **shadcn/ui (Radix Primitives)**, and **Motion (`motion/react`)**.
 

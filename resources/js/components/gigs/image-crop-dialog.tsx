@@ -149,7 +149,7 @@ export function ImageCropDialog({ gigId, file, onClose, onUploaded }: ImageCropD
                         Crop Image to 1280 × 769
                     </DialogTitle>
                     <DialogDescription>
-                        Drag to reposition and adjust zoom. Output is locked to Hirely&apos;s recommended 1280×769 ratio.
+                        Drag to reposition and adjust zoom. Output is locked to Mitlance&apos;s recommended 1280×769 ratio.
                     </DialogDescription>
                 </DialogHeader>
 

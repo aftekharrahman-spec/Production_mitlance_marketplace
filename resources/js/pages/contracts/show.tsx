@@ -709,7 +709,7 @@ export default function ContractShow({ contract }: { contract: ContractWorkspace
                                     Escrow &amp; Ledger Guarantees
                                 </div>
                                 <p className="text-muted-foreground leading-relaxed">
-                                    Every funded milestone and approved timesheet posts balanced double-entry entries to Hirely&apos;s escrow ledger
+                                    Every funded milestone and approved timesheet posts balanced double-entry entries to Mitlance&apos;s escrow ledger
                                     and credits seller pending clearance automatically.
                                 </p>
                             </CardContent>

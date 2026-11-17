@@ -64,7 +64,7 @@ export default function JobsIndex({ jobs, pagination, categories, popularSkills,
                                 Open Client Briefs · Escrow &amp; Hourly Contracts
                             </Badge>
                             <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-                                Find vetted freelance projects on <span className="text-gradient">Hirely</span>
+                                Find vetted freelance projects on <span className="text-gradient">Mitlance</span>
                             </h1>
                             <p className="text-muted-foreground text-sm sm:text-base">
                                 Apply directly to fixed-milestone scopes and weekly hourly contracts using Connects. Every milestone is backed by
@@ -94,7 +94,7 @@ export default function JobsIndex({ jobs, pagination, categories, popularSkills,
                     {/* Search + Quick Filters */}
                     <form onSubmit={handleSearch} className="mt-8 grid gap-3 md:grid-cols-12">
                         <div className="relative md:col-span-5">
-                            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 start-3.5 size-4 -translate-y-1/2" />
+                            <Search className="text-muted-foreground pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2" />
                             <Input
                                 value={searchText}
                                 onChange={(e) => setSearchText(e.target.value)}
@@ -154,10 +154,11 @@ export default function JobsIndex({ jobs, pagination, categories, popularSkills,
                         <button
                             type="button"
                             onClick={() => applyFilter({ category: '' })}
-                            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${filters.category === ''
+                            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                                filters.category === ''
                                     ? 'bg-foreground text-background border-foreground'
                                     : 'bg-background text-muted-foreground hover:text-foreground'
-                                }`}
+                            }`}
                         >
                             All Categories
                         </button>
@@ -166,10 +167,11 @@ export default function JobsIndex({ jobs, pagination, categories, popularSkills,
                                 key={cat.id}
                                 type="button"
                                 onClick={() => applyFilter({ category: filters.category === cat.slug ? '' : cat.slug })}
-                                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${filters.category === cat.slug
+                                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                                    filters.category === cat.slug
                                         ? 'bg-brand-600 border-brand-600 text-white'
                                         : 'bg-background text-muted-foreground hover:text-foreground'
-                                    }`}
+                                }`}
                             >
                                 {cat.name}
                             </button>
@@ -205,10 +207,11 @@ export default function JobsIndex({ jobs, pagination, categories, popularSkills,
                                                 key={skill.id}
                                                 type="button"
                                                 onClick={() => applyFilter({ skill: active ? '' : skill.slug })}
-                                                className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${active
+                                                className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                                                    active
                                                         ? 'bg-brand-600 border-brand-600 text-white'
                                                         : 'bg-muted/50 text-muted-foreground hover:text-foreground border-transparent'
-                                                    }`}
+                                                }`}
                                             >
                                                 {skill.name}
                                             </button>

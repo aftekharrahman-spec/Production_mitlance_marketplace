@@ -67,7 +67,7 @@ export default function OrderPay({ order }: Props) {
                                     </Badge>
                                     <CardTitle className="font-display text-xl">Confirm Escrow Payment</CardTitle>
                                     <CardDescription>
-                                        Authorize {money(order.total_cents)} {order.currency} to lock this order in Hirely Escrow.
+                                        Authorize {money(order.total_cents)} {order.currency} to lock this order in Mitlance Escrow.
                                     </CardDescription>
                                 </div>
                                 <Lock className="size-6 text-emerald-500" />

@@ -31,7 +31,7 @@ export default function BlogIndex({ categoryFilter, posts, faqs }: { categoryFil
             <div className="mx-auto max-w-6xl space-y-12 px-4 py-12 sm:px-6 lg:px-8">
                 <div className="space-y-3 text-center">
                     <Badge variant="outline" className="border-brand-500/30 bg-brand-500/10 text-brand-700 dark:text-brand-300">
-                        <BookOpen className="mr-1.5 size-3.5" /> Hirely Editorial &amp; FAQ
+                        <BookOpen className="mr-1.5 size-3.5" /> Mitlance Editorial &amp; FAQ
                     </Badge>
                     <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Insights, Platform Updates &amp; Answers</h1>
                     <p className="text-muted-foreground mx-auto max-w-2xl text-sm">

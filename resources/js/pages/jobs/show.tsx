@@ -339,7 +339,7 @@ export default function JobShow({ job }: { job: JobDetail }) {
                                                 rows={5}
                                                 value={form.data.cover_letter}
                                                 onChange={(e) => form.setData('cover_letter', e.target.value)}
-                                                placeholder="Describe relevant projects, milestones, and technical approach. Keep all communication and contact inside Hirely."
+                                                placeholder="Describe relevant projects, milestones, and technical approach. Keep all communication and contact inside Mitlance."
                                             />
                                             {form.errors.cover_letter && <p className="text-xs text-rose-500">{form.errors.cover_letter}</p>}
                                         </div>

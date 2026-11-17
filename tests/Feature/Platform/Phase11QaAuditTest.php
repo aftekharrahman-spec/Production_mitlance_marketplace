@@ -4,8 +4,10 @@ use App\Models\Category;
 use App\Models\CmsPost;
 use App\Models\Gig;
 use App\Models\KbArticle;
+use App\Models\PlatformSetting;
 use App\Models\ProjectJob;
 use App\Models\User;
+use App\Rules\Username;
 use Database\Seeders\CmsSeeder;
 use Database\Seeders\DemoGigsSeeder;
 use Database\Seeders\DemoJobsSeeder;
@@ -197,4 +199,17 @@ it('switches document direction cleanly between rtl (ar) and ltr (en) across pan
         ->get('/dashboard')
         ->assertOk()
         ->assertSee('dir="ltr"', false);
+});
+
+it('serves official Mitlance brand identity, vector logo assets, and reserved username protection', function () {
+    expect(PlatformSetting::siteSettings()['site_name'])->toBe('Mitlance Marketplace')
+        ->and(PlatformSetting::seoSettings()['og_site_name'])->toBe('Mitlance')
+        ->and(in_array('mitlance', Username::RESERVED, true))->toBeTrue()
+        ->and(File::exists(public_path('logo.svg')))->toBeTrue()
+        ->and(File::exists(public_path('brand/mitlance-logo.jpg')))->toBeTrue();
+
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('Mitlance', false)
+        ->assertSee('/logo.svg', false);
 });

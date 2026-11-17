@@ -1,4 +1,4 @@
-import { LogoMark } from '@/components/app-logo';
+import { BrandWordmark, LogoMark } from '@/components/app-logo';
 import { Badge } from '@/components/ui/badge';
 import { ease, spring } from '@/lib/motion';
 import { Link } from '@inertiajs/react';
@@ -31,7 +31,12 @@ export default function AuthSplitLayout({ children, title, description }: AuthLa
 
                 <Link href={route('home')} className="relative z-10 flex w-fit items-center gap-3">
                     <LogoMark className="size-9" />
-                    <span className="font-display text-xl font-bold tracking-tight">Hirely</span>
+                    <div className="leading-tight">
+                        <BrandWordmark lightText className="block text-xl" />
+                        <span className="block text-[9px] font-semibold tracking-[0.2em] text-cyan-200/80 uppercase">
+                            Connect. Collaborate. Create.
+                        </span>
+                    </div>
                 </Link>
 
                 <div className="relative z-10 my-auto max-w-md space-y-6">
@@ -83,9 +88,7 @@ export default function AuthSplitLayout({ children, title, description }: AuthLa
                     </ul>
                 </div>
 
-                <p className="relative z-10 text-xs text-white/60">
-                    &copy; {new Date().getFullYear()} Hirely · Trusted international freelance infrastructure
-                </p>
+                <p className="relative z-10 text-xs text-white/60">&copy; {new Date().getFullYear()} Mitlance · Connect. Collaborate. Create.</p>
             </div>
 
             {/* Right Form Column */}
@@ -98,7 +101,7 @@ export default function AuthSplitLayout({ children, title, description }: AuthLa
                 >
                     <Link href={route('home')} className="flex items-center justify-center gap-2.5 lg:hidden">
                         <LogoMark className="size-9" />
-                        <span className="font-display text-lg font-bold">Hirely</span>
+                        <BrandWordmark className="text-lg" />
                     </Link>
 
                     <div className="space-y-1.5 text-center lg:text-left">

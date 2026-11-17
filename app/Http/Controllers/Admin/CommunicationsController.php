@@ -436,7 +436,7 @@ class CommunicationsController extends Controller
         $res = $webPush->sendToSubscription(
             subscription: $subscription,
             payload: [
-                'title' => 'Hirely Admin Diagnostic Push',
+                'title' => 'Mitlance Admin Diagnostic Push',
                 'body' => "Admin push verification triggered by {$actor->name}.",
                 'url' => route('notifications.edit'),
                 'tag' => 'hirely-admin-test',

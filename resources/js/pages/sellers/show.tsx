@@ -115,7 +115,7 @@ export default function SellerProfileShow({ seller, gigs, reviews = [] }: { sell
                                             {seller.rating_avg.toFixed(1)} ({seller.reviews_count} reviews)
                                         </span>
                                     ) : (
-                                        <span>New Seller on Hirely</span>
+                                        <span>New Seller on Mitlance</span>
                                     )}
                                     {seller.country_code && (
                                         <span className="inline-flex items-center gap-1">

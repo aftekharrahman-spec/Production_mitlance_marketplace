@@ -284,7 +284,7 @@ export default function AdminDashboard({
                     <CardHeader className="flex flex-row items-center justify-between">
                         <div>
                             <CardTitle className="text-lg">Recent Marketplace Registrations</CardTitle>
-                            <CardDescription>Newest buyer and seller accounts joined across Hirely.</CardDescription>
+                            <CardDescription>Newest buyer and seller accounts joined across Mitlance.</CardDescription>
                         </div>
                         {permissions.includes('users.view') && (
                             <Button size="sm" variant="outline" asChild>

@@ -83,7 +83,7 @@ export function GigCard({ gig, onUnsave }: { gig: GigCardItem; onUnsave?: (gigId
                             />
                         ) : (
                             <div className="from-brand-600/80 flex size-full items-center justify-center bg-gradient-to-br to-violet-600/80 text-xs font-medium text-white">
-                                Hirely Service
+                                Mitlance Service
                             </div>
                         )}
                     </Link>

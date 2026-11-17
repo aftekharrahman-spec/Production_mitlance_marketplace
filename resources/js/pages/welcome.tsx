@@ -126,7 +126,7 @@ export default function Welcome({
                                 className="glass shadow-lifted mx-auto mt-8 flex max-w-2xl flex-col gap-2 rounded-2xl p-2 sm:flex-row sm:items-center"
                             >
                                 <div className="relative flex-1">
-                                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 start-3.5 size-4 -translate-y-1/2" />
+                                    <Search className="text-muted-foreground pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2" />
                                     <Input
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
@@ -203,8 +203,9 @@ export default function Welcome({
                                             key={tab.key}
                                             type="button"
                                             onClick={() => setModelTab(tab.key)}
-                                            className={`relative z-10 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
-                                                }`}
+                                            className={`relative z-10 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                                                active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+                                            }`}
                                         >
                                             {active && (
                                                 <motion.span

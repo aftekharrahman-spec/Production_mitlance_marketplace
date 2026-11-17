@@ -178,7 +178,7 @@ export default function OrdersIndex({ roleContext, orders, pagination, filters, 
                         className="flex w-full max-w-xs items-center gap-2"
                     >
                         <div className="relative flex-1">
-                            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 start-3 size-3.5 -translate-y-1/2" />
+                            <Search className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2" />
                             <Input
                                 value={searchText}
                                 onChange={(e) => setSearchText(e.target.value)}

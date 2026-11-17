@@ -1,4 +1,4 @@
-import { LogoMark } from '@/components/app-logo';
+import { BrandWordmark, LogoMark } from '@/components/app-logo';
 import AppearanceToggleDropdown from '@/components/appearance-dropdown';
 import { CookieConsentBanner } from '@/components/cookie-consent';
 import { CurrencySwitcher } from '@/components/currency-switcher';
@@ -55,8 +55,8 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
         userRoles.includes('super_admin') || userRoles.includes('admin')
             ? route('admin.dashboard')
             : userRoles.includes('support')
-                ? route('support.dashboard')
-                : route('dashboard');
+              ? route('support.dashboard')
+              : route('dashboard');
 
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault();
@@ -85,11 +85,16 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                             <motion.div whileHover={{ scale: 1.05, rotate: -3 }} transition={spring.snappy}>
                                 <LogoMark className="size-9" />
                             </motion.div>
-                            <div className="flex items-center gap-2">
-                                <span className="font-display text-lg font-bold tracking-tight">Hirely</span>
-                                <Badge variant="secondary" className="hidden text-[10px] font-semibold uppercase sm:inline-flex">
-                                    Global
-                                </Badge>
+                            <div className="leading-tight">
+                                <div className="flex items-center gap-2">
+                                    <BrandWordmark className="text-lg" />
+                                    <Badge variant="secondary" className="hidden text-[10px] font-semibold uppercase sm:inline-flex">
+                                        Global
+                                    </Badge>
+                                </div>
+                                <span className="text-muted-foreground hidden text-[9px] font-semibold tracking-[0.16em] uppercase sm:block">
+                                    Connect · Collaborate · Create
+                                </span>
                             </div>
                         </Link>
 
@@ -105,7 +110,7 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                     {!hideHeaderSearch && (
                         <form onSubmit={handleSearch} className="hidden max-w-sm flex-1 md:flex">
                             <div className="relative w-full">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2" />
+                                <Search className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2" />
                                 <Input
                                     value={headerQuery}
                                     onChange={(e) => setHeaderQuery(e.target.value)}
@@ -159,7 +164,7 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                                 </Button>
                                 <Button size="sm" asChild className="bg-brand-600 hover:bg-brand-700 shadow-glow text-white">
                                     <Link href={route('register')}>
-                                        {t('nav.join', 'Join Hirely')}
+                                        {t('nav.join', 'Join Mitlance')}
                                         <ArrowRight className="size-3.5 rtl:rotate-180" />
                                     </Link>
                                 </Button>
@@ -177,13 +182,13 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                                 <SheetHeader>
                                     <SheetTitle className="flex items-center gap-2 text-start">
                                         <LogoMark className="size-7" />
-                                        <span className="font-display">Hirely</span>
+                                        <BrandWordmark className="text-base" />
                                     </SheetTitle>
                                 </SheetHeader>
                                 <div className="mt-6 flex flex-col gap-3">
                                     {!hideHeaderSearch && (
                                         <form onSubmit={handleSearch} className="relative md:hidden">
-                                            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2" />
+                                            <Search className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2" />
                                             <Input
                                                 value={headerQuery}
                                                 onChange={(e) => setHeaderQuery(e.target.value)}
@@ -217,7 +222,7 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                                                 <Link href={route('login')}>{t('nav.sign_in', 'Sign in')}</Link>
                                             </Button>
                                             <Button asChild className="bg-brand-600 hover:bg-brand-700 text-white">
-                                                <Link href={route('register')}>{t('nav.join', 'Join Hirely')}</Link>
+                                                <Link href={route('register')}>{t('nav.join', 'Join Mitlance')}</Link>
                                             </Button>
                                         </>
                                     )}
@@ -237,7 +242,12 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                         <div className="space-y-3">
                             <div className="flex items-center gap-2.5">
                                 <LogoMark className="size-8" />
-                                <span className="font-display text-base font-bold">Hirely</span>
+                                <div className="leading-tight">
+                                    <BrandWordmark className="block text-base" />
+                                    <span className="text-muted-foreground block text-[9px] font-semibold tracking-[0.16em] uppercase">
+                                        Connect · Collaborate · Create
+                                    </span>
+                                </div>
                             </div>
                             <p className="text-muted-foreground text-sm leading-relaxed">
                                 The international dual-model freelance marketplace combining instant service Gigs with milestone &amp; hourly
@@ -325,7 +335,7 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                     </div>
 
                     <div className="border-border/60 text-muted-foreground mt-10 flex flex-col items-center justify-between gap-4 border-t pt-6 text-xs sm:flex-row">
-                        <p>&copy; {new Date().getFullYear()} Hirely Marketplace. All rights reserved.</p>
+                        <p>&copy; {new Date().getFullYear()} Mitlance Marketplace. All rights reserved.</p>
                         <div className="flex items-center gap-4">
                             <Link href={route('pages.show', 'terms')} className="hover:text-foreground">
                                 Terms

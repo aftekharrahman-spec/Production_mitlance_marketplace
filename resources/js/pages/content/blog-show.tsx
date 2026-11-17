@@ -27,7 +27,7 @@ export default function BlogShow({ post }: { post: PostDetail }) {
 
     return (
         <PublicLayout>
-            <Head title={`${post.title} — Hirely Blog`}>
+            <Head title={`${post.title} — Mitlance Blog`}>
                 <meta name="description" content={post.excerpt} />
                 <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }} />
             </Head>

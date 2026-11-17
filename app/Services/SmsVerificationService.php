@@ -35,7 +35,7 @@ class SmsVerificationService
             'attempts' => 0,
         ]);
 
-        Log::info('Hirely SMS OTP issued', [
+        Log::info('Mitlance SMS OTP issued', [
             'user_id' => $user->id,
             'phone' => "{$dialCode}{$normalizedPhone}",
             'code' => app()->isProduction() ? '[REDACTED]' : $code,

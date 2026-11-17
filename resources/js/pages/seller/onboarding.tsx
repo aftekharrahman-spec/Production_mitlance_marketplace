@@ -595,7 +595,7 @@ export default function SellerOnboarding({
                             <Card>
                                 <CardHeader>
                                     <CardTitle>Payout Method</CardTitle>
-                                    <CardDescription>Choose where Hirely sends your cleared earnings.</CardDescription>
+                                    <CardDescription>Choose where Mitlance sends your cleared earnings.</CardDescription>
                                 </CardHeader>
                                 <CardContent className="space-y-4">
                                     {payoutMethods.length > 0 && (

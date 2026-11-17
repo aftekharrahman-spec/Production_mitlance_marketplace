@@ -52,7 +52,7 @@ export default function Login({ status, canResetPassword, demoAccounts = [] }: L
     };
 
     return (
-        <AuthLayout title="Welcome back" description="Sign in to access your Hirely workspace">
+        <AuthLayout title="Welcome back" description="Sign in to access your Mitlance workspace">
             <Head title="Log in" />
 
             {status && (
@@ -153,7 +153,7 @@ export default function Login({ status, canResetPassword, demoAccounts = [] }: L
                 )}
 
                 <div className="text-muted-foreground text-center text-sm">
-                    New to Hirely?{' '}
+                    New to Mitlance?{' '}
                     <TextLink href={route('register')} tabIndex={6}>
                         Create an account
                     </TextLink>

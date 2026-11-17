@@ -92,7 +92,7 @@ export default function NotificationSettings({ preferences, pushConfig, subscrip
                     <div className="space-y-4">
                         <HeadingSmall
                             title="Browser Push Notifications"
-                            description="Receive instant Web Push notifications directly on desktop or mobile even when Hirely tabs are closed."
+                            description="Receive instant Web Push notifications directly on desktop or mobile even when Mitlance tabs are closed."
                         />
 
                         <div className="space-y-4 rounded-xl border p-4">

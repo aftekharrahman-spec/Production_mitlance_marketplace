@@ -99,7 +99,7 @@ export default function JobCreate({ categories, skills }: { categories: Category
                     <div>
                         <h1 className="font-display text-2xl font-bold tracking-tight">Post a Project Brief</h1>
                         <p className="text-muted-foreground mt-1 text-sm">
-                            Receive vetted proposals with proposed milestones or hourly quotes from Hirely freelancers.
+                            Receive vetted proposals with proposed milestones or hourly quotes from Mitlance freelancers.
                         </p>
                     </div>
                     <Button variant="outline" size="sm" asChild>

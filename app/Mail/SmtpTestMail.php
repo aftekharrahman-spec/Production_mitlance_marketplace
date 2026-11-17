@@ -25,7 +25,7 @@ class SmtpTestMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Hirely SMTP Configuration Test',
+            subject: 'Mitlance SMTP Configuration Test',
         );
     }
 

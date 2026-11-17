@@ -14,7 +14,7 @@ declare global {
     const route: typeof routeFn;
 }
 
-const appName = import.meta.env.VITE_APP_NAME || 'Hirely';
+const appName = import.meta.env.VITE_APP_NAME || 'Mitlance';
 
 /** Surface server-side flash messages (->with('success', ...)) as toasts. */
 function showFlash(flash?: Flash) {

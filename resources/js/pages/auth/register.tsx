@@ -51,7 +51,7 @@ export default function Register() {
             .slice(0, 30);
 
     return (
-        <AuthLayout title="Create your Hirely account" description="One account gives you access to both buying and selling">
+        <AuthLayout title="Create your Mitlance account" description="One account gives you access to both buying and selling">
             <Head title="Register" />
             <form className="flex flex-col gap-5" onSubmit={submit}>
                 {/* Intent selector */}

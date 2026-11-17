@@ -25,7 +25,7 @@ class MarketplaceAlert extends Notification implements ShouldQueue
         public readonly string $title,
         public readonly string $body,
         public readonly string $actionUrl,
-        public readonly string $actionLabel = 'Open in Hirely',
+        public readonly string $actionLabel = 'Open in Mitlance',
         public readonly array $meta = [],
         public readonly ?array $forcedChannels = null,
     ) {}
@@ -75,7 +75,7 @@ class MarketplaceAlert extends Notification implements ShouldQueue
         $name = $notifiable instanceof User ? $notifiable->name : 'there';
 
         return (new MailMessage)
-            ->subject("Hirely — {$this->title}")
+            ->subject("Mitlance — {$this->title}")
             ->greeting("Hi {$name},")
             ->line($this->body)
             ->action($this->actionLabel, url($this->actionUrl));

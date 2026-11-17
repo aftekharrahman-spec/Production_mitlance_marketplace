@@ -76,7 +76,7 @@ export default function AdminTransactions({ summary, entries, pagination, recent
                 <div>
                     <h1 className="font-display text-2xl font-bold tracking-tight">Transactions &amp; Escrow Ledger</h1>
                     <p className="text-muted-foreground text-sm">
-                        Real-time balances derived strictly from Hirely&apos;s immutable double-entry accounting ledger.
+                        Real-time balances derived strictly from Mitlance&apos;s immutable double-entry accounting ledger.
                     </p>
                 </div>
 

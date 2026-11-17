@@ -75,7 +75,7 @@ class PushSubscriptionController extends Controller
         $result = $webPush->sendToUser(
             user: $user,
             payload: [
-                'title' => 'Hirely Push Test',
+                'title' => 'Mitlance Push Test',
                 'body' => 'Your browser push channel is active and verified.',
                 'url' => route('notifications.edit'),
                 'tag' => 'hirely-self-test',

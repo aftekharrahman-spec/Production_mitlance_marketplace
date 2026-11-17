@@ -63,7 +63,7 @@ class PurePdfInvoiceRenderer
         $cmd[] = '0.09 0.14 0.35 rg';
         $cmd[] = '0 760 595 82 re f';
         $cmd[] = '1 1 1 rg';
-        $cmd[] = $this->text(44, 804, 'F2', 20, 'HIRELY MARKETPLACE');
+        $cmd[] = $this->text(44, 804, 'F2', 20, 'MITLANCE MARKETPLACE');
         $cmd[] = $this->text(44, 782, 'F1', 10, 'TAX INVOICE & ESCROW PAYMENT RECEIPT');
         $cmd[] = $this->text(410, 804, 'F2', 14, $invoice->invoice_number);
         $cmd[] = $this->text(410, 782, 'F1', 10, 'Status: '.strtoupper($invoice->status->value));

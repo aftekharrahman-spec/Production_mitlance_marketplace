@@ -193,9 +193,9 @@ class PlatformSetting extends Model
         $configured = self::getValue('site_settings', []);
 
         return array_merge([
-            'site_name' => 'Hirely Marketplace',
+            'site_name' => 'Mitlance Marketplace',
             'support_email' => 'support@hirely.test',
-            'footer_tagline' => 'Escrow-protected global talent and freelance services.',
+            'footer_tagline' => 'Connect. Collaborate. Create. — Escrow-protected global freelance marketplace.',
             'maintenance_mode' => false,
             'allow_new_registrations' => true,
         ], is_array($configured) ? $configured : []);
@@ -209,10 +209,10 @@ class PlatformSetting extends Model
         $configured = self::getValue('seo_settings', []);
 
         return array_merge([
-            'default_meta_title' => 'Hirely — International Freelance Marketplace',
-            'default_meta_description' => 'Hire vetted global freelancers across Gigs and milestone contracts backed by double-entry escrow.',
+            'default_meta_title' => 'Mitlance — Connect. Collaborate. Create.',
+            'default_meta_description' => 'Hire vetted global freelancers across Gigs and milestone contracts on Mitlance, backed by double-entry escrow.',
             'robots_index' => true,
-            'og_site_name' => 'Hirely',
+            'og_site_name' => 'Mitlance',
         ], is_array($configured) ? $configured : []);
     }
 
@@ -289,7 +289,7 @@ class PlatformSetting extends Model
                 ? $cfg['password_encrypted']
                 : null,
             'from_address' => (string) ($cfg['from_address'] ?? (config('mail.from.address') ?: 'hello@hirely.test')),
-            'from_name' => (string) ($cfg['from_name'] ?? (config('mail.from.name') ?: 'Hirely Marketplace')),
+            'from_name' => (string) ($cfg['from_name'] ?? (config('mail.from.name') ?: 'Mitlance Marketplace')),
             'reply_to_address' => is_string($cfg['reply_to_address'] ?? null) && $cfg['reply_to_address'] !== ''
                 ? $cfg['reply_to_address']
                 : null,

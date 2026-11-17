@@ -266,7 +266,7 @@ export default function InboxIndex({
 
     return (
         <AppLayout breadcrumbs={[{ title: 'Messages', href: route('inbox.index') }]} panel="member">
-            <Head title="Inbox — Hirely Messages" />
+            <Head title="Inbox — Mitlance Messages" />
 
             <div className="p-4 sm:p-6">
                 <Card className="grid h-[calc(100vh-8.5rem)] min-h-[540px] overflow-hidden md:grid-cols-12">
@@ -274,7 +274,7 @@ export default function InboxIndex({
                     <div className="flex flex-col border-b md:col-span-4 md:border-e md:border-b-0">
                         <div className="border-b p-3.5">
                             <div className="relative">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 start-3 size-3.5 -translate-y-1/2" />
+                                <Search className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2" />
                                 <Input
                                     value={threadSearch}
                                     onChange={(e) => setThreadSearch(e.target.value)}
@@ -599,7 +599,7 @@ export default function InboxIndex({
                                                             )}
                                                         >
                                                             <AlertTriangle className="size-3" />
-                                                            <span>Safety notice: Keep communication and payments inside Hirely.</span>
+                                                            <span>Safety notice: Keep communication and payments inside Mitlance.</span>
                                                         </div>
                                                     )}
                                                 </div>

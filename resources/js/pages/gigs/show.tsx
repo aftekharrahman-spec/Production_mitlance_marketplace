@@ -109,7 +109,7 @@ export default function GigShow({ isPreview = false, isSaved = false, relatedGig
     const totalDeliveryDays = (activePkg?.delivery_days ?? 0) + extrasDays;
 
     const sellerUrl = seller.username ? route('sellers.show', { username: seller.username }) : null;
-    const metaDescription = (gig.description_text ?? `${gig.title} by ${seller.name} on Hirely`).slice(0, 155);
+    const metaDescription = (gig.description_text ?? `${gig.title} by ${seller.name} on Mitlance`).slice(0, 155);
     const schemaOrg = {
         '@context': 'https://schema.org',
         '@type': 'Service',
@@ -282,7 +282,7 @@ export default function GigShow({ isPreview = false, isSaved = false, relatedGig
                                                 <Star className="size-3.5 fill-amber-500" /> {seller.rating_avg.toFixed(1)} ({seller.reviews_count})
                                             </span>
                                         ) : (
-                                            <span>New Seller on Hirely</span>
+                                            <span>New Seller on Mitlance</span>
                                         )}
                                         {seller.country_code && (
                                             <span className="inline-flex items-center gap-1">

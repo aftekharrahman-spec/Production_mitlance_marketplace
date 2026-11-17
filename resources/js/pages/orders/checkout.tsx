@@ -242,7 +242,7 @@ export default function OrderCheckout({ gig, initialTier, initialExtraIds, feeSc
                                     >
                                         <span className="flex items-center justify-between text-sm font-semibold">
                                             <span className="inline-flex items-center gap-2">
-                                                <Sparkles className="text-brand-500 size-4" /> Hirely Escrow Sandbox
+                                                <Sparkles className="text-brand-500 size-4" /> Mitlance Escrow Sandbox
                                             </span>
                                             {gateway === 'sandbox' && <CheckCircle2 className="text-brand-600 size-4" />}
                                         </span>
@@ -335,7 +335,7 @@ export default function OrderCheckout({ gig, initialTier, initialExtraIds, feeSc
                                 <div className="text-muted-foreground bg-muted/50 flex items-start gap-2 rounded-lg p-3 text-xs leading-relaxed">
                                     <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-500" />
                                     <span>
-                                        Funds are held safely in Hirely Escrow and only released after you accept delivery (or after{' '}
+                                        Funds are held safely in Mitlance Escrow and only released after you accept delivery (or after{' '}
                                         {feeSchedule.auto_complete_days} days with no revision request).
                                     </span>
                                 </div>

@@ -17,7 +17,7 @@ class Username implements ValidationRule
         'admin', 'administrator', 'support', 'help', 'api', 'dashboard', 'settings', 'login', 'logout',
         'register', 'account', 'billing', 'checkout', 'orders', 'messages', 'inbox', 'notifications',
         'categories', 'category', 'search', 'gigs', 'jobs', 'seller', 'sellers', 'buyer', 'buyers',
-        'staff', 'system', 'root', 'hirely', 'official', 'moderator', 'security', 'become-a-seller',
+        'staff', 'system', 'root', 'hirely', 'mitlance', 'official', 'moderator', 'security', 'become-a-seller',
         'about', 'terms', 'privacy', 'blog', 'careers', 'press', 'status', 'up',
     ];
 

@@ -48,7 +48,7 @@ class ContentController extends Controller
                 'category' => $p->category,
                 'excerpt' => $p->excerpt,
                 'is_featured' => $p->is_featured,
-                'author_name' => $p->author !== null ? $p->author->name : 'Hirely Editorial',
+                'author_name' => $p->author !== null ? $p->author->name : 'Mitlance Editorial',
                 'published_at' => $p->published_at?->toIso8601String(),
             ])
             ->values();
@@ -80,7 +80,7 @@ class ContentController extends Controller
                 'category' => $cmsPost->category,
                 'excerpt' => $cmsPost->excerpt,
                 'body_html' => $cmsPost->body_html,
-                'author_name' => $cmsPost->author !== null ? $cmsPost->author->name : 'Hirely Editorial',
+                'author_name' => $cmsPost->author !== null ? $cmsPost->author->name : 'Mitlance Editorial',
                 'published_at' => $cmsPost->published_at?->toIso8601String(),
             ],
         ]);

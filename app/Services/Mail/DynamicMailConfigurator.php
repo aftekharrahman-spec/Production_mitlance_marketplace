@@ -61,7 +61,7 @@ class DynamicMailConfigurator
         $timeout = max(5, min(60, (int) ($cfg['timeout_seconds'] ?? 15)));
         $verifyPeer = (bool) ($cfg['verify_peer'] ?? true);
         $fromAddress = (string) ($cfg['from_address'] ?? config('mail.from.address', 'hello@hirely.test'));
-        $fromName = (string) ($cfg['from_name'] ?? config('mail.from.name', 'Hirely Marketplace'));
+        $fromName = (string) ($cfg['from_name'] ?? config('mail.from.name', 'Mitlance Marketplace'));
 
         $signature = hash('sha256', json_encode([
             $driver,
@@ -182,7 +182,7 @@ class DynamicMailConfigurator
         $this->recordLog(
             mailer: $driver,
             recipientEmail: $recipient,
-            subject: 'Hirely SMTP Configuration Test',
+            subject: 'Mitlance SMTP Configuration Test',
             category: 'smtp_test',
             status: $success ? 'sent' : 'failed',
             latencyMs: $latencyMs,

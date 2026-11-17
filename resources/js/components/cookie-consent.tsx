@@ -38,7 +38,7 @@ export function CookieConsentBanner() {
                 <div className="space-y-2 text-xs">
                     <p className="font-semibold">Cookies &amp; Privacy Preferences</p>
                     <p className="text-muted-foreground leading-relaxed">
-                        Hirely uses essential security/CSRF cookies and optional locale/currency preferences. Review our{' '}
+                        Mitlance uses essential security/CSRF cookies and optional locale/currency preferences. Review our{' '}
                         <Link href={route('pages.show', 'privacy')} className="text-brand-600 underline">
                             Privacy Policy
                         </Link>

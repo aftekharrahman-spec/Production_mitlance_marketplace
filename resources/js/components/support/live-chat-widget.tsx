@@ -166,7 +166,7 @@ export function LiveChatWidget() {
                             <div className="flex items-center gap-2.5">
                                 <Headphones className="size-4.5" />
                                 <div>
-                                    <p className="text-sm leading-tight font-semibold">Hirely Live Support</p>
+                                    <p className="text-sm leading-tight font-semibold">Mitlance Live Support</p>
                                     <p className="text-[11px] text-white/80">
                                         {chat
                                             ? chat.assigned_agent

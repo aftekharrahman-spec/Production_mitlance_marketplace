@@ -17,7 +17,7 @@ class KbSeeder extends Seeder
             [
                 'name' => 'Escrow, Billing & Payments',
                 'slug' => 'escrow-billing-payments',
-                'description' => 'How Hirely protects buyer payments, handles fees, and settles milestones.',
+                'description' => 'How Mitlance protects buyer payments, handles fees, and settles milestones.',
                 'icon' => 'shield-check',
                 'audience' => 'all',
                 'sort_order' => 1,
@@ -61,10 +61,10 @@ class KbSeeder extends Seeder
         $articles = [
             [
                 'category' => 'escrow-billing-payments',
-                'title' => 'How Hirely Double-Entry Escrow Protects Your Funds',
+                'title' => 'How Mitlance Double-Entry Escrow Protects Your Funds',
                 'slug' => 'how-hirely-escrow-protects-funds',
                 'excerpt' => 'Learn how buyer payments stay secured in escrow until deliveries or milestones are approved.',
-                'body_html' => '<h3>Escrow Holding Lifecycle</h3><p>Whenever you purchase a Gig package or fund a contract milestone on Hirely, your payment is recorded in our immutable double-entry escrow ledger rather than sent immediately.</p><ul><li><strong>Orders:</strong> Funds release to the seller pending wallet only when you approve delivery or after the 3-day auto-completion window.</li><li><strong>Milestones:</strong> Each milestone is funded independently and releases only upon explicit buyer approval.</li><li><strong>Dispute Freeze:</strong> Opening a dispute pauses auto-completion and direct withdrawals until mediated.</li></ul>',
+                'body_html' => '<h3>Escrow Holding Lifecycle</h3><p>Whenever you purchase a Gig package or fund a contract milestone on Mitlance, your payment is recorded in our immutable double-entry escrow ledger rather than sent immediately.</p><ul><li><strong>Orders:</strong> Funds release to the seller pending wallet only when you approve delivery or after the 3-day auto-completion window.</li><li><strong>Milestones:</strong> Each milestone is funded independently and releases only upon explicit buyer approval.</li><li><strong>Dispute Freeze:</strong> Opening a dispute pauses auto-completion and direct withdrawals until mediated.</li></ul>',
                 'is_featured' => true,
             ],
             [
@@ -88,7 +88,7 @@ class KbSeeder extends Seeder
                 'title' => 'How Seller Levels (Level 1, Level 2 & Top Rated) Are Earned',
                 'slug' => 'how-seller-levels-are-earned',
                 'excerpt' => 'Breakdown of completed orders, net earnings, ratings, on-time rate, and nightly evaluations.',
-                'body_html' => '<h3>Automatic Level Progression</h3><p>Hirely evaluates completed orders, lifetime net earnings, average rating, on-time delivery rate, and completion rate nightly and upon each completed order.</p><ul><li><strong>Level 1:</strong> 3+ completed orders, $250+ net earnings, 4.2+ rating.</li><li><strong>Level 2:</strong> 10+ completed orders, $2,000+ net earnings, 4.5+ rating.</li><li><strong>Top Rated:</strong> 20+ completed orders, $10,000+ net earnings, 4.7+ rating.</li></ul>',
+                'body_html' => '<h3>Automatic Level Progression</h3><p>Mitlance evaluates completed orders, lifetime net earnings, average rating, on-time delivery rate, and completion rate nightly and upon each completed order.</p><ul><li><strong>Level 1:</strong> 3+ completed orders, $250+ net earnings, 4.2+ rating.</li><li><strong>Level 2:</strong> 10+ completed orders, $2,000+ net earnings, 4.5+ rating.</li><li><strong>Top Rated:</strong> 20+ completed orders, $10,000+ net earnings, 4.7+ rating.</li></ul>',
                 'is_featured' => true,
             ],
             [
@@ -121,7 +121,7 @@ class KbSeeder extends Seeder
                 'title' => 'Escrow Security & Clearance Window',
                 'shortcut' => '/escrow',
                 'category' => 'billing_escrow',
-                'body' => 'Hi! Your funds are safely protected inside Hirely escrow. Once an order is approved, seller earnings undergo a standard clearance window before becoming eligible for payout.',
+                'body' => 'Hi! Your funds are safely protected inside Mitlance escrow. Once an order is approved, seller earnings undergo a standard clearance window before becoming eligible for payout.',
             ],
             [
                 'title' => 'Dispute Evidence Checklist',

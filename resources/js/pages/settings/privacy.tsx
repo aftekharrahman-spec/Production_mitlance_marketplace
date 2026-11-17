@@ -47,7 +47,7 @@ export default function PrivacySettings({ sessions, sessionDriver }: { sessions:
                 <div className="space-y-6">
                     <HeadingSmall
                         title="Personal Data Export (GDPR)"
-                        description="Download a machine-readable JSON copy of your Hirely profile, orders, contracts, invoices, reviews, and support tickets."
+                        description="Download a machine-readable JSON copy of your Mitlance profile, orders, contracts, invoices, reviews, and support tickets."
                     />
 
                     <Card>
