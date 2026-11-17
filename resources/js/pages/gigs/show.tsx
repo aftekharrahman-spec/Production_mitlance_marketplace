@@ -1,4 +1,4 @@
-import { GigCard, requestToggleGigSave, type GigCardItem } from '@/components/gigs/gig-card';
+import { GigCard, type GigCardItem } from '@/components/gigs/gig-card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useInitials } from '@/hooks/use-initials';
 import PublicLayout from '@/layouts/public-layout';
+import { requestToggleGigSave } from '@/lib/csrf';
 import { spring } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';

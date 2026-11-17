@@ -2,7 +2,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { useInitials } from '@/hooks/use-initials';
-import { readCsrfHeaders } from '@/lib/csrf';
+import { requestToggleGigSave } from '@/lib/csrf';
 import { spring } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
@@ -35,18 +35,6 @@ export type GigCardItem = {
         is_online: boolean;
     };
 };
-
-export async function requestToggleGigSave(gigId: number): Promise<boolean> {
-    const res = await fetch(route('gigs.save', gigId), {
-        method: 'POST',
-        headers: readCsrfHeaders(),
-    });
-    if (!res.ok) {
-        throw new Error('Failed to toggle saved status');
-    }
-    const json = await res.json();
-    return Boolean(json.saved);
-}
 
 export function GigCard({ gig, onUnsave }: { gig: GigCardItem; onUnsave?: (gigId: number) => void }) {
     const { auth } = usePage<SharedData>().props;
