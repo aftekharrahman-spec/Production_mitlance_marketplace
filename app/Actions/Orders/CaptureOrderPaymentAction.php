@@ -6,6 +6,8 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\User;
+use App\Notifications\MarketplaceAlert;
 use App\Services\EscrowLedgerService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -27,18 +29,19 @@ class CaptureOrderPaymentAction
         string $providerPaymentId,
         array $gatewayPayload = [],
     ): Order {
-        return DB::transaction(function () use ($order, $payment, $providerPaymentId, $gatewayPayload) {
+        $wasAlreadyPaid = false;
+
+        /** @var Order $capturedOrder */
+        $capturedOrder = DB::transaction(function () use ($order, $payment, $providerPaymentId, $gatewayPayload, &$wasAlreadyPaid) {
             /** @var Order $lockedOrder */
             $lockedOrder = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
             /** @var Payment $lockedPayment */
             $lockedPayment = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
-            if ($lockedPayment->status === PaymentStatus::Succeeded) {
-                return $lockedOrder;
-            }
+            if ($lockedPayment->status === PaymentStatus::Succeeded || $lockedOrder->status !== OrderStatus::PendingPayment) {
+                $wasAlreadyPaid = true;
 
-            if ($lockedOrder->status !== OrderStatus::PendingPayment) {
                 return $lockedOrder;
             }
 
@@ -89,5 +92,19 @@ class CaptureOrderPaymentAction
 
             return $lockedOrder;
         });
+
+        if (! $wasAlreadyPaid) {
+            $seller = User::query()->find($capturedOrder->seller_id);
+            $seller?->notify(new MarketplaceAlert(
+                category: 'orders',
+                title: "New Funded Order {$capturedOrder->order_number}",
+                body: "Escrow payment has been captured for \"{$capturedOrder->gig_title}\".",
+                actionUrl: route('orders.show', $capturedOrder, absolute: false),
+                actionLabel: 'Open Order Workspace',
+                meta: ['order_id' => $capturedOrder->id],
+            ));
+        }
+
+        return $capturedOrder;
     }
 }

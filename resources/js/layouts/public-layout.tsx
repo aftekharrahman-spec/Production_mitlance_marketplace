@@ -1,5 +1,6 @@
 import { LogoMark } from '@/components/app-logo';
 import AppearanceToggleDropdown from '@/components/appearance-dropdown';
+import { NotificationsDropdown } from '@/components/notifications-dropdown';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -105,6 +106,7 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
 
                         {user ? (
                             <div className="flex items-center gap-2">
+                                <NotificationsDropdown />
                                 <Button size="sm" variant="outline" asChild className="hidden sm:inline-flex">
                                     <Link href={dashboardHref}>
                                         Dashboard

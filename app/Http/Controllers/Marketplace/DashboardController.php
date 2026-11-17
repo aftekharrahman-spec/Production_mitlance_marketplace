@@ -81,7 +81,7 @@ class DashboardController extends Controller
             'stats' => [
                 'activeOrders' => Order::query()->where('buyer_id', $user->id)->whereIn('status', $activeStatuses)->count(),
                 'openJobs' => 0,
-                'unreadMessages' => 0,
+                'unreadMessages' => $user->unreadMessagesCount(),
                 'totalSpent' => (int) round($totalSpentCents / 100),
             ],
             'recentOrders' => $buyerActiveOrders->map(fn (Order $o) => OrderPresenter::summary($o, $user))->values(),

@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import type { PackageTier } from '@/types/gig';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ArrowLeft, Check, ChevronDown, Clock, FileText, Globe2, Heart, RefreshCw, ShieldCheck, Sparkles, Star } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Clock, FileText, Globe2, Heart, MessagesSquare, RefreshCw, ShieldCheck, Sparkles, Star } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -212,17 +212,37 @@ export default function GigShow({ isPreview = false, isSaved = false, relatedGig
                             <div className="flex flex-wrap items-start justify-between gap-4">
                                 <h1 className="font-display flex-1 text-2xl font-bold tracking-tight sm:text-3xl">{gig.title}</h1>
                                 {!isPreview && !auth.user?.is_staff && (
-                                    <Button
-                                        type="button"
-                                        variant={saved ? 'secondary' : 'outline'}
-                                        size="sm"
-                                        disabled={togglingSave}
-                                        onClick={handleToggleSave}
-                                        className="shrink-0 gap-1.5"
-                                    >
-                                        <Heart className={cn('size-4', saved && 'fill-rose-500 text-rose-500')} />
-                                        {saved ? 'Saved' : 'Save'}
-                                    </Button>
+                                    <div className="flex shrink-0 items-center gap-2">
+                                        {seller.username && auth.user?.username !== seller.username && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => {
+                                                    if (!auth.user) {
+                                                        router.visit(route('login'));
+                                                        return;
+                                                    }
+                                                    router.post(route('inbox.start'), { username: seller.username, gig_id: gig.id });
+                                                }}
+                                                className="gap-1.5"
+                                            >
+                                                <MessagesSquare className="size-4" />
+                                                Contact Seller
+                                            </Button>
+                                        )}
+                                        <Button
+                                            type="button"
+                                            variant={saved ? 'secondary' : 'outline'}
+                                            size="sm"
+                                            disabled={togglingSave}
+                                            onClick={handleToggleSave}
+                                            className="gap-1.5"
+                                        >
+                                            <Heart className={cn('size-4', saved && 'fill-rose-500 text-rose-500')} />
+                                            {saved ? 'Saved' : 'Save'}
+                                        </Button>
+                                    </div>
                                 )}
                             </div>
 

@@ -36,9 +36,27 @@ export interface Flash {
     error: string | null;
 }
 
+export interface UnreadCounts {
+    messages: number;
+    notifications: number;
+}
+
+export interface NotificationItem {
+    id: string;
+    category: string;
+    title: string;
+    body: string;
+    action_url: string;
+    action_label: string;
+    read_at: string | null;
+    created_at: string | null;
+}
+
 export interface SharedData {
     name: string;
     auth: Auth;
+    unreadCounts?: UnreadCounts;
+    recentNotifications?: NotificationItem[];
     flash: Flash;
     ziggy: { location: string; url: string; [key: string]: unknown };
     [key: string]: unknown;

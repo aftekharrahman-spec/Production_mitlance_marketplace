@@ -34,7 +34,7 @@ export const buyerNav: NavGroup[] = [
         title: 'Overview',
         items: [
             { title: 'Dashboard', url: '/dashboard', icon: LayoutGrid },
-            { title: 'Messages', url: '/inbox', icon: MessagesSquare, soon: true },
+            { title: 'Messages', url: '/inbox', icon: MessagesSquare },
         ],
     },
     {
@@ -58,7 +58,7 @@ export const sellerNav: NavGroup[] = [
         title: 'Overview',
         items: [
             { title: 'Dashboard', url: '/dashboard', icon: LayoutGrid },
-            { title: 'Messages', url: '/inbox', icon: MessagesSquare, soon: true },
+            { title: 'Messages', url: '/inbox', icon: MessagesSquare },
         ],
     },
     {
@@ -111,6 +111,7 @@ export const adminNav: NavGroup[] = [
             { title: 'Users', url: '/admin/users', icon: Users, permission: 'users.view', soon: true },
             { title: 'Verifications', url: '/admin/kyc', icon: ShieldCheck, permission: 'kyc.review' },
             { title: 'Gigs', url: '/admin/gigs', icon: Package, permission: 'gigs.moderate' },
+            { title: 'Flagged Messages', url: '/admin/messages/flagged', icon: MessagesSquare, permission: 'gigs.moderate' },
             { title: 'Jobs', url: '/admin/jobs', icon: Briefcase, permission: 'jobs.moderate', soon: true },
             { title: 'Categories', url: '/admin/categories', icon: FolderTree, permission: 'categories.manage', soon: true },
         ],

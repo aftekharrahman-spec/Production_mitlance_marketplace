@@ -3,16 +3,20 @@
 use App\Enums\Permission;
 use App\Enums\Role;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\FlaggedMessageController;
 use App\Http\Controllers\Admin\GigModerationController;
 use App\Http\Controllers\Admin\KycModerationController;
 use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Marketplace\AccountModeController;
 use App\Http\Controllers\Marketplace\CheckoutController;
+use App\Http\Controllers\Marketplace\CustomOfferController;
 use App\Http\Controllers\Marketplace\DashboardController;
+use App\Http\Controllers\Marketplace\InboxController;
 use App\Http\Controllers\Marketplace\OrderController;
 use App\Http\Controllers\Marketplace\OrderPaymentController;
 use App\Http\Controllers\Marketplace\OrderWorkflowController;
 use App\Http\Controllers\Marketplace\SavedGigController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Public\CategoryController;
 use App\Http\Controllers\Public\GigCatalogController;
 use App\Http\Controllers\Public\GigDetailController;
@@ -51,6 +55,17 @@ Route::post('/webhooks/stripe', StripeWebhookController::class)->name('webhooks.
 
 /*
 |--------------------------------------------------------------------------
+| Authenticated notifications (all verified users)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('notifications/summary', [NotificationController::class, 'summary'])->name('notifications.summary');
+    Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+    Route::post('notifications/{notificationId}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+});
+
+/*
+|--------------------------------------------------------------------------
 | Marketplace members (buyer / seller dashboards)
 |--------------------------------------------------------------------------
 */
@@ -58,6 +73,19 @@ Route::middleware(['auth', 'verified', 'member'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::put('account/mode', [AccountModeController::class, 'update'])->name('account.mode.update');
+
+    Route::get('inbox', [InboxController::class, 'index'])->name('inbox.index');
+    Route::post('inbox/start', [InboxController::class, 'start'])->name('inbox.start');
+    Route::get('inbox/{conversation}', [InboxController::class, 'index'])->name('inbox.show');
+    Route::get('inbox/{conversation}/poll', [InboxController::class, 'poll'])->name('inbox.poll');
+    Route::post('inbox/{conversation}/messages', [InboxController::class, 'sendMessage'])->name('inbox.messages.store');
+    Route::post('inbox/{conversation}/read', [InboxController::class, 'markRead'])->name('inbox.read');
+    Route::get('inbox/{conversation}/messages/{message}/attachments/{index}', [InboxController::class, 'downloadAttachment'])->name('inbox.attachments.download');
+    Route::post('inbox/{conversation}/offers', [CustomOfferController::class, 'store'])->name('offers.store');
+
+    Route::post('custom-offers/{offer}/accept', [CustomOfferController::class, 'accept'])->name('offers.accept');
+    Route::post('custom-offers/{offer}/decline', [CustomOfferController::class, 'decline'])->name('offers.decline');
+    Route::post('custom-offers/{offer}/withdraw', [CustomOfferController::class, 'withdraw'])->name('offers.withdraw');
 
     Route::get('saved', [SavedGigController::class, 'index'])->name('saved.index');
     Route::post('gigs/{gig}/save', [SavedGigController::class, 'toggle'])->name('gigs.save');
@@ -167,6 +195,8 @@ Route::middleware(['auth', 'verified', 'permission:'.Permission::AccessAdmin->va
             Route::get('gigs', [GigModerationController::class, 'index'])->name('gigs.index');
             Route::post('gigs/{gig}/moderate', [GigModerationController::class, 'moderate'])->name('gigs.moderate');
             Route::get('gigs/{gig}/preview', [GigController::class, 'preview'])->name('gigs.preview');
+            Route::get('messages/flagged', [FlaggedMessageController::class, 'index'])->name('messages.flagged');
+            Route::post('messages/{message}/resolve', [FlaggedMessageController::class, 'resolve'])->name('messages.resolve');
         });
 
         Route::middleware('permission:'.Permission::FinanceView->value)->group(function () {

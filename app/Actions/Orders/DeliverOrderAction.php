@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\OrderDelivery;
 use App\Models\PlatformSetting;
 use App\Models\User;
+use App\Notifications\MarketplaceAlert;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,8 @@ class DeliverOrderAction
      */
     public function execute(Order $order, User $seller, string $message, array $files = []): OrderDelivery
     {
-        return DB::transaction(function () use ($order, $seller, $message, $files) {
+        /** @var array{delivery: OrderDelivery, buyer_id: int, order_id: int, order_number: string} $result */
+        $result = DB::transaction(function () use ($order, $seller, $message, $files) {
             /** @var Order $locked */
             $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
@@ -69,7 +71,24 @@ class DeliverOrderAction
                 meta: ['delivery_id' => $delivery->id, 'version' => $nextVersion],
             );
 
-            return $delivery;
+            return [
+                'delivery' => $delivery,
+                'buyer_id' => $locked->buyer_id,
+                'order_id' => $locked->id,
+                'order_number' => $locked->order_number,
+            ];
         });
+
+        $buyer = User::query()->find($result['buyer_id']);
+        $buyer?->notify(new MarketplaceAlert(
+            category: 'orders',
+            title: "Delivery Ready on {$result['order_number']}",
+            body: "{$seller->name} submitted Delivery v{$result['delivery']->version}. Review deliverables to approve or request a revision.",
+            actionUrl: route('orders.show', $result['order_id'], absolute: false),
+            actionLabel: 'Review Delivery',
+            meta: ['order_id' => $result['order_id']],
+        ));
+
+        return $result['delivery'];
     }
 }

@@ -6,8 +6,22 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useInitials } from '@/hooks/use-initials';
 import PublicLayout from '@/layouts/public-layout';
-import { Head, Link } from '@inertiajs/react';
-import { Award, BadgeCheck, Calendar, CheckCircle2, Clock, ExternalLink, Globe2, GraduationCap, Languages, Sparkles, Star } from 'lucide-react';
+import { type SharedData } from '@/types';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import {
+    Award,
+    BadgeCheck,
+    Calendar,
+    CheckCircle2,
+    Clock,
+    ExternalLink,
+    Globe2,
+    GraduationCap,
+    Languages,
+    MessagesSquare,
+    Sparkles,
+    Star,
+} from 'lucide-react';
 
 interface PublicSeller {
     name: string;
@@ -35,6 +49,7 @@ interface PublicSeller {
 }
 
 export default function SellerProfileShow({ seller, gigs }: { seller: PublicSeller; gigs: GigCardItem[] }) {
+    const { auth } = usePage<SharedData>().props;
     const getInitials = useInitials();
 
     return (
@@ -93,6 +108,25 @@ export default function SellerProfileShow({ seller, gigs }: { seller: PublicSell
                                         </span>
                                     )}
                                 </div>
+
+                                {seller.username && !auth.user?.is_staff && auth.user?.username !== seller.username && (
+                                    <div className="pt-2">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            className="bg-brand-600 hover:bg-brand-700 text-white"
+                                            onClick={() => {
+                                                if (!auth.user) {
+                                                    router.visit(route('login'));
+                                                    return;
+                                                }
+                                                router.post(route('inbox.start'), { username: seller.username });
+                                            }}
+                                        >
+                                            <MessagesSquare className="size-4" /> Contact {seller.name}
+                                        </Button>
+                                    </div>
+                                )}
                             </div>
                         </div>
 

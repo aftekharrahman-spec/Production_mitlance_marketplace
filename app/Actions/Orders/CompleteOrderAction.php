@@ -5,6 +5,8 @@ namespace App\Actions\Orders;
 use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\SellerProfile;
+use App\Models\User;
+use App\Notifications\MarketplaceAlert;
 use App\Services\EscrowLedgerService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -17,13 +19,18 @@ class CompleteOrderAction
 
     public function execute(Order $order, ?int $actorId = null, bool $autoCompleted = false): Order
     {
-        return DB::transaction(function () use ($order, $actorId, $autoCompleted) {
+        $newlyCompleted = false;
+
+        /** @var Order $completedOrder */
+        $completedOrder = DB::transaction(function () use ($order, $actorId, $autoCompleted, &$newlyCompleted) {
             /** @var Order $locked */
             $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== OrderStatus::Delivered) {
                 return $locked;
             }
+
+            $newlyCompleted = true;
 
             $locked->forceFill([
                 'status' => OrderStatus::Completed,
@@ -45,5 +52,19 @@ class CompleteOrderAction
 
             return $locked;
         });
+
+        if ($newlyCompleted) {
+            $seller = User::query()->find($completedOrder->seller_id);
+            $seller?->notify(new MarketplaceAlert(
+                category: 'orders',
+                title: "Order {$completedOrder->order_number} Completed",
+                body: 'Escrow funds have been released to your pending clearance wallet.',
+                actionUrl: route('orders.show', $completedOrder, absolute: false),
+                actionLabel: 'View Earnings',
+                meta: ['order_id' => $completedOrder->id],
+            ));
+        }
+
+        return $completedOrder;
     }
 }

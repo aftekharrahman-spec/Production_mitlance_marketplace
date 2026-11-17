@@ -1,5 +1,6 @@
 import AppearanceToggleDropdown from '@/components/appearance-dropdown';
 import { Breadcrumbs } from '@/components/breadcrumbs';
+import { NotificationsDropdown } from '@/components/notifications-dropdown';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -61,6 +62,8 @@ export function AppSidebarHeader({ breadcrumbs = [], panel = 'member' }: { bread
                         <span>Explore</span>
                     </Link>
                 </Button>
+
+                <NotificationsDropdown />
 
                 <AppearanceToggleDropdown />
             </div>

@@ -32,8 +32,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property bool $is_staff
  * @property AccountMode $active_mode
  * @property UserStatus $status
- * @property CarbonImmutable|null $last_seen_at
- * @property CarbonImmutable|null $created_at
+ * @property array<string, bool>|null $notification_preferences
  * @property CarbonImmutable|null $last_seen_at
  * @property CarbonImmutable|null $created_at
  * @property-read string|null $avatar
@@ -89,6 +88,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'is_staff' => false,
         'active_mode' => 'buyer',
         'status' => 'active',
+        'notification_preferences' => null,
     ];
 
     /**
@@ -99,11 +99,43 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'last_seen_at' => 'datetime',
+            'notification_preferences' => 'array',
             'password' => 'hashed',
             'is_staff' => 'boolean',
             'active_mode' => AccountMode::class,
             'status' => UserStatus::class,
         ];
+    }
+
+    /**
+     * @return array{in_app_messages: bool, email_messages: bool, in_app_orders: bool, email_orders: bool, in_app_offers: bool, email_offers: bool}
+     */
+    public function notificationPreferences(): array
+    {
+        $saved = is_array($this->notification_preferences) ? $this->notification_preferences : [];
+
+        return [
+            'in_app_messages' => (bool) ($saved['in_app_messages'] ?? true),
+            'email_messages' => (bool) ($saved['email_messages'] ?? true),
+            'in_app_orders' => (bool) ($saved['in_app_orders'] ?? true),
+            'email_orders' => (bool) ($saved['email_orders'] ?? true),
+            'in_app_offers' => (bool) ($saved['in_app_offers'] ?? true),
+            'email_offers' => (bool) ($saved['email_offers'] ?? true),
+        ];
+    }
+
+    public function unreadMessagesCount(): int
+    {
+        if ($this->isStaff()) {
+            return 0;
+        }
+
+        return (int) ConversationParticipant::query()
+            ->where('conversation_participants.user_id', $this->id)
+            ->join('messages', 'messages.conversation_id', '=', 'conversation_participants.conversation_id')
+            ->where('messages.sender_id', '!=', $this->id)
+            ->whereRaw('messages.id > COALESCE(conversation_participants.last_read_message_id, 0)')
+            ->count('messages.id');
     }
 
     /**

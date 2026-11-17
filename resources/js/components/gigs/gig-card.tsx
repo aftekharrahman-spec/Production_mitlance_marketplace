@@ -2,6 +2,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { useInitials } from '@/hooks/use-initials';
+import { readCsrfHeaders } from '@/lib/csrf';
 import { spring } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
@@ -34,19 +35,6 @@ export type GigCardItem = {
         is_online: boolean;
     };
 };
-
-function readCsrfHeaders(): Record<string, string> {
-    const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
-    const xsrf = document.cookie
-        .split('; ')
-        .find((r) => r.startsWith('XSRF-TOKEN='))
-        ?.split('=')[1];
-    return {
-        Accept: 'application/json',
-        ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {}),
-        ...(xsrf ? { 'X-XSRF-TOKEN': decodeURIComponent(xsrf) } : {}),
-    };
-}
 
 export async function requestToggleGigSave(gigId: number): Promise<boolean> {
     const res = await fetch(route('gigs.save', gigId), {

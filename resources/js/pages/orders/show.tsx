@@ -19,6 +19,7 @@ import {
     Download,
     FileText,
     Lock,
+    MessagesSquare,
     PackageCheck,
     RefreshCw,
     RotateCcw,
@@ -895,17 +896,34 @@ export default function OrderWorkspace({ order }: OrderWorkspaceProps) {
                                 )}
 
                                 {/* Counterparty */}
-                                <div className="flex items-center gap-3 border-b pb-4">
-                                    <Avatar className="size-10">
-                                        <AvatarImage src={counterparty.avatar ?? undefined} />
-                                        <AvatarFallback>{getInitials(counterparty.name)}</AvatarFallback>
-                                    </Avatar>
-                                    <div className="min-w-0">
-                                        <p className="text-muted-foreground text-[11px] tracking-wider uppercase">
-                                            {order.role === 'seller' ? 'Buyer' : 'Seller'}
-                                        </p>
-                                        <p className="truncate text-sm font-bold">{counterparty.name}</p>
+                                <div className="flex items-center justify-between gap-3 border-b pb-4">
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <Avatar className="size-10">
+                                            <AvatarImage src={counterparty.avatar ?? undefined} />
+                                            <AvatarFallback>{getInitials(counterparty.name)}</AvatarFallback>
+                                        </Avatar>
+                                        <div className="min-w-0">
+                                            <p className="text-muted-foreground text-[11px] tracking-wider uppercase">
+                                                {order.role === 'seller' ? 'Buyer' : 'Seller'}
+                                            </p>
+                                            <p className="truncate text-sm font-bold">{counterparty.name}</p>
+                                        </div>
                                     </div>
+                                    {order.role !== 'staff' && (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() =>
+                                                router.post(route('inbox.start'), {
+                                                    recipient_id: counterparty.id,
+                                                    gig_id: order.gig.id,
+                                                })
+                                            }
+                                        >
+                                            <MessagesSquare className="size-3.5" /> Message
+                                        </Button>
+                                    )}
                                 </div>
 
                                 {/* Timing */}
