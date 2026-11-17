@@ -9,7 +9,20 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import type { VerificationChecklist } from '@/types/gig';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRight, Award, BadgeDollarSign, CheckCircle2, Clock, Package, Plus, ShieldCheck, ShoppingBag, Star } from 'lucide-react';
+import {
+    ArrowRight,
+    Award,
+    BadgeDollarSign,
+    Briefcase,
+    CheckCircle2,
+    Clock,
+    FileSearch,
+    Package,
+    Plus,
+    ShieldCheck,
+    ShoppingBag,
+    Star,
+} from 'lucide-react';
 
 interface SellerStats {
     earnings: number;
@@ -65,6 +78,18 @@ export default function SellerDashboard({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5">
+                        <Button variant="outline" asChild>
+                            <Link href={route('jobs.index')}>
+                                <FileSearch className="size-4" />
+                                Find Work
+                            </Link>
+                        </Button>
+                        <Button variant="outline" asChild>
+                            <Link href={route('contracts.index')}>
+                                <Briefcase className="size-4" />
+                                Contracts
+                            </Link>
+                        </Button>
                         <Button variant="outline" asChild>
                             <Link href={route('seller.orders.index')}>
                                 <ShoppingBag className="size-4" />

@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $transaction_group
  * @property int $wallet_id
  * @property int|null $order_id
+ * @property int|null $contract_id
  * @property int|null $payment_id
  * @property LedgerDirection $direction
  * @property LedgerBucket $bucket
@@ -31,6 +32,7 @@ class LedgerEntry extends Model
         'transaction_group',
         'wallet_id',
         'order_id',
+        'contract_id',
         'payment_id',
         'direction',
         'bucket',
@@ -75,6 +77,14 @@ class LedgerEntry extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    /**
+     * @return BelongsTo<Contract, $this>
+     */
+    public function contract(): BelongsTo
+    {
+        return $this->belongsTo(Contract::class);
     }
 
     /**

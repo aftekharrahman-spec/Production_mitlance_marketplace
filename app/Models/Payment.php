@@ -9,7 +9,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
- * @property int $order_id
+ * @property int|null $order_id
+ * @property string $purpose
+ * @property int|null $contract_id
+ * @property int|null $contract_milestone_id
+ * @property int|null $contract_timesheet_id
  * @property int $buyer_id
  * @property string $gateway
  * @property string|null $provider_payment_id
@@ -27,6 +31,10 @@ class Payment extends Model
 {
     protected $fillable = [
         'order_id',
+        'purpose',
+        'contract_id',
+        'contract_milestone_id',
+        'contract_timesheet_id',
         'buyer_id',
         'gateway',
         'provider_payment_id',
@@ -42,6 +50,7 @@ class Payment extends Model
     ];
 
     protected $attributes = [
+        'purpose' => 'order',
         'refunded_cents' => 0,
         'currency' => 'USD',
         'status' => PaymentStatus::Pending->value,
@@ -68,6 +77,30 @@ class Payment extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    /**
+     * @return BelongsTo<Contract, $this>
+     */
+    public function contract(): BelongsTo
+    {
+        return $this->belongsTo(Contract::class);
+    }
+
+    /**
+     * @return BelongsTo<ContractMilestone, $this>
+     */
+    public function milestone(): BelongsTo
+    {
+        return $this->belongsTo(ContractMilestone::class, 'contract_milestone_id');
+    }
+
+    /**
+     * @return BelongsTo<ContractTimesheet, $this>
+     */
+    public function timesheet(): BelongsTo
+    {
+        return $this->belongsTo(ContractTimesheet::class, 'contract_timesheet_id');
     }
 
     /**

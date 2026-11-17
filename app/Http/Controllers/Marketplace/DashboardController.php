@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Marketplace;
 
 use App\Enums\GigMediaType;
 use App\Enums\GigStatus;
+use App\Enums\JobStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
@@ -80,7 +81,7 @@ class DashboardController extends Controller
         return Inertia::render('dashboard/buyer', [
             'stats' => [
                 'activeOrders' => Order::query()->where('buyer_id', $user->id)->whereIn('status', $activeStatuses)->count(),
-                'openJobs' => 0,
+                'openJobs' => $user->postedJobs()->whereIn('status', [JobStatus::Open->value, JobStatus::InReview->value])->count(),
                 'unreadMessages' => $user->unreadMessagesCount(),
                 'totalSpent' => (int) round($totalSpentCents / 100),
             ],

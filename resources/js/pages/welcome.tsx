@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import PublicLayout from '@/layouts/public-layout';
 import { ease, spring } from '@/lib/motion';
 import { type SharedData } from '@/types';
+import { formatJobBudget, type JobCardItem } from '@/types/job';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
@@ -55,38 +56,16 @@ const gradientMap: Record<string, string> = {
     'video-animation': 'from-sky-500/15 to-cyan-500/5 text-sky-600 dark:text-sky-300',
 };
 
-const featuredJobs = [
-    {
-        title: 'Senior Full-Stack Engineer for International Fintech Marketplace',
-        budget: '$3,500 – $6,000',
-        type: 'Fixed Milestones',
-        proposals: 14,
-        skills: ['Laravel 12', 'React', 'Stripe Connect'],
-    },
-    {
-        title: 'Brand Identity Refresh & Motion Guidelines for AI Startup',
-        budget: '$45 – $75 / hr',
-        type: 'Hourly Contract',
-        proposals: 9,
-        skills: ['Brand Design', 'Motion', 'Figma'],
-    },
-    {
-        title: 'Conversion-Focused Landing Page with Interactive Framer Motion',
-        budget: '$1,200',
-        type: 'Fixed Milestones',
-        proposals: 18,
-        skills: ['TypeScript', 'Tailwind CSS', 'Motion'],
-    },
-];
-
 export default function Welcome({
     categories = [],
     featuredGigs = [],
+    featuredJobs = [],
     popularTags = [],
     platformStats = { activeGigs: 0, activeSellers: 0, countries: 1, categories: 5 },
 }: {
     categories?: HomeCategory[];
     featuredGigs?: GigCardItem[];
+    featuredJobs?: JobCardItem[];
     popularTags?: string[];
     platformStats?: { activeGigs: number; activeSellers: number; countries: number; categories: number };
 }) {
@@ -243,8 +222,8 @@ export default function Welcome({
                             </div>
 
                             <Button variant="outline" size="sm" asChild>
-                                <Link href={route('gigs.index')}>
-                                    View All <ArrowRight className="size-3.5" />
+                                <Link href={modelTab === 'gigs' ? route('gigs.index') : route('jobs.index')}>
+                                    {modelTab === 'gigs' ? 'View All' : 'Browse All Jobs'} <ArrowRight className="size-3.5" />
                                 </Link>
                             </Button>
                         </div>
@@ -274,41 +253,53 @@ export default function Welcome({
                                     transition={{ duration: 0.25, ease: ease.out }}
                                     className="grid gap-6 md:grid-cols-3"
                                 >
-                                    {featuredJobs.map((job) => (
-                                        <motion.div key={job.title} whileHover={{ y: -5 }} transition={spring.snappy}>
-                                            <Card className="border-border/70 hover:border-brand-500/40 hover:shadow-lifted flex h-full flex-col justify-between p-5 transition-colors">
-                                                <div className="space-y-3">
-                                                    <div className="flex items-center justify-between gap-2">
-                                                        <Badge variant="secondary">{job.type}</Badge>
-                                                        <span className="text-muted-foreground text-xs">{job.proposals} proposals</span>
+                                    {featuredJobs.length > 0 ? (
+                                        featuredJobs.map((job) => (
+                                            <motion.div key={job.id} whileHover={{ y: -5 }} transition={spring.snappy}>
+                                                <Card className="border-border/70 hover:border-brand-500/40 hover:shadow-lifted flex h-full flex-col justify-between p-5 transition-colors">
+                                                    <div className="space-y-3">
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <Badge variant="secondary">{job.contract_type_label}</Badge>
+                                                            <span className="text-muted-foreground text-xs">{job.proposals_count} proposals</span>
+                                                        </div>
+                                                        <Link href={route('jobs.show', job.slug)} className="block">
+                                                            <h3 className="font-display hover:text-brand-600 dark:hover:text-brand-400 text-base leading-snug font-bold transition-colors">
+                                                                {job.title}
+                                                            </h3>
+                                                        </Link>
+                                                        <div className="flex flex-wrap gap-1.5 pt-1">
+                                                            {job.skills.slice(0, 4).map((skill) => (
+                                                                <span
+                                                                    key={skill.id}
+                                                                    className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs font-medium"
+                                                                >
+                                                                    {skill.name}
+                                                                </span>
+                                                            ))}
+                                                        </div>
                                                     </div>
-                                                    <h3 className="font-display text-base leading-snug font-bold">{job.title}</h3>
-                                                    <div className="flex flex-wrap gap-1.5 pt-1">
-                                                        {job.skills.map((skill) => (
-                                                            <span
-                                                                key={skill}
-                                                                className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs font-medium"
-                                                            >
-                                                                {skill}
-                                                            </span>
-                                                        ))}
-                                                    </div>
-                                                </div>
 
-                                                <div className="border-border/60 mt-6 flex items-center justify-between border-t pt-4">
-                                                    <div>
-                                                        <span className="text-muted-foreground text-[11px] uppercase">Budget</span>
-                                                        <p className="font-display text-base font-bold text-emerald-600 dark:text-emerald-400">
-                                                            {job.budget}
-                                                        </p>
+                                                    <div className="border-border/60 mt-6 flex items-center justify-between border-t pt-4">
+                                                        <div>
+                                                            <span className="text-muted-foreground text-[11px] uppercase">Budget</span>
+                                                            <p className="font-display text-base font-bold text-emerald-600 dark:text-emerald-400">
+                                                                {formatJobBudget(job)}
+                                                            </p>
+                                                        </div>
+                                                        <Button size="sm" variant="outline" asChild>
+                                                            <Link href={route('jobs.show', job.slug)}>Apply Now</Link>
+                                                        </Button>
                                                     </div>
-                                                    <Button size="sm" variant="outline" asChild>
-                                                        <Link href={route('register')}>Coming Phase 5</Link>
-                                                    </Button>
-                                                </div>
-                                            </Card>
-                                        </motion.div>
-                                    ))}
+                                                </Card>
+                                            </motion.div>
+                                        ))
+                                    ) : (
+                                        <Card className="col-span-full border-dashed p-8 text-center">
+                                            <p className="text-muted-foreground text-sm">
+                                                No public jobs posted yet. Buyers can post fixed-milestone or hourly projects at any time.
+                                            </p>
+                                        </Card>
+                                    )}
                                 </motion.div>
                             )}
                         </AnimatePresence>

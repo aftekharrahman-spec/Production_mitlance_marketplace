@@ -8,19 +8,24 @@ use App\Http\Controllers\Admin\GigModerationController;
 use App\Http\Controllers\Admin\KycModerationController;
 use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Marketplace\AccountModeController;
+use App\Http\Controllers\Marketplace\BuyerJobController;
 use App\Http\Controllers\Marketplace\CheckoutController;
+use App\Http\Controllers\Marketplace\ConnectsController;
+use App\Http\Controllers\Marketplace\ContractController;
 use App\Http\Controllers\Marketplace\CustomOfferController;
 use App\Http\Controllers\Marketplace\DashboardController;
 use App\Http\Controllers\Marketplace\InboxController;
 use App\Http\Controllers\Marketplace\OrderController;
 use App\Http\Controllers\Marketplace\OrderPaymentController;
 use App\Http\Controllers\Marketplace\OrderWorkflowController;
+use App\Http\Controllers\Marketplace\ProposalController;
 use App\Http\Controllers\Marketplace\SavedGigController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Public\CategoryController;
 use App\Http\Controllers\Public\GigCatalogController;
 use App\Http\Controllers\Public\GigDetailController;
 use App\Http\Controllers\Public\HomeController;
+use App\Http\Controllers\Public\JobController;
 use App\Http\Controllers\Public\SellerProfileController;
 use App\Http\Controllers\Public\SitemapController;
 use App\Http\Controllers\Seller\GigController;
@@ -40,6 +45,7 @@ use Inertia\Inertia;
 */
 Route::get('/', HomeController::class)->name('home');
 Route::get('/gigs', [GigCatalogController::class, 'index'])->name('gigs.index');
+Route::get('/jobs', [JobController::class, 'index'])->name('jobs.index');
 Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
 Route::get('/categories/{category:slug}/{subcategory:slug?}', [CategoryController::class, 'show'])->name('categories.show');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
@@ -113,6 +119,34 @@ Route::middleware(['auth', 'verified', 'member'])->group(function () {
     Route::get('orders/{order}/requirements/{answer}/download', [OrderController::class, 'downloadRequirementFile'])->name('orders.requirements.download');
     Route::get('orders/{order}/deliveries/{delivery}/files/{index}', [OrderController::class, 'downloadDeliveryFile'])->name('orders.deliveries.download');
 
+    Route::get('jobs/mine', [BuyerJobController::class, 'mine'])->name('jobs.mine');
+    Route::get('jobs/create', [BuyerJobController::class, 'create'])->name('jobs.create');
+    Route::post('jobs', [BuyerJobController::class, 'store'])->name('jobs.store');
+    Route::get('jobs/mine/{projectJob}', [BuyerJobController::class, 'manage'])->name('jobs.mine.show');
+    Route::post('jobs/mine/{projectJob}/invite', [BuyerJobController::class, 'invite'])->name('jobs.invite');
+    Route::post('jobs/mine/{projectJob}/close', [BuyerJobController::class, 'close'])->name('jobs.close');
+
+    Route::post('jobs/{projectJob}/proposals', [ProposalController::class, 'store'])
+        ->middleware('role:'.Role::Seller->value)
+        ->name('proposals.store');
+    Route::post('proposals/{proposal}/withdraw', [ProposalController::class, 'withdraw'])->name('proposals.withdraw');
+    Route::post('proposals/{proposal}/status', [ProposalController::class, 'updateStatus'])->name('proposals.status');
+    Route::post('proposals/{proposal}/hire', [ProposalController::class, 'hire'])->name('proposals.hire');
+    Route::get('proposals/{proposal}/attachments/{index}', [BuyerJobController::class, 'downloadProposalAttachment'])->name('proposals.attachments.download');
+
+    Route::get('contracts', [ContractController::class, 'index'])->name('contracts.index');
+    Route::get('contracts/{contract}', [ContractController::class, 'show'])->name('contracts.show');
+    Route::post('contracts/{contract}/end', [ContractController::class, 'endContract'])->name('contracts.end');
+    Route::post('contracts/{contract}/milestones', [ContractController::class, 'addMilestone'])->name('contracts.milestones.store');
+    Route::post('contracts/{contract}/milestones/{milestone}/fund', [ContractController::class, 'fundMilestone'])->name('contracts.milestones.fund');
+    Route::post('contracts/{contract}/milestones/{milestone}/submit', [ContractController::class, 'submitMilestone'])->name('contracts.milestones.submit');
+    Route::post('contracts/{contract}/milestones/{milestone}/request-revision', [ContractController::class, 'requestMilestoneRevision'])->name('contracts.milestones.request-revision');
+    Route::post('contracts/{contract}/milestones/{milestone}/approve', [ContractController::class, 'approveMilestone'])->name('contracts.milestones.approve');
+    Route::post('contracts/{contract}/milestones/{milestone}/refund', [ContractController::class, 'refundMilestone'])->name('contracts.milestones.refund');
+    Route::get('contracts/{contract}/milestones/{milestone}/files/{index}', [ContractController::class, 'downloadMilestoneFile'])->name('contracts.milestones.download');
+    Route::post('contracts/{contract}/timesheets', [ContractController::class, 'submitTimesheet'])->name('contracts.timesheets.store');
+    Route::post('contracts/{contract}/timesheets/{timesheet}/approve', [ContractController::class, 'approveTimesheet'])->name('contracts.timesheets.approve');
+
     Route::get('become-a-seller', fn () => Inertia::render('seller/activate'))->name('seller.activate.show');
     Route::post('become-a-seller', [AccountModeController::class, 'activateSeller'])->name('seller.activate');
 
@@ -159,6 +193,9 @@ Route::middleware(['auth', 'verified', 'member'])->group(function () {
             Route::delete('gigs/{gig}', [GigController::class, 'destroy'])->name('gigs.destroy');
 
             Route::get('orders', [OrderController::class, 'sellerIndex'])->name('orders.index');
+            Route::get('proposals', [ProposalController::class, 'sellerIndex'])->name('proposals.index');
+            Route::get('connects', [ConnectsController::class, 'index'])->name('connects.index');
+            Route::post('connects/purchase', [ConnectsController::class, 'purchase'])->name('connects.purchase');
         });
 });
 
@@ -203,6 +240,13 @@ Route::middleware(['auth', 'verified', 'permission:'.Permission::AccessAdmin->va
             Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');
         });
     });
+
+Route::get('/jobs/{projectJob:slug}', [JobController::class, 'show'])
+    ->where('projectJob', '^(?!mine$|create$)[a-z0-9-]+$')
+    ->name('jobs.show');
+Route::get('/jobs/{projectJob:slug}/attachments/{index}', [JobController::class, 'downloadAttachment'])
+    ->where(['projectJob' => '^(?!mine$|create$)[a-z0-9-]+$', 'index' => '[0-9]+'])
+    ->name('jobs.attachments.download');
 
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';

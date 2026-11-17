@@ -31,6 +31,7 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
 
     const navLinks = [
         { label: 'Explore Gigs', href: route('gigs.index') },
+        { label: 'Find Work', href: route('jobs.index') },
         { label: 'Categories', href: route('categories.index') },
         {
             label: user ? (user.is_seller ? 'Seller Studio' : 'Become a Seller') : 'Become a Seller',

@@ -8,6 +8,7 @@ enum LedgerEntryType: string
     case EscrowRelease = 'escrow_release';
     case PlatformFee = 'platform_fee';
     case EscrowRefund = 'escrow_refund';
+    case ConnectsPurchase = 'connects_purchase';
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum LedgerEntryType: string
             self::EscrowRelease => 'Escrow Released to Seller',
             self::PlatformFee => 'Platform Fee & Commission',
             self::EscrowRefund => 'Escrow Refunded to Buyer',
+            self::ConnectsPurchase => 'Connects Credit Pack Purchase',
         };
     }
 }

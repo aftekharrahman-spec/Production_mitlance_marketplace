@@ -7,9 +7,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Gig;
 use App\Models\GigTag;
+use App\Models\ProjectJob;
 use App\Models\SellerProfile;
 use App\Models\User;
 use App\Presenters\GigCardPresenter;
+use App\Presenters\JobPresenter;
 use App\Services\GigSearchService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -64,6 +66,14 @@ class HomeController extends Controller
                 ])->values(),
             ])->values(),
             'featuredGigs' => GigCardPresenter::collection($trending->items(), $viewer),
+            'featuredJobs' => ProjectJob::query()
+                ->publiclyBrowseable()
+                ->with(['category:id,name,slug', 'subcategory:id,name,slug', 'skills:id,name,slug', 'buyer:id,name,username,country_code'])
+                ->latest('id')
+                ->limit(3)
+                ->get()
+                ->map(fn (ProjectJob $job) => JobPresenter::card($job))
+                ->values(),
             'popularTags' => $popularTags,
             'platformStats' => [
                 'activeGigs' => Gig::query()->where('status', GigStatus::Active->value)->count(),

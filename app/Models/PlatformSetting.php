@@ -76,4 +76,20 @@ class PlatformSetting extends Model
             'auto_complete_days' => 3,
         ], is_array($configured) ? $configured : []);
     }
+
+    /**
+     * @return array{welcome_grant: int, small_job_connects: int, medium_job_connects: int, large_job_connects: int, refund_on_closed_job: bool}
+     */
+    public static function connectsRules(): array
+    {
+        $configured = self::getValue('connects_rules', []);
+
+        return array_merge([
+            'welcome_grant' => 60,
+            'small_job_connects' => 2,
+            'medium_job_connects' => 4,
+            'large_job_connects' => 6,
+            'refund_on_closed_job' => true,
+        ], is_array($configured) ? $configured : []);
+    }
 }

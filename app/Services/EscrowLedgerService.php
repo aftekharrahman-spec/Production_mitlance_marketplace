@@ -5,10 +5,12 @@ namespace App\Services;
 use App\Enums\LedgerBucket;
 use App\Enums\LedgerDirection;
 use App\Enums\LedgerEntryType;
+use App\Models\Contract;
 use App\Models\LedgerEntry;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\PlatformSetting;
+use App\Models\User;
 use App\Models\Wallet;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
@@ -153,6 +155,166 @@ class EscrowLedgerService
         return $group;
     }
 
+    public function recordContractPaymentCapture(Contract $contract, Payment $payment, string $label): string
+    {
+        $existing = LedgerEntry::query()
+            ->where('payment_id', $payment->id)
+            ->where('entry_type', LedgerEntryType::PaymentCapture->value)
+            ->value('transaction_group');
+
+        if (is_string($existing) && $existing !== '') {
+            return $existing;
+        }
+
+        $group = (string) Str::uuid();
+        $clearing = $this->systemWallet(Wallet::SYSTEM_CLEARING);
+        $escrow = $this->systemWallet(Wallet::SYSTEM_ESCROW);
+
+        $this->writeBalancedPair(
+            group: $group,
+            debitWallet: $clearing,
+            debitBucket: LedgerBucket::Clearing,
+            creditWallet: $escrow,
+            creditBucket: LedgerBucket::Escrow,
+            entryType: LedgerEntryType::PaymentCapture,
+            amountCents: $payment->amount_cents,
+            description: "Contract escrow captured ({$contract->contract_number}): {$label}",
+            contractId: $contract->id,
+            paymentId: $payment->id,
+            meta: ['gateway' => $payment->gateway, 'purpose' => $payment->purpose],
+        );
+
+        return $group;
+    }
+
+    public function releaseContractEscrowToSeller(
+        Contract $contract,
+        int $sellerNetCents,
+        int $buyerFeeCents,
+        int $sellerCommissionCents,
+        string $label,
+        string $refKey,
+    ): string {
+        $existing = LedgerEntry::query()
+            ->where('contract_id', $contract->id)
+            ->where('entry_type', LedgerEntryType::EscrowRelease->value)
+            ->where('meta->ref_key', $refKey)
+            ->value('transaction_group');
+
+        if (is_string($existing) && $existing !== '') {
+            return $existing;
+        }
+
+        $group = (string) Str::uuid();
+        $escrow = $this->systemWallet(Wallet::SYSTEM_ESCROW);
+        $revenue = $this->systemWallet(Wallet::SYSTEM_REVENUE);
+        $sellerWallet = $this->userWallet($contract->seller_id);
+
+        $clearanceDays = PlatformSetting::feeSchedule()['clearance_days'];
+        $availableAt = $clearanceDays <= 0 ? CarbonImmutable::now() : CarbonImmutable::now()->addDays($clearanceDays);
+
+        if ($sellerNetCents > 0) {
+            $this->writeBalancedPair(
+                group: $group,
+                debitWallet: $escrow,
+                debitBucket: LedgerBucket::Escrow,
+                creditWallet: $sellerWallet,
+                creditBucket: LedgerBucket::PendingClearance,
+                entryType: LedgerEntryType::EscrowRelease,
+                amountCents: $sellerNetCents,
+                description: "Contract payout released ({$contract->contract_number}): {$label}",
+                contractId: $contract->id,
+                availableAt: $availableAt,
+                meta: ['ref_key' => $refKey],
+            );
+        }
+
+        $platformShare = $buyerFeeCents + $sellerCommissionCents;
+        if ($platformShare > 0) {
+            $this->writeBalancedPair(
+                group: $group,
+                debitWallet: $escrow,
+                debitBucket: LedgerBucket::Escrow,
+                creditWallet: $revenue,
+                creditBucket: LedgerBucket::Revenue,
+                entryType: LedgerEntryType::PlatformFee,
+                amountCents: $platformShare,
+                description: "Contract fees & commission ({$contract->contract_number}): {$label}",
+                contractId: $contract->id,
+                meta: [
+                    'ref_key' => $refKey,
+                    'buyer_fee_cents' => $buyerFeeCents,
+                    'seller_commission_cents' => $sellerCommissionCents,
+                ],
+            );
+        }
+
+        return $group;
+    }
+
+    public function recordContractEscrowRefund(Contract $contract, Payment $payment, string $label): string
+    {
+        $existing = LedgerEntry::query()
+            ->where('payment_id', $payment->id)
+            ->where('entry_type', LedgerEntryType::EscrowRefund->value)
+            ->value('transaction_group');
+
+        if (is_string($existing) && $existing !== '') {
+            return $existing;
+        }
+
+        $group = (string) Str::uuid();
+        $escrow = $this->systemWallet(Wallet::SYSTEM_ESCROW);
+        $clearing = $this->systemWallet(Wallet::SYSTEM_CLEARING);
+
+        $this->writeBalancedPair(
+            group: $group,
+            debitWallet: $escrow,
+            debitBucket: LedgerBucket::Escrow,
+            creditWallet: $clearing,
+            creditBucket: LedgerBucket::Clearing,
+            entryType: LedgerEntryType::EscrowRefund,
+            amountCents: $payment->amount_cents,
+            description: "Contract escrow refunded ({$contract->contract_number}): {$label}",
+            contractId: $contract->id,
+            paymentId: $payment->id,
+            meta: ['gateway' => $payment->gateway],
+        );
+
+        return $group;
+    }
+
+    public function recordConnectsPurchase(User $seller, Payment $payment, string $bundleLabel): string
+    {
+        $existing = LedgerEntry::query()
+            ->where('payment_id', $payment->id)
+            ->where('entry_type', LedgerEntryType::ConnectsPurchase->value)
+            ->value('transaction_group');
+
+        if (is_string($existing) && $existing !== '') {
+            return $existing;
+        }
+
+        $group = (string) Str::uuid();
+        $clearing = $this->systemWallet(Wallet::SYSTEM_CLEARING);
+        $revenue = $this->systemWallet(Wallet::SYSTEM_REVENUE);
+
+        $this->writeBalancedPair(
+            group: $group,
+            debitWallet: $clearing,
+            debitBucket: LedgerBucket::Clearing,
+            creditWallet: $revenue,
+            creditBucket: LedgerBucket::Revenue,
+            entryType: LedgerEntryType::ConnectsPurchase,
+            amountCents: $payment->amount_cents,
+            description: "Connects bundle purchase by @{$seller->username}: {$bundleLabel}",
+            paymentId: $payment->id,
+            meta: ['user_id' => $seller->id, 'bundle' => $bundleLabel],
+        );
+
+        return $group;
+    }
+
     /**
      * Derive seller balances strictly from immutable ledger rows.
      *
@@ -248,6 +410,7 @@ class EscrowLedgerService
         int $amountCents,
         string $description,
         ?int $orderId = null,
+        ?int $contractId = null,
         ?int $paymentId = null,
         ?CarbonImmutable $availableAt = null,
         ?array $meta = null,
@@ -260,6 +423,7 @@ class EscrowLedgerService
             'transaction_group' => $group,
             'wallet_id' => $debitWallet->id,
             'order_id' => $orderId,
+            'contract_id' => $contractId,
             'payment_id' => $paymentId,
             'direction' => LedgerDirection::Debit,
             'bucket' => $debitBucket,
@@ -273,6 +437,7 @@ class EscrowLedgerService
             'transaction_group' => $group,
             'wallet_id' => $creditWallet->id,
             'order_id' => $orderId,
+            'contract_id' => $contractId,
             'payment_id' => $paymentId,
             'direction' => LedgerDirection::Credit,
             'bucket' => $creditBucket,

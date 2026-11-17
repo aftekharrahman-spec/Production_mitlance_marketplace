@@ -40,6 +40,24 @@ International freelance services and project marketplace built with **Laravel 12
   6. **Publish:** Verification gate, originality declaration, seller level gig quota enforcement
 - Admin KYC verification queue (`/admin/kyc`) and Gig Moderation queue (`/admin/gigs`)
 
+### Phase 3 — Gig Checkout, Payment Gateways, Escrow Ledger & Order Lifecycle
+- Polymorphic `PaymentGatewayManager` (`SandboxGateway` & `StripeGateway` with HMAC-verified idempotent `/webhooks/stripe` handler)
+- Double-entry Escrow Ledger (`EscrowLedgerService`, `ledger_entries` enforcing balanced debits and credits) tracking buyer escrow liability, seller pending clearance, available balance, platform revenue, and refunds
+- Full order lifecycle state machine (`Order`, `OrderFeeCalculator`, requirements intake, private local delivery uploads & authorized downloads, revisions, deadline extensions, mutual cancellations, buyer acceptance, and Admin transactions audit table at `/admin/transactions`)
+
+### Phase 4 — Real-Time Polling Inbox, Anti-Circumvention & Custom Offers
+- Threaded direct inbox (`/inbox` and `/inbox/{conversation}/poll`) with unread badge polling, read receipts (`conversation_participants`), typing/presence indicator (`last_seen_at`), and private attachment sharing
+- `MessageSafetyScanner` & `NoContactInfo` flagging emails, phone numbers, and off-platform links into `/admin/messages/flagged` for Admin moderation review
+- Contextual Custom Offers (`CustomOffer`) inside chat converting accepted offers directly into escrow orders via `CreateOrderFromCustomOfferAction`
+
+### Phase 5 — Upwork-Style Jobs, Proposals, Connects & Fixed/Hourly Contracts
+- Buyer job posting workflow (`/jobs/create`, `/jobs/mine`, `/jobs/mine/{id}`) supporting Fixed-Price Milestones and Hourly Contracts, `public` / `invite_only` visibility, skill tagging, brief attachments, freelancer invitations by `@username`, and closing jobs with automatic Connects refunds
+- Public job board (`/jobs`, `/jobs/{slug}`) with keyword, contract type, experience level, category, skill, and sort filters
+- Seller Connects wallet (`/seller/connects`) & proposal engine (`/seller/proposals`, `POST /jobs/{id}/proposals`) using row-level locking (`lockForUpdate`), bundle purchases backed by double-entry ledger entries, `NoContactInfo` cover letter screening, and seller withdrawals
+- Buyer proposal review & hiring workflow (`shortlist`, `interview`, `decline`, `hire`) creating active `Contract` workspaces (`/contracts`, `/contracts/{id}`)
+- Fixed-price `ContractMilestone` escrow cycle (fund -> submit deliverable -> request revision -> approve & release escrow -> auto-complete) plus milestone escrow refunds
+- Hourly `ContractTimesheet` logging enforcing weekly hour caps and settling approved weekly work diaries through `EscrowLedgerService`
+
 ---
 
 ## Local Setup

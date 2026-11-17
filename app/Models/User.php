@@ -32,6 +32,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property bool $is_staff
  * @property AccountMode $active_mode
  * @property UserStatus $status
+ * @property int $connects_balance
  * @property array<string, bool>|null $notification_preferences
  * @property CarbonImmutable|null $last_seen_at
  * @property CarbonImmutable|null $created_at
@@ -88,6 +89,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'is_staff' => false,
         'active_mode' => 'buyer',
         'status' => 'active',
+        'connects_balance' => 60,
         'notification_preferences' => null,
     ];
 
@@ -99,6 +101,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'last_seen_at' => 'datetime',
+            'connects_balance' => 'integer',
             'notification_preferences' => 'array',
             'password' => 'hashed',
             'is_staff' => 'boolean',
@@ -224,6 +227,46 @@ class User extends Authenticatable implements MustVerifyEmail
     public function wallet(): HasOne
     {
         return $this->hasOne(Wallet::class);
+    }
+
+    /**
+     * @return HasMany<ConnectsTransaction, $this>
+     */
+    public function connectsTransactions(): HasMany
+    {
+        return $this->hasMany(ConnectsTransaction::class)->latest('id');
+    }
+
+    /**
+     * @return HasMany<ProjectJob, $this>
+     */
+    public function postedJobs(): HasMany
+    {
+        return $this->hasMany(ProjectJob::class, 'buyer_id');
+    }
+
+    /**
+     * @return HasMany<Proposal, $this>
+     */
+    public function proposals(): HasMany
+    {
+        return $this->hasMany(Proposal::class, 'seller_id');
+    }
+
+    /**
+     * @return HasMany<Contract, $this>
+     */
+    public function buyerContracts(): HasMany
+    {
+        return $this->hasMany(Contract::class, 'buyer_id');
+    }
+
+    /**
+     * @return HasMany<Contract, $this>
+     */
+    public function sellerContracts(): HasMany
+    {
+        return $this->hasMany(Contract::class, 'seller_id');
     }
 
     /**
