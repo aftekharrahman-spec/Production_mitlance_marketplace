@@ -7,6 +7,13 @@ use App\Http\Controllers\Admin\GigModerationController;
 use App\Http\Controllers\Admin\KycModerationController;
 use App\Http\Controllers\Marketplace\AccountModeController;
 use App\Http\Controllers\Marketplace\DashboardController;
+use App\Http\Controllers\Marketplace\SavedGigController;
+use App\Http\Controllers\Public\CategoryController;
+use App\Http\Controllers\Public\GigCatalogController;
+use App\Http\Controllers\Public\GigDetailController;
+use App\Http\Controllers\Public\HomeController;
+use App\Http\Controllers\Public\SellerProfileController;
+use App\Http\Controllers\Public\SitemapController;
 use App\Http\Controllers\Seller\GigController;
 use App\Http\Controllers\Seller\GigMediaController;
 use App\Http\Controllers\Seller\GigWizardController;
@@ -21,7 +28,18 @@ use Inertia\Inertia;
 | Public marketplace
 |--------------------------------------------------------------------------
 */
-Route::get('/', fn () => Inertia::render('welcome'))->name('home');
+Route::get('/', HomeController::class)->name('home');
+Route::get('/gigs', [GigCatalogController::class, 'index'])->name('gigs.index');
+Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
+Route::get('/categories/{category:slug}/{subcategory:slug?}', [CategoryController::class, 'show'])->name('categories.show');
+Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
+
+Route::get('/@{username}', [SellerProfileController::class, 'show'])
+    ->where('username', '[a-z0-9_]+')
+    ->name('sellers.show');
+Route::get('/@{username}/{slug}', [GigDetailController::class, 'show'])
+    ->where(['username' => '[a-z0-9_]+', 'slug' => '[a-z0-9-]+'])
+    ->name('gigs.show');
 
 /*
 |--------------------------------------------------------------------------
@@ -32,6 +50,12 @@ Route::middleware(['auth', 'verified', 'member'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::put('account/mode', [AccountModeController::class, 'update'])->name('account.mode.update');
+
+    Route::get('saved', [SavedGigController::class, 'index'])->name('saved.index');
+    Route::post('gigs/{gig}/save', [SavedGigController::class, 'toggle'])->name('gigs.save');
+
+    Route::get('saved', [SavedGigController::class, 'index'])->name('saved.index');
+    Route::post('gigs/{gig}/save', [SavedGigController::class, 'toggle'])->name('gigs.save');
 
     Route::get('become-a-seller', fn () => Inertia::render('seller/activate'))->name('seller.activate.show');
     Route::post('become-a-seller', [AccountModeController::class, 'activateSeller'])->name('seller.activate');

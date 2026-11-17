@@ -1,19 +1,25 @@
+import { GigCard, requestToggleGigSave, type GigCardItem } from '@/components/gigs/gig-card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useInitials } from '@/hooks/use-initials';
 import PublicLayout from '@/layouts/public-layout';
 import { spring } from '@/lib/motion';
 import { cn } from '@/lib/utils';
+import { type SharedData } from '@/types';
 import type { PackageTier } from '@/types/gig';
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Check, ChevronDown, Clock, FileText, Globe2, RefreshCw, ShieldCheck, Sparkles, Star } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { ArrowLeft, Check, ChevronDown, Clock, FileText, Globe2, Heart, RefreshCw, ShieldCheck, Sparkles, Star } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 interface GigShowProps {
     isPreview?: boolean;
+    isSaved?: boolean;
+    relatedGigs?: GigCardItem[];
     gig: {
         id: number;
         title: string;
@@ -22,6 +28,8 @@ interface GigShowProps {
         status_label: string;
         has_three_packages: boolean;
         description_html: string | null;
+        description_text?: string | null;
+        min_price_cents?: number | null;
         category: { id: number; name: string; slug: string } | null;
         subcategory: { id: number; name: string; slug: string } | null;
         service_type: { id: number; name: string; slug: string } | null;
@@ -63,6 +71,7 @@ interface GigShowProps {
         tagline: string | null;
         bio: string | null;
         level: string;
+        is_online?: boolean;
         languages: { language: string; level: string }[];
         skills: string[];
         rating_avg: number | null;
@@ -71,21 +80,81 @@ interface GigShowProps {
     };
 }
 
-export default function GigShow({ isPreview = false, gig, seller }: GigShowProps) {
+export default function GigShow({ isPreview = false, isSaved = false, relatedGigs = [], gig, seller }: GigShowProps) {
+    const { auth } = usePage<SharedData>().props;
     const getInitials = useInitials();
     const visualMedia = gig.media.filter((m) => m.type === 'image' || m.type === 'video');
     const pdfs = gig.media.filter((m) => m.type === 'pdf');
 
     const [activeMediaIdx, setActiveMediaIdx] = useState(0);
     const [selectedTier, setSelectedTier] = useState<PackageTier>(gig.packages[0]?.tier ?? 'basic');
+    const [selectedExtraIds, setSelectedExtraIds] = useState<number[]>([]);
     const [openFaqId, setOpenFaqId] = useState<number | null>(gig.faqs[0]?.id ?? null);
+    const [saved, setSaved] = useState(isSaved);
+    const [togglingSave, setTogglingSave] = useState(false);
+
+    useEffect(() => {
+        setSaved(isSaved);
+    }, [isSaved]);
 
     const activeMedia = visualMedia[activeMediaIdx];
     const activePkg = gig.packages.find((p) => p.tier === selectedTier) ?? gig.packages[0];
+    const chosenExtras = gig.extras.filter((extra) => selectedExtraIds.includes(extra.id));
+    const extrasCents = chosenExtras.reduce((sum, extra) => sum + extra.price_cents, 0);
+    const extrasDays = chosenExtras.reduce((sum, extra) => sum + extra.extra_days, 0);
+    const totalPriceCents = (activePkg?.price_cents ?? 0) + extrasCents;
+    const totalDeliveryDays = (activePkg?.delivery_days ?? 0) + extrasDays;
+
+    const sellerUrl = seller.username ? route('sellers.show', { username: seller.username }) : null;
+    const metaDescription = (gig.description_text ?? `${gig.title} by ${seller.name} on Hirely`).slice(0, 155);
+    const schemaOrg = {
+        '@context': 'https://schema.org',
+        '@type': 'Service',
+        name: gig.title,
+        description: metaDescription,
+        provider: {
+            '@type': 'Person',
+            name: seller.name,
+        },
+        ...(gig.min_price_cents
+            ? {
+                  offers: {
+                      '@type': 'Offer',
+                      priceCurrency: 'USD',
+                      price: (gig.min_price_cents / 100).toFixed(2),
+                  },
+              }
+            : {}),
+    };
+
+    const toggleExtra = (extraId: number) => {
+        setSelectedExtraIds((prev) => (prev.includes(extraId) ? prev.filter((id) => id !== extraId) : [...prev, extraId]));
+    };
+
+    const handleToggleSave = async () => {
+        if (isPreview) return;
+        if (!auth.user) {
+            router.visit(route('login'));
+            return;
+        }
+        if (auth.user.is_staff || togglingSave) return;
+        setTogglingSave(true);
+        try {
+            const nextSaved = await requestToggleGigSave(gig.id);
+            setSaved(nextSaved);
+        } catch {
+            toast.error('Could not update saved gigs.');
+        } finally {
+            setTogglingSave(false);
+        }
+    };
 
     return (
         <PublicLayout>
-            <Head title={gig.title} />
+            <Head title={gig.title}>
+                <meta name="description" content={metaDescription} />
+                <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaOrg) }} />
+            </Head>
 
             {isPreview && (
                 <div className="border-brand-500/30 bg-brand-500/10 border-b">
@@ -108,8 +177,31 @@ export default function GigShow({ isPreview = false, gig, seller }: GigShowProps
             <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
                 {/* Breadcrumb */}
                 <div className="text-muted-foreground mb-4 flex flex-wrap items-center gap-2 text-xs">
-                    {gig.category && <span>{gig.category.name}</span>}
-                    {gig.subcategory && <span>/ {gig.subcategory.name}</span>}
+                    <Link href={route('categories.index')} className="hover:text-foreground transition-colors">
+                        Categories
+                    </Link>
+                    {gig.category && (
+                        <>
+                            <span>/</span>
+                            <Link
+                                href={route('categories.show', { category: gig.category.slug })}
+                                className="hover:text-foreground transition-colors"
+                            >
+                                {gig.category.name}
+                            </Link>
+                        </>
+                    )}
+                    {gig.category && gig.subcategory && (
+                        <>
+                            <span>/</span>
+                            <Link
+                                href={route('categories.show', { category: gig.category.slug, subcategory: gig.subcategory.slug })}
+                                className="hover:text-foreground transition-colors"
+                            >
+                                {gig.subcategory.name}
+                            </Link>
+                        </>
+                    )}
                     {gig.service_type && <span>/ {gig.service_type.name}</span>}
                 </div>
 
@@ -117,17 +209,46 @@ export default function GigShow({ isPreview = false, gig, seller }: GigShowProps
                     {/* Left Column */}
                     <div className="space-y-8 lg:col-span-8">
                         <div className="space-y-4">
-                            <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{gig.title}</h1>
+                            <div className="flex flex-wrap items-start justify-between gap-4">
+                                <h1 className="font-display flex-1 text-2xl font-bold tracking-tight sm:text-3xl">{gig.title}</h1>
+                                {!isPreview && !auth.user?.is_staff && (
+                                    <Button
+                                        type="button"
+                                        variant={saved ? 'secondary' : 'outline'}
+                                        size="sm"
+                                        disabled={togglingSave}
+                                        onClick={handleToggleSave}
+                                        className="shrink-0 gap-1.5"
+                                    >
+                                        <Heart className={cn('size-4', saved && 'fill-rose-500 text-rose-500')} />
+                                        {saved ? 'Saved' : 'Save'}
+                                    </Button>
+                                )}
+                            </div>
 
                             {/* Seller mini strip */}
                             <div className="flex flex-wrap items-center gap-3 text-sm">
-                                <Avatar className="size-9">
-                                    <AvatarImage src={seller.avatar ?? undefined} alt={seller.name} />
-                                    <AvatarFallback>{getInitials(seller.name)}</AvatarFallback>
-                                </Avatar>
+                                <div className="relative">
+                                    <Avatar className="size-9">
+                                        <AvatarImage src={seller.avatar ?? undefined} alt={seller.name} />
+                                        <AvatarFallback>{getInitials(seller.name)}</AvatarFallback>
+                                    </Avatar>
+                                    {seller.is_online && (
+                                        <span
+                                            title="Online now"
+                                            className="border-background absolute right-0 bottom-0 size-2.5 rounded-full border-2 bg-emerald-500"
+                                        />
+                                    )}
+                                </div>
                                 <div>
                                     <div className="flex items-center gap-2">
-                                        <span className="font-semibold">{seller.name}</span>
+                                        {sellerUrl ? (
+                                            <Link href={sellerUrl} className="font-semibold hover:underline">
+                                                {seller.name}
+                                            </Link>
+                                        ) : (
+                                            <span className="font-semibold">{seller.name}</span>
+                                        )}
                                         <Badge variant="secondary" className="text-[11px]">
                                             {seller.level}
                                         </Badge>
@@ -241,7 +362,14 @@ export default function GigShow({ isPreview = false, gig, seller }: GigShowProps
 
                         {/* Seller Card */}
                         <section className="space-y-3">
-                            <h2 className="font-display text-xl font-bold">About the Seller</h2>
+                            <div className="flex items-center justify-between">
+                                <h2 className="font-display text-xl font-bold">About the Seller</h2>
+                                {sellerUrl && (
+                                    <Button variant="ghost" size="sm" asChild>
+                                        <Link href={sellerUrl}>View Full Profile</Link>
+                                    </Button>
+                                )}
+                            </div>
                             <Card>
                                 <CardContent className="space-y-4 p-6">
                                     <div className="flex items-start gap-4">
@@ -250,7 +378,15 @@ export default function GigShow({ isPreview = false, gig, seller }: GigShowProps
                                             <AvatarFallback>{getInitials(seller.name)}</AvatarFallback>
                                         </Avatar>
                                         <div className="space-y-1">
-                                            <h3 className="font-display text-lg font-bold">{seller.name}</h3>
+                                            <h3 className="font-display text-lg font-bold">
+                                                {sellerUrl ? (
+                                                    <Link href={sellerUrl} className="hover:underline">
+                                                        {seller.name}
+                                                    </Link>
+                                                ) : (
+                                                    seller.name
+                                                )}
+                                            </h3>
                                             {seller.tagline && <p className="text-muted-foreground text-sm">{seller.tagline}</p>}
                                         </div>
                                     </div>
@@ -355,7 +491,7 @@ export default function GigShow({ isPreview = false, gig, seller }: GigShowProps
                                             <div className="flex items-center gap-4 text-xs font-semibold">
                                                 <span className="inline-flex items-center gap-1.5">
                                                     <Clock className="text-brand-500 size-4" />
-                                                    {activePkg.delivery_days}-day delivery
+                                                    {totalDeliveryDays}-day delivery
                                                 </span>
                                                 <span className="inline-flex items-center gap-1.5">
                                                     <RefreshCw className="text-brand-500 size-4" />
@@ -380,8 +516,39 @@ export default function GigShow({ isPreview = false, gig, seller }: GigShowProps
                                                 </ul>
                                             )}
 
+                                            {gig.extras.length > 0 && (
+                                                <div className="space-y-2 border-t pt-3">
+                                                    <p className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
+                                                        Optional Gig Extras
+                                                    </p>
+                                                    <div className="space-y-2">
+                                                        {gig.extras.map((extra) => (
+                                                            <label
+                                                                key={extra.id}
+                                                                className="hover:bg-muted/50 flex cursor-pointer items-start justify-between gap-2 rounded-lg border p-2.5 text-xs transition-colors"
+                                                            >
+                                                                <span className="flex items-start gap-2">
+                                                                    <Checkbox
+                                                                        checked={selectedExtraIds.includes(extra.id)}
+                                                                        onCheckedChange={() => toggleExtra(extra.id)}
+                                                                        className="mt-0.5"
+                                                                    />
+                                                                    <span>
+                                                                        <span className="block font-semibold">{extra.title}</span>
+                                                                        {extra.extra_days > 0 && (
+                                                                            <span className="text-muted-foreground">+{extra.extra_days}d</span>
+                                                                        )}
+                                                                    </span>
+                                                                </span>
+                                                                <span className="font-bold">+${Math.round(extra.price_cents / 100)}</span>
+                                                            </label>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+
                                             <Button disabled className="bg-brand-600 w-full text-white">
-                                                Continue (${Math.round(activePkg.price_cents / 100)}) — Checkout in Phase 3
+                                                Continue (${Math.round(totalPriceCents / 100)}) — Checkout in Phase 3
                                             </Button>
 
                                             <div className="text-muted-foreground flex items-center justify-center gap-1.5 text-xs">
@@ -401,6 +568,25 @@ export default function GigShow({ isPreview = false, gig, seller }: GigShowProps
                         </div>
                     </div>
                 </div>
+
+                {/* Related Gigs */}
+                {relatedGigs.length > 0 && (
+                    <section className="mt-14 space-y-5 border-t pt-10">
+                        <div className="flex items-center justify-between">
+                            <h2 className="font-display text-xl font-bold">Related Services You May Like</h2>
+                            {gig.category && (
+                                <Button variant="ghost" size="sm" asChild>
+                                    <Link href={route('categories.show', { category: gig.category.slug })}>Explore More</Link>
+                                </Button>
+                            )}
+                        </div>
+                        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                            {relatedGigs.map((item) => (
+                                <GigCard key={item.id} gig={item} />
+                            ))}
+                        </div>
+                    </section>
+                )}
             </div>
         </PublicLayout>
     );

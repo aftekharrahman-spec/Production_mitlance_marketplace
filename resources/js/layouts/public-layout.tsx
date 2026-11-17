@@ -4,33 +4,38 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useInitials } from '@/hooks/use-initials';
 import { ease, spring } from '@/lib/motion';
 import { type SharedData } from '@/types';
-import { Link, usePage } from '@inertiajs/react';
-import { ArrowRight, Globe, Menu, ShieldCheck } from 'lucide-react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { ArrowRight, Globe, Menu, Search, ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState } from 'react';
 
 interface PublicLayoutProps {
     children: React.ReactNode;
+    hideHeaderSearch?: boolean;
 }
 
-const navLinks = [
-    { label: 'Explore Services', href: '#categories' },
-    { label: 'Find Work', href: '#models' },
-    { label: 'How Escrow Works', href: '#escrow' },
-    { label: 'Enterprise', href: '#cta' },
-];
-
-export default function PublicLayout({ children }: PublicLayoutProps) {
-    const { auth, roles } = usePage<{ auth: SharedData['auth']; roles?: SharedData['auth']['roles'] }>().props;
+export default function PublicLayout({ children, hideHeaderSearch = false }: PublicLayoutProps) {
+    const { auth } = usePage<SharedData>().props;
     const user = auth?.user;
-    const userRoles = auth?.roles ?? roles ?? [];
+    const userRoles = auth?.roles ?? [];
     const getInitials = useInitials();
     const [mobileOpen, setMobileOpen] = useState(false);
+    const [headerQuery, setHeaderQuery] = useState('');
+
+    const navLinks = [
+        { label: 'Explore Gigs', href: route('gigs.index') },
+        { label: 'Categories', href: route('categories.index') },
+        {
+            label: user ? (user.is_seller ? 'Seller Studio' : 'Become a Seller') : 'Become a Seller',
+            href: user ? route('seller.activate.show') : `${route('register')}?intent=seller`,
+        },
+    ];
 
     const dashboardHref =
         userRoles.includes('super_admin') || userRoles.includes('admin')
@@ -39,17 +44,22 @@ export default function PublicLayout({ children }: PublicLayoutProps) {
               ? route('support.dashboard')
               : route('dashboard');
 
+    const handleSearch = (e: React.FormEvent) => {
+        e.preventDefault();
+        router.get(route('gigs.index'), headerQuery.trim() ? { q: headerQuery.trim() } : {});
+    };
+
     return (
         <div className="bg-background text-foreground selection:bg-brand-500/20 relative flex min-h-screen flex-col">
             {/* Sticky Glass Header */}
             <motion.header
                 initial={{ y: -16, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 0.5, ease: ease.out }}
-                className="border-border/60 bg-background/75 sticky top-0 z-40 border-b backdrop-blur-xl"
+                transition={{ duration: 0.45, ease: ease.out }}
+                className="border-border/60 bg-background/80 sticky top-0 z-40 border-b backdrop-blur-xl"
             >
                 <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-                    <div className="flex items-center gap-8">
+                    <div className="flex items-center gap-6">
                         <Link href={route('home')} className="group flex items-center gap-2.5">
                             <motion.div whileHover={{ scale: 1.05, rotate: -3 }} transition={spring.snappy}>
                                 <LogoMark className="size-9" />
@@ -62,17 +72,31 @@ export default function PublicLayout({ children }: PublicLayoutProps) {
                             </div>
                         </Link>
 
-                        <nav className="hidden items-center gap-6 text-sm font-medium md:flex">
+                        <nav className="hidden items-center gap-5 text-sm font-medium lg:flex">
                             {navLinks.map((item) => (
-                                <a key={item.label} href={item.href} className="text-muted-foreground hover:text-foreground transition-colors">
+                                <Link key={item.label} href={item.href} className="text-muted-foreground hover:text-foreground transition-colors">
                                     {item.label}
-                                </a>
+                                </Link>
                             ))}
                         </nav>
                     </div>
 
+                    {!hideHeaderSearch && (
+                        <form onSubmit={handleSearch} className="hidden max-w-sm flex-1 md:flex">
+                            <div className="relative w-full">
+                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+                                <Input
+                                    value={headerQuery}
+                                    onChange={(e) => setHeaderQuery(e.target.value)}
+                                    placeholder="Search services..."
+                                    className="bg-muted/40 h-9 rounded-full pr-4 pl-9 text-xs"
+                                />
+                            </div>
+                        </form>
+                    )}
+
                     <div className="flex items-center gap-2 sm:gap-3">
-                        <div className="text-muted-foreground hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium lg:flex">
+                        <div className="text-muted-foreground hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium xl:flex">
                             <Globe className="text-brand-500 size-3.5" />
                             <span>EN · USD</span>
                         </div>
@@ -120,10 +144,9 @@ export default function PublicLayout({ children }: PublicLayoutProps) {
                             </div>
                         )}
 
-                        {/* Mobile Sheet */}
                         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
                             <SheetTrigger asChild>
-                                <Button variant="ghost" size="icon" className="md:hidden">
+                                <Button variant="ghost" size="icon" className="lg:hidden">
                                     <Menu className="size-5" />
                                     <span className="sr-only">Open menu</span>
                                 </Button>
@@ -137,14 +160,14 @@ export default function PublicLayout({ children }: PublicLayoutProps) {
                                 </SheetHeader>
                                 <div className="mt-6 flex flex-col gap-3">
                                     {navLinks.map((item) => (
-                                        <a
+                                        <Link
                                             key={item.label}
                                             href={item.href}
                                             onClick={() => setMobileOpen(false)}
                                             className="hover:bg-accent rounded-lg px-3 py-2 text-sm font-medium"
                                         >
                                             {item.label}
-                                        </a>
+                                        </Link>
                                     ))}
                                     <div className="my-2 border-t" />
                                     {user ? (
@@ -193,49 +216,49 @@ export default function PublicLayout({ children }: PublicLayoutProps) {
                             <h3 className="mb-3 text-xs font-semibold tracking-wider uppercase">Categories</h3>
                             <ul className="text-muted-foreground space-y-2 text-sm">
                                 <li>
-                                    <a href="#categories" className="hover:text-foreground">
-                                        Design &amp; Creative
-                                    </a>
+                                    <Link href="/categories/graphics-design" className="hover:text-foreground">
+                                        Graphics &amp; Design
+                                    </Link>
                                 </li>
                                 <li>
-                                    <a href="#categories" className="hover:text-foreground">
+                                    <Link href="/categories/programming-tech" className="hover:text-foreground">
                                         Programming &amp; Tech
-                                    </a>
+                                    </Link>
                                 </li>
                                 <li>
-                                    <a href="#categories" className="hover:text-foreground">
+                                    <Link href="/categories/ai-automation" className="hover:text-foreground">
                                         AI &amp; Automation
-                                    </a>
+                                    </Link>
                                 </li>
                                 <li>
-                                    <a href="#categories" className="hover:text-foreground">
+                                    <Link href="/categories/digital-marketing" className="hover:text-foreground">
                                         Digital Marketing
-                                    </a>
+                                    </Link>
                                 </li>
                             </ul>
                         </div>
 
                         <div>
-                            <h3 className="mb-3 text-xs font-semibold tracking-wider uppercase">For Talent &amp; Clients</h3>
+                            <h3 className="mb-3 text-xs font-semibold tracking-wider uppercase">Marketplace</h3>
                             <ul className="text-muted-foreground space-y-2 text-sm">
+                                <li>
+                                    <Link href={route('gigs.index')} className="hover:text-foreground">
+                                        Browse All Gigs
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link href={route('categories.index')} className="hover:text-foreground">
+                                        All Categories
+                                    </Link>
+                                </li>
                                 <li>
                                     <Link href={route('register')} className="hover:text-foreground">
                                         Become a Seller
                                     </Link>
                                 </li>
                                 <li>
-                                    <Link href={route('register')} className="hover:text-foreground">
-                                        Hire Freelancers
-                                    </Link>
-                                </li>
-                                <li>
-                                    <a href="#escrow" className="hover:text-foreground">
-                                        Escrow Protection
-                                    </a>
-                                </li>
-                                <li>
                                     <Link href={route('login')} className="hover:text-foreground">
-                                        Resolution &amp; Support
+                                        Sign In
                                     </Link>
                                 </li>
                             </ul>
@@ -245,8 +268,12 @@ export default function PublicLayout({ children }: PublicLayoutProps) {
                             <h3 className="mb-3 text-xs font-semibold tracking-wider uppercase">Platform</h3>
                             <ul className="text-muted-foreground space-y-2 text-sm">
                                 <li>English (Global) · USD</li>
-                                <li>Multi-role RBAC Architecture</li>
-                                <li>Laravel 12 · React · Motion</li>
+                                <li>
+                                    <a href="/sitemap.xml" className="hover:text-foreground">
+                                        Sitemap XML
+                                    </a>
+                                </li>
+                                <li>Escrow Protected Payments</li>
                             </ul>
                         </div>
                     </div>

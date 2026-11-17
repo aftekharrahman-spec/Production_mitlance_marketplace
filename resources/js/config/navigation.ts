@@ -40,9 +40,10 @@ export const buyerNav: NavGroup[] = [
     {
         title: 'Buying',
         items: [
+            { title: 'Browse Gigs', url: '/gigs', icon: FileSearch },
+            { title: 'Saved Gigs', url: '/saved', icon: Heart },
             { title: 'Orders', url: '/orders', icon: ShoppingBag, soon: true },
             { title: 'My Jobs', url: '/jobs/mine', icon: Briefcase, soon: true },
-            { title: 'Saved', url: '/saved', icon: Heart, soon: true },
             { title: 'Billing', url: '/billing', icon: Wallet, soon: true },
         ],
     },

@@ -7,11 +7,13 @@ use App\Enums\KycStatus;
 use App\Enums\Role;
 use App\Enums\SellerLevel;
 use App\Enums\UserStatus;
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -30,6 +32,10 @@ use Spatie\Permission\Traits\HasRoles;
  * @property bool $is_staff
  * @property AccountMode $active_mode
  * @property UserStatus $status
+ * @property CarbonImmutable|null $last_seen_at
+ * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $last_seen_at
+ * @property CarbonImmutable|null $created_at
  * @property-read string|null $avatar
  * @property-read SellerProfile|null $sellerProfile
  */
@@ -194,6 +200,19 @@ class User extends Authenticatable implements MustVerifyEmail
     public function payoutMethods(): HasMany
     {
         return $this->hasMany(PayoutMethod::class);
+    }
+
+    /**
+     * @return BelongsToMany<Gig, $this>
+     */
+    public function savedGigs(): BelongsToMany
+    {
+        return $this->belongsToMany(Gig::class, 'saved_gigs')->withTimestamps();
+    }
+
+    public function isOnline(): bool
+    {
+        return $this->last_seen_at !== null && $this->last_seen_at->greaterThanOrEqualTo(now()->subMinutes(10));
     }
 
     public function hasVerifiedPhone(): bool

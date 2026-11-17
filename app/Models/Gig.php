@@ -5,9 +5,11 @@ namespace App\Models;
 use App\Enums\GigStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\GigFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -179,6 +181,23 @@ class Gig extends Model
     public function media(): HasMany
     {
         return $this->hasMany(GigMedia::class)->orderBy('sort_order');
+    }
+
+    /**
+     * @return BelongsToMany<User, $this>
+     */
+    public function savedByUsers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'saved_gigs')->withTimestamps();
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('status', GigStatus::Active->value);
     }
 
     public function markStepCompleted(int $step): void

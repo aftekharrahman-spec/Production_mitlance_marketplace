@@ -68,6 +68,16 @@ class Category extends Model
     }
 
     /**
+     * Used by Laravel implicit scoped route binding for `/categories/{category}/{subcategory}`.
+     *
+     * @return HasMany<Category, $this>
+     */
+    public function subcategories(): HasMany
+    {
+        return $this->children()->where('level', 2);
+    }
+
+    /**
      * @return HasMany<GigMetadataAttribute, $this>
      */
     public function metadataAttributes(): HasMany
