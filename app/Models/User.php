@@ -3,13 +3,17 @@
 namespace App\Models;
 
 use App\Enums\AccountMode;
+use App\Enums\KycStatus;
 use App\Enums\Role;
+use App\Enums\SellerLevel;
 use App\Enums\UserStatus;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
@@ -27,6 +31,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property AccountMode $active_mode
  * @property UserStatus $status
  * @property-read string|null $avatar
+ * @property-read SellerProfile|null $sellerProfile
  */
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -141,5 +146,125 @@ class User extends Authenticatable implements MustVerifyEmail
     public function scopeMarketplaceMembers(Builder $query): Builder
     {
         return $query->where('is_staff', false);
+    }
+
+    /**
+     * @return HasOne<SellerProfile, $this>
+     */
+    public function sellerProfile(): HasOne
+    {
+        return $this->hasOne(SellerProfile::class);
+    }
+
+    /**
+     * @return HasMany<Gig, $this>
+     */
+    public function gigs(): HasMany
+    {
+        return $this->hasMany(Gig::class);
+    }
+
+    /**
+     * @return HasMany<PhoneVerification, $this>
+     */
+    public function phoneVerifications(): HasMany
+    {
+        return $this->hasMany(PhoneVerification::class);
+    }
+
+    /**
+     * @return HasMany<KycVerification, $this>
+     */
+    public function kycVerifications(): HasMany
+    {
+        return $this->hasMany(KycVerification::class);
+    }
+
+    /**
+     * @return HasOne<TaxProfile, $this>
+     */
+    public function taxProfile(): HasOne
+    {
+        return $this->hasOne(TaxProfile::class);
+    }
+
+    /**
+     * @return HasMany<PayoutMethod, $this>
+     */
+    public function payoutMethods(): HasMany
+    {
+        return $this->hasMany(PayoutMethod::class);
+    }
+
+    public function hasVerifiedPhone(): bool
+    {
+        return $this->phoneVerifications()->whereNotNull('verified_at')->exists();
+    }
+
+    public function latestKycVerification(): ?KycVerification
+    {
+        return $this->kycVerifications()->latest('id')->first();
+    }
+
+    public function hasApprovedKyc(): bool
+    {
+        return $this->kycVerifications()->where('status', KycStatus::Approved->value)->exists();
+    }
+
+    public function hasTaxProfile(): bool
+    {
+        return $this->taxProfile()->exists();
+    }
+
+    public function sellerLevel(): SellerLevel
+    {
+        /** @var SellerProfile|null $profile */
+        $profile = $this->sellerProfile;
+
+        return $profile !== null ? $profile->level : SellerLevel::New;
+    }
+
+    /**
+     * Summary of verification checklist states used in Onboarding & Gig Publish gate.
+     *
+     * @return array{
+     *     email_verified: bool,
+     *     phone_verified: bool,
+     *     phone_number: string|null,
+     *     kyc_status: string,
+     *     kyc_rejection_reason: string|null,
+     *     tax_completed: bool,
+     *     payout_added: bool,
+     *     rules: array{require_email: bool, require_phone: bool, require_kyc: bool, require_tax: bool, auto_approve_trusted_sellers: bool},
+     *     can_publish: bool
+     * }
+     */
+    public function verificationChecklist(): array
+    {
+        $rules = PlatformSetting::gigPublishRules();
+        $verifiedPhone = $this->phoneVerifications()->whereNotNull('verified_at')->latest('verified_at')->first();
+        $latestKyc = $this->latestKycVerification();
+
+        $emailVerified = $this->hasVerifiedEmail();
+        $phoneVerified = $verifiedPhone !== null;
+        $kycStatus = $latestKyc?->status->value ?? 'none';
+        $taxCompleted = $this->hasTaxProfile();
+
+        $canPublish = (! $rules['require_email'] || $emailVerified)
+            && (! $rules['require_phone'] || $phoneVerified)
+            && (! $rules['require_kyc'] || $kycStatus === KycStatus::Approved->value)
+            && (! $rules['require_tax'] || $taxCompleted);
+
+        return [
+            'email_verified' => $emailVerified,
+            'phone_verified' => $phoneVerified,
+            'phone_number' => $verifiedPhone ? "{$verifiedPhone->country_dial_code} {$verifiedPhone->phone_number}" : null,
+            'kyc_status' => $kycStatus,
+            'kyc_rejection_reason' => $latestKyc?->rejection_reason,
+            'tax_completed' => $taxCompleted,
+            'payout_added' => $this->payoutMethods()->exists(),
+            'rules' => $rules,
+            'can_publish' => $canPublish,
+        ];
     }
 }

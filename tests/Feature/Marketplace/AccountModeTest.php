@@ -30,14 +30,15 @@ test('invalid modes are rejected', function () {
         ->assertSessionHasErrors('mode');
 });
 
-test('buyers can activate selling', function () {
+test('buyers can activate selling and are sent to onboarding', function () {
     $user = User::factory()->buyer()->create();
 
-    $this->actingAs($user)->post('/become-a-seller')->assertRedirect(route('dashboard'));
+    $this->actingAs($user)->post('/become-a-seller')->assertRedirect(route('seller.onboarding.show'));
 
     $user->refresh();
     expect($user->hasRole(Role::Seller->value))->toBeTrue()
-        ->and($user->active_mode)->toBe(AccountMode::Seller);
+        ->and($user->active_mode)->toBe(AccountMode::Seller)
+        ->and($user->sellerProfile)->not->toBeNull();
 });
 
 test('staff cannot use marketplace mode switching', function () {

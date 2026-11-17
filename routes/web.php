@@ -1,9 +1,17 @@
 <?php
 
 use App\Enums\Permission;
+use App\Enums\Role;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\GigModerationController;
+use App\Http\Controllers\Admin\KycModerationController;
 use App\Http\Controllers\Marketplace\AccountModeController;
 use App\Http\Controllers\Marketplace\DashboardController;
+use App\Http\Controllers\Seller\GigController;
+use App\Http\Controllers\Seller\GigMediaController;
+use App\Http\Controllers\Seller\GigWizardController;
+use App\Http\Controllers\Seller\OnboardingController;
+use App\Http\Controllers\Seller\VerificationController;
 use App\Http\Controllers\Support\DashboardController as SupportDashboardController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -27,6 +35,49 @@ Route::middleware(['auth', 'verified', 'member'])->group(function () {
 
     Route::get('become-a-seller', fn () => Inertia::render('seller/activate'))->name('seller.activate.show');
     Route::post('become-a-seller', [AccountModeController::class, 'activateSeller'])->name('seller.activate');
+
+    /*
+    |----------------------------------------------------------------------
+    | Seller Onboarding, Verifications & 6-Step Gig Wizard
+    |----------------------------------------------------------------------
+    */
+    Route::middleware('role:'.Role::Seller->value)
+        ->prefix('seller')
+        ->name('seller.')
+        ->group(function () {
+            Route::get('onboarding', [OnboardingController::class, 'show'])->name('onboarding.show');
+            Route::post('onboarding/profile', [OnboardingController::class, 'saveProfile'])->name('onboarding.profile');
+            Route::post('onboarding/skills', [OnboardingController::class, 'saveSkills'])->name('onboarding.skills');
+            Route::post('onboarding/payout', [OnboardingController::class, 'savePayout'])->name('onboarding.payout');
+
+            Route::post('verifications/phone/send', [VerificationController::class, 'sendPhoneOtp'])
+                ->middleware('throttle:6,1')
+                ->name('verifications.phone.send');
+            Route::post('verifications/phone/verify', [VerificationController::class, 'verifyPhoneOtp'])
+                ->middleware('throttle:10,1')
+                ->name('verifications.phone.verify');
+            Route::post('verifications/kyc', [VerificationController::class, 'submitKyc'])->name('verifications.kyc');
+            Route::post('verifications/tax', [VerificationController::class, 'saveTax'])->name('verifications.tax');
+
+            Route::get('gigs', [GigController::class, 'index'])->name('gigs.index');
+            Route::get('gigs/create', [GigWizardController::class, 'create'])->name('gigs.create');
+            Route::post('gigs/step-1', [GigWizardController::class, 'storeStep1'])->name('gigs.store.step1');
+
+            Route::get('gigs/{gig}/edit', [GigWizardController::class, 'edit'])->name('gigs.edit');
+            Route::put('gigs/{gig}/step-1', [GigWizardController::class, 'updateStep1'])->name('gigs.update.step1');
+            Route::put('gigs/{gig}/step-2', [GigWizardController::class, 'updateStep2'])->name('gigs.update.step2');
+            Route::put('gigs/{gig}/step-3', [GigWizardController::class, 'updateStep3'])->name('gigs.update.step3');
+            Route::put('gigs/{gig}/step-4', [GigWizardController::class, 'updateStep4'])->name('gigs.update.step4');
+            Route::put('gigs/{gig}/step-5', [GigWizardController::class, 'updateStep5'])->name('gigs.update.step5');
+            Route::post('gigs/{gig}/publish', [GigWizardController::class, 'publish'])->name('gigs.publish');
+
+            Route::post('gigs/{gig}/media', [GigMediaController::class, 'store'])->name('gigs.media.store');
+            Route::delete('gigs/{gig}/media/{media}', [GigMediaController::class, 'destroy'])->name('gigs.media.destroy');
+
+            Route::get('gigs/{gig}/preview', [GigController::class, 'preview'])->name('gigs.preview');
+            Route::patch('gigs/{gig}/toggle-pause', [GigController::class, 'togglePause'])->name('gigs.toggle-pause');
+            Route::delete('gigs/{gig}', [GigController::class, 'destroy'])->name('gigs.destroy');
+        });
 });
 
 /*
@@ -51,6 +102,18 @@ Route::middleware(['auth', 'verified', 'permission:'.Permission::AccessAdmin->va
     ->name('admin.')
     ->group(function () {
         Route::get('/', AdminDashboardController::class)->name('dashboard');
+
+        Route::middleware('permission:'.Permission::KycReview->value)->group(function () {
+            Route::get('kyc', [KycModerationController::class, 'index'])->name('kyc.index');
+            Route::get('kyc/{kyc}/document/{side}', [KycModerationController::class, 'document'])->name('kyc.document');
+            Route::post('kyc/{kyc}/review', [KycModerationController::class, 'review'])->name('kyc.review');
+        });
+
+        Route::middleware('permission:'.Permission::GigsModerate->value)->group(function () {
+            Route::get('gigs', [GigModerationController::class, 'index'])->name('gigs.index');
+            Route::post('gigs/{gig}/moderate', [GigModerationController::class, 'moderate'])->name('gigs.moderate');
+            Route::get('gigs/{gig}/preview', [GigController::class, 'preview'])->name('gigs.preview');
+        });
     });
 
 require __DIR__.'/settings.php';

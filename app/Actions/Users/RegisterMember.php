@@ -4,6 +4,7 @@ namespace App\Actions\Users;
 
 use App\Enums\AccountMode;
 use App\Enums\Role;
+use App\Models\SellerProfile;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -27,6 +28,13 @@ class RegisterMember
 
             $user->assignRole($roles);
             $user->forceFill(['active_mode' => $intent])->save();
+
+            if ($intent === AccountMode::Seller) {
+                SellerProfile::query()->create([
+                    'user_id' => $user->id,
+                    'display_name' => $user->name,
+                ]);
+            }
 
             return $user;
         });

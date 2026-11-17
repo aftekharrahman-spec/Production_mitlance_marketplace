@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Marketplace;
 
+use App\Actions\Sellers\ActivateSellerAccount;
 use App\Enums\AccountMode;
-use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -37,20 +37,20 @@ class AccountModeController extends Controller
     }
 
     /**
-     * Activate seller capability on the account.
-     * Phase 2 replaces this with the full onboarding wizard (profile, skills, KYC, payout).
+     * Activate seller capability on the account and route into Seller Onboarding.
      */
-    public function activateSeller(Request $request): RedirectResponse
+    public function activateSeller(Request $request, ActivateSellerAccount $activateSeller): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
 
-        if (! $user->isSeller()) {
-            $user->assignRole(Role::Seller->value);
+        $profile = $activateSeller->handle($user);
+
+        if (! $profile->hasCompletedOnboarding()) {
+            return redirect()->route('seller.onboarding.show')
+                ->with('success', __('Seller mode enabled! Complete your profile to stand out.'));
         }
 
-        $user->forceFill(['active_mode' => AccountMode::Seller])->save();
-
-        return redirect()->route('dashboard')->with('success', __('Welcome to selling on :app!', ['app' => config('app.name')]));
+        return redirect()->route('dashboard')->with('success', __('Welcome back to selling on :app!', ['app' => config('app.name')]));
     }
 }

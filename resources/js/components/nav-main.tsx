@@ -7,7 +7,9 @@ import { motion } from 'motion/react';
 
 function isActive(currentUrl: string, itemUrl: string) {
     const path = currentUrl.split('?')[0];
-    return path === itemUrl;
+    if (path === itemUrl) return true;
+    if (['/dashboard', '/admin', '/support'].includes(itemUrl)) return false;
+    return path.startsWith(`${itemUrl}/`);
 }
 
 export function NavMain({ groups = [] }: { groups: NavGroup[] }) {
