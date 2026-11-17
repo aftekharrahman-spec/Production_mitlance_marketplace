@@ -2,6 +2,7 @@
 
 namespace App\Actions\Orders;
 
+use App\Actions\Billing\IssueInvoiceForPaymentAction;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
@@ -16,6 +17,7 @@ class CaptureOrderPaymentAction
 {
     public function __construct(
         private readonly EscrowLedgerService $ledger,
+        private readonly IssueInvoiceForPaymentAction $invoices,
     ) {}
 
     /**
@@ -55,6 +57,7 @@ class CaptureOrderPaymentAction
             ])->save();
 
             $this->ledger->recordPaymentCapture($lockedOrder, $lockedPayment);
+            $this->invoices->execute($lockedPayment);
 
             $hasRequirements = is_array($lockedOrder->requirements_snapshot) && count($lockedOrder->requirements_snapshot) > 0;
 

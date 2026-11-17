@@ -12,7 +12,9 @@ use App\Models\Payment;
 use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Models\Wallet;
+use App\Models\Withdrawal;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 class EscrowLedgerService
@@ -362,6 +364,191 @@ class EscrowLedgerService
     }
 
     /**
+     * Move matured pending clearance escrow releases into Available bucket as immutable ledger pairs.
+     */
+    public function settleMaturedEntriesForWallet(Wallet $wallet): int
+    {
+        $now = CarbonImmutable::now();
+
+        $matured = LedgerEntry::query()
+            ->where('wallet_id', $wallet->id)
+            ->where('bucket', LedgerBucket::PendingClearance->value)
+            ->where('direction', LedgerDirection::Credit->value)
+            ->where('entry_type', LedgerEntryType::EscrowRelease->value)
+            ->whereNotNull('available_at')
+            ->where('available_at', '<=', $now)
+            ->whereNotExists(function ($query) {
+                $query->selectRaw('1')
+                    ->from('ledger_entries as settled')
+                    ->whereColumn('settled.related_entry_id', 'ledger_entries.id')
+                    ->where('settled.entry_type', LedgerEntryType::ClearanceSettled->value);
+            })
+            ->lockForUpdate()
+            ->get();
+
+        $settledCount = 0;
+
+        foreach ($matured as $entry) {
+            $group = (string) Str::uuid();
+            $this->writeBalancedPair(
+                group: $group,
+                debitWallet: $wallet,
+                debitBucket: LedgerBucket::PendingClearance,
+                creditWallet: $wallet,
+                creditBucket: LedgerBucket::Available,
+                entryType: LedgerEntryType::ClearanceSettled,
+                amountCents: $entry->amount_cents,
+                description: "Clearance matured: {$entry->description}",
+                orderId: $entry->order_id,
+                contractId: $entry->contract_id,
+                relatedEntryId: $entry->id,
+                meta: ['source_entry_id' => $entry->id],
+            );
+            $settledCount++;
+        }
+
+        return $settledCount;
+    }
+
+    /**
+     * Upcoming clearance schedule items (still within clearance holding window).
+     *
+     * @return Collection<int, array{id: int, amount_cents: int, description: string, available_at: string|null, created_at: string|null}>
+     */
+    public function upcomingClearanceSchedule(int $userId): Collection
+    {
+        $wallet = Wallet::query()->where('user_id', $userId)->where('currency', 'USD')->first();
+        if (! $wallet) {
+            return collect();
+        }
+
+        $now = now();
+
+        return LedgerEntry::query()
+            ->where('wallet_id', $wallet->id)
+            ->where('bucket', LedgerBucket::PendingClearance->value)
+            ->where('direction', LedgerDirection::Credit->value)
+            ->where(fn ($q) => $q->whereNull('available_at')->orWhere('available_at', '>', $now))
+            ->orderBy('available_at')
+            ->limit(25)
+            ->get()
+            ->map(fn (LedgerEntry $entry) => [
+                'id' => $entry->id,
+                'amount_cents' => $entry->amount_cents,
+                'description' => $entry->description,
+                'available_at' => $entry->available_at?->toIso8601String(),
+                'created_at' => $entry->created_at?->toIso8601String(),
+            ]);
+    }
+
+    public function recordWithdrawalHold(Withdrawal $withdrawal): string
+    {
+        $existing = LedgerEntry::query()
+            ->where('entry_type', LedgerEntryType::WithdrawalHold->value)
+            ->where('meta->withdrawal_id', $withdrawal->id)
+            ->value('transaction_group');
+
+        if (is_string($existing) && $existing !== '') {
+            return $existing;
+        }
+
+        $group = (string) Str::uuid();
+        $sellerWallet = $this->userWallet($withdrawal->user_id);
+        $payoutsWallet = $this->systemWallet(Wallet::SYSTEM_PAYOUTS);
+
+        $this->writeBalancedPair(
+            group: $group,
+            debitWallet: $sellerWallet,
+            debitBucket: LedgerBucket::Available,
+            creditWallet: $payoutsWallet,
+            creditBucket: LedgerBucket::Clearing,
+            entryType: LedgerEntryType::WithdrawalHold,
+            amountCents: $withdrawal->amount_cents,
+            description: "Withdrawal hold for {$withdrawal->withdrawal_number}",
+            meta: ['withdrawal_id' => $withdrawal->id],
+        );
+
+        return $group;
+    }
+
+    public function recordWithdrawalPaid(Withdrawal $withdrawal): string
+    {
+        $existing = LedgerEntry::query()
+            ->where('entry_type', LedgerEntryType::WithdrawalPaid->value)
+            ->where('meta->withdrawal_id', $withdrawal->id)
+            ->value('transaction_group');
+
+        if (is_string($existing) && $existing !== '') {
+            return $existing;
+        }
+
+        $group = (string) Str::uuid();
+        $payoutsWallet = $this->systemWallet(Wallet::SYSTEM_PAYOUTS);
+        $clearing = $this->systemWallet(Wallet::SYSTEM_CLEARING);
+        $revenue = $this->systemWallet(Wallet::SYSTEM_REVENUE);
+
+        if ($withdrawal->net_payout_cents > 0) {
+            $this->writeBalancedPair(
+                group: $group,
+                debitWallet: $payoutsWallet,
+                debitBucket: LedgerBucket::Clearing,
+                creditWallet: $clearing,
+                creditBucket: LedgerBucket::Clearing,
+                entryType: LedgerEntryType::WithdrawalPaid,
+                amountCents: $withdrawal->net_payout_cents,
+                description: "Payout remitted for {$withdrawal->withdrawal_number}",
+                meta: ['withdrawal_id' => $withdrawal->id, 'provider_reference' => $withdrawal->provider_reference],
+            );
+        }
+
+        if ($withdrawal->fee_cents > 0) {
+            $this->writeBalancedPair(
+                group: $group,
+                debitWallet: $payoutsWallet,
+                debitBucket: LedgerBucket::Clearing,
+                creditWallet: $revenue,
+                creditBucket: LedgerBucket::Revenue,
+                entryType: LedgerEntryType::PlatformFee,
+                amountCents: $withdrawal->fee_cents,
+                description: "Withdrawal payout fee for {$withdrawal->withdrawal_number}",
+                meta: ['withdrawal_id' => $withdrawal->id],
+            );
+        }
+
+        return $group;
+    }
+
+    public function recordWithdrawalReversed(Withdrawal $withdrawal, string $reason): string
+    {
+        $existing = LedgerEntry::query()
+            ->where('entry_type', LedgerEntryType::WithdrawalReversed->value)
+            ->where('meta->withdrawal_id', $withdrawal->id)
+            ->value('transaction_group');
+
+        if (is_string($existing) && $existing !== '') {
+            return $existing;
+        }
+
+        $group = (string) Str::uuid();
+        $payoutsWallet = $this->systemWallet(Wallet::SYSTEM_PAYOUTS);
+        $sellerWallet = $this->userWallet($withdrawal->user_id);
+
+        $this->writeBalancedPair(
+            group: $group,
+            debitWallet: $payoutsWallet,
+            debitBucket: LedgerBucket::Clearing,
+            creditWallet: $sellerWallet,
+            creditBucket: LedgerBucket::Available,
+            entryType: LedgerEntryType::WithdrawalReversed,
+            amountCents: $withdrawal->amount_cents,
+            description: "Withdrawal returned for {$withdrawal->withdrawal_number}: {$reason}",
+            meta: ['withdrawal_id' => $withdrawal->id, 'reason' => $reason],
+        );
+
+        return $group;
+    }
+
+    /**
      * Derive global marketplace accounting metrics from the immutable ledger.
      *
      * @return array{escrow_held_cents: int, revenue_cents: int, gross_volume_cents: int, refunded_cents: int}
@@ -412,6 +599,7 @@ class EscrowLedgerService
         ?int $orderId = null,
         ?int $contractId = null,
         ?int $paymentId = null,
+        ?int $relatedEntryId = null,
         ?CarbonImmutable $availableAt = null,
         ?array $meta = null,
     ): void {
@@ -425,6 +613,7 @@ class EscrowLedgerService
             'order_id' => $orderId,
             'contract_id' => $contractId,
             'payment_id' => $paymentId,
+            'related_entry_id' => $relatedEntryId,
             'direction' => LedgerDirection::Debit,
             'bucket' => $debitBucket,
             'entry_type' => $entryType,
@@ -439,6 +628,7 @@ class EscrowLedgerService
             'order_id' => $orderId,
             'contract_id' => $contractId,
             'payment_id' => $paymentId,
+            'related_entry_id' => $relatedEntryId,
             'direction' => LedgerDirection::Credit,
             'bucket' => $creditBucket,
             'entry_type' => $entryType,

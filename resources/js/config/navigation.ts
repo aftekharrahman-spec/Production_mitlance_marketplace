@@ -45,7 +45,7 @@ export const buyerNav: NavGroup[] = [
             { title: 'Orders', url: '/orders', icon: ShoppingBag },
             { title: 'My Jobs', url: '/jobs/mine', icon: Briefcase },
             { title: 'Contracts', url: '/contracts', icon: ScrollText },
-            { title: 'Billing', url: '/billing', icon: Wallet, soon: true },
+            { title: 'Billing', url: '/billing', icon: Wallet },
         ],
     },
     {
@@ -77,7 +77,7 @@ export const sellerNav: NavGroup[] = [
     {
         title: 'Business',
         items: [
-            { title: 'Earnings', url: '/seller/earnings', icon: BadgeDollarSign, soon: true },
+            { title: 'Earnings', url: '/seller/earnings', icon: BadgeDollarSign },
             { title: 'Analytics', url: '/seller/analytics', icon: BarChart3, soon: true },
             { title: 'Reviews', url: '/seller/reviews', icon: Star, soon: true },
         ],
@@ -123,7 +123,7 @@ export const adminNav: NavGroup[] = [
         title: 'Finance',
         items: [
             { title: 'Transactions', url: '/admin/transactions', icon: BadgeDollarSign, permission: 'finance.view' },
-            { title: 'Withdrawals', url: '/admin/withdrawals', icon: Wallet, permission: 'withdrawals.approve', soon: true },
+            { title: 'Withdrawals', url: '/admin/withdrawals', icon: Wallet, permission: 'withdrawals.approve' },
         ],
     },
     {

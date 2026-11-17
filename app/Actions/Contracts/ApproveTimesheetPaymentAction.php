@@ -2,6 +2,7 @@
 
 namespace App\Actions\Contracts;
 
+use App\Actions\Billing\IssueInvoiceForPaymentAction;
 use App\Enums\PaymentStatus;
 use App\Enums\TimesheetStatus;
 use App\Models\Contract;
@@ -21,6 +22,7 @@ class ApproveTimesheetPaymentAction
     public function __construct(
         private readonly OrderFeeCalculator $calculator,
         private readonly EscrowLedgerService $ledger,
+        private readonly IssueInvoiceForPaymentAction $invoices,
     ) {}
 
     public function execute(Contract $contract, ContractTimesheet $timesheet, User $buyer, ?string $reviewNote = null): ContractTimesheet
@@ -89,6 +91,8 @@ class ApproveTimesheetPaymentAction
                 'approved_at' => $now,
                 'paid_at' => $now,
             ])->save();
+
+            $this->invoices->execute($payment);
 
             return $lockedTs;
         });

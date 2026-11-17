@@ -113,6 +113,8 @@ class OrderPresenter
                 'payment_status' => $order->latestPayment?->status->value,
                 'payment_status_label' => $order->latestPayment?->status->label(),
                 'gateway' => $order->latestPayment?->gateway,
+                'invoice_id' => $order->latestPayment?->invoice?->id,
+                'invoice_number' => $order->latestPayment?->invoice?->invoice_number,
             ],
             'extras_snapshot' => $order->extras_snapshot ?? [],
             'requirements_snapshot' => $order->requirements_snapshot ?? [],

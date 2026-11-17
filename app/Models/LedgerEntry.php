@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $order_id
  * @property int|null $contract_id
  * @property int|null $payment_id
+ * @property int|null $related_entry_id
  * @property LedgerDirection $direction
  * @property LedgerBucket $bucket
  * @property LedgerEntryType $entry_type
@@ -34,6 +35,7 @@ class LedgerEntry extends Model
         'order_id',
         'contract_id',
         'payment_id',
+        'related_entry_id',
         'direction',
         'bucket',
         'entry_type',

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Contracts;
 
+use App\Actions\Billing\IssueInvoiceForPaymentAction;
 use App\Enums\MilestoneStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Contract;
@@ -21,6 +22,7 @@ class FundMilestoneAction
     public function __construct(
         private readonly OrderFeeCalculator $calculator,
         private readonly EscrowLedgerService $ledger,
+        private readonly IssueInvoiceForPaymentAction $invoices,
     ) {}
 
     public function execute(Contract $contract, ContractMilestone $milestone, User $buyer): ContractMilestone
@@ -77,6 +79,8 @@ class FundMilestoneAction
                 'status' => MilestoneStatus::Funded,
                 'funded_at' => $now,
             ])->save();
+
+            $this->invoices->execute($payment);
 
             return $lockedMilestone;
         });

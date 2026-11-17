@@ -92,7 +92,7 @@ class OrderController extends Controller
             'buyer:id,name,username,avatar_path,country_code',
             'seller:id,name,username,avatar_path,country_code',
             'gig.media' => fn ($q) => $q->where('type', GigMediaType::Image->value)->orderBy('sort_order'),
-            'latestPayment',
+            'latestPayment.invoice:id,payment_id,invoice_number',
             'requirementAnswers',
             'deliveries',
             'revisions',

@@ -66,6 +66,9 @@ export default function BuyerDashboard({ stats, recentOrders = [] }: { stats: Bu
                         <Button variant="outline" asChild>
                             <Link href={route('contracts.index')}>Contracts</Link>
                         </Button>
+                        <Button variant="outline" asChild>
+                            <Link href={route('billing.index')}>Billing</Link>
+                        </Button>
                         <Button asChild className="bg-brand-600 hover:bg-brand-700 shadow-glow text-white">
                             <Link href={route('home')}>
                                 <Compass className="size-4" />

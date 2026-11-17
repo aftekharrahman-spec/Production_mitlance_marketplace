@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Marketplace;
 
+use App\Actions\Billing\IssueInvoiceForPaymentAction;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ConnectsTransaction;
@@ -51,6 +52,7 @@ class ConnectsController extends Controller
         Request $request,
         ConnectsService $connects,
         EscrowLedgerService $ledger,
+        IssueInvoiceForPaymentAction $invoices,
     ): RedirectResponse {
         $data = $request->validate([
             'bundle_key' => ['required', 'string'],
@@ -64,7 +66,7 @@ class ConnectsController extends Controller
         /** @var User $seller */
         $seller = $request->user();
 
-        DB::transaction(function () use ($seller, $bundle, $connects, $ledger) {
+        DB::transaction(function () use ($seller, $bundle, $connects, $ledger, $invoices) {
             /** @var Payment $payment */
             $payment = Payment::query()->create([
                 'order_id' => null,
@@ -88,6 +90,21 @@ class ConnectsController extends Controller
                 description: "Purchased {$bundle['label']}",
                 refType: Payment::class,
                 refId: $payment->id,
+            );
+
+            $invoices->execute(
+                payment: $payment,
+                counterpartyId: null,
+                subtotalCents: $bundle['price_cents'],
+                feeCents: 0,
+                customLines: [
+                    [
+                        'description' => "Connects Bundle: {$bundle['label']} ({$bundle['connects']} Connects)",
+                        'qty' => 1,
+                        'unit_cents' => $bundle['price_cents'],
+                        'total_cents' => $bundle['price_cents'],
+                    ],
+                ],
             );
         });
 

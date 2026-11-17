@@ -1,5 +1,6 @@
 import { LogoMark } from '@/components/app-logo';
 import AppearanceToggleDropdown from '@/components/appearance-dropdown';
+import { CurrencySwitcher } from '@/components/currency-switcher';
 import { NotificationsDropdown } from '@/components/notifications-dropdown';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -12,7 +13,7 @@ import { useInitials } from '@/hooks/use-initials';
 import { ease, spring } from '@/lib/motion';
 import { type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
-import { ArrowRight, Globe, Menu, Search, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Menu, Search, ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState } from 'react';
 
@@ -98,9 +99,8 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                     )}
 
                     <div className="flex items-center gap-2 sm:gap-3">
-                        <div className="text-muted-foreground hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium xl:flex">
-                            <Globe className="text-brand-500 size-3.5" />
-                            <span>EN · USD</span>
+                        <div className="hidden sm:block">
+                            <CurrencySwitcher compact />
                         </div>
 
                         <AppearanceToggleDropdown />

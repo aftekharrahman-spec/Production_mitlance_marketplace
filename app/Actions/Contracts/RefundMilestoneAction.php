@@ -2,6 +2,7 @@
 
 namespace App\Actions\Contracts;
 
+use App\Actions\Billing\IssueInvoiceForPaymentAction;
 use App\Enums\MilestoneStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Contract;
@@ -20,6 +21,7 @@ class RefundMilestoneAction
     public function __construct(
         private readonly EscrowLedgerService $ledger,
         private readonly PaymentGatewayManager $gateways,
+        private readonly IssueInvoiceForPaymentAction $invoices,
     ) {}
 
     public function execute(Contract $contract, ContractMilestone $milestone, User $actor, string $reason): ContractMilestone
@@ -64,6 +66,7 @@ class RefundMilestoneAction
             ])->save();
 
             $this->ledger->recordContractEscrowRefund($lockedContract, $payment, $lockedMilestone->title);
+            $this->invoices->markRefundedForPayment($payment);
 
             $lockedMilestone->forceFill([
                 'status' => MilestoneStatus::Refunded,

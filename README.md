@@ -58,6 +58,13 @@ International freelance services and project marketplace built with **Laravel 12
 - Fixed-price `ContractMilestone` escrow cycle (fund -> submit deliverable -> request revision -> approve & release escrow -> auto-complete) plus milestone escrow refunds
 - Hourly `ContractTimesheet` logging enforcing weekly hour caps and settling approved weekly work diaries through `EscrowLedgerService`
 
+### Phase 6 — Wallet Clearance, Withdrawals, PDF Invoices & Multi-Currency Display
+- Automated clearance maturation (`wallet:settle-clearance` hourly command & `SettleClearedEarningsAction`) transitioning matured escrow credits from `pending_clearance` to `available` via strictly append-only ledger pairs (`related_entry_id`)
+- Seller Earnings & Wallet workspace (`/seller/earnings`) with clearance schedule timeline, payout methods management (`Stripe Connect`, `PayPal`, `Bank Transfer`), and KYC-gated concurrency-locked withdrawal requests (`RequestWithdrawalAction`, seller cancel/reversal)
+- Admin Withdrawals Moderation Queue (`/admin/withdrawals`) under `withdrawals.approve` permission supporting payout remittance settlement (`WithdrawalPaid`) and reason-audited reversals (`WithdrawalReversed`)
+- Buyer Billing & Tax Portal (`/billing`, `/invoices/{invoice}`, `/invoices/{invoice}/download`) with saved VAT ID / billing address, idempotent automatic `Invoice` generation across all 4 payment flows (orders, milestones, timesheets, Connects), refund status sync, and zero-dependency pure-PHP `%PDF-1.4` binary generator (`PurePdfInvoiceRenderer`)
+- Multi-Currency display switcher (`CurrencySeeder`, `CurrencyService`, `POST /currency`, `<CurrencySwitcher />`) supporting 10 active currencies anchored to strict USD integer-cent settlement
+
 ---
 
 ## Local Setup

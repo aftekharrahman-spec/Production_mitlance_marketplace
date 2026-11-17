@@ -7,7 +7,9 @@ use App\Http\Controllers\Admin\FlaggedMessageController;
 use App\Http\Controllers\Admin\GigModerationController;
 use App\Http\Controllers\Admin\KycModerationController;
 use App\Http\Controllers\Admin\TransactionController;
+use App\Http\Controllers\Admin\WithdrawalController as AdminWithdrawalController;
 use App\Http\Controllers\Marketplace\AccountModeController;
+use App\Http\Controllers\Marketplace\BillingController;
 use App\Http\Controllers\Marketplace\BuyerJobController;
 use App\Http\Controllers\Marketplace\CheckoutController;
 use App\Http\Controllers\Marketplace\ConnectsController;
@@ -22,12 +24,14 @@ use App\Http\Controllers\Marketplace\ProposalController;
 use App\Http\Controllers\Marketplace\SavedGigController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Public\CategoryController;
+use App\Http\Controllers\Public\CurrencyController;
 use App\Http\Controllers\Public\GigCatalogController;
 use App\Http\Controllers\Public\GigDetailController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\JobController;
 use App\Http\Controllers\Public\SellerProfileController;
 use App\Http\Controllers\Public\SitemapController;
+use App\Http\Controllers\Seller\EarningsController;
 use App\Http\Controllers\Seller\GigController;
 use App\Http\Controllers\Seller\GigMediaController;
 use App\Http\Controllers\Seller\GigWizardController;
@@ -49,6 +53,7 @@ Route::get('/jobs', [JobController::class, 'index'])->name('jobs.index');
 Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
 Route::get('/categories/{category:slug}/{subcategory:slug?}', [CategoryController::class, 'show'])->name('categories.show');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
+Route::post('/currency', [CurrencyController::class, 'update'])->name('currency.update');
 
 Route::get('/@{username}', [SellerProfileController::class, 'show'])
     ->where('username', '[a-z0-9_]+')
@@ -68,6 +73,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('notifications/summary', [NotificationController::class, 'summary'])->name('notifications.summary');
     Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
     Route::post('notifications/{notificationId}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+
+    Route::get('invoices/{invoice}', [BillingController::class, 'showInvoice'])->name('invoices.show');
+    Route::get('invoices/{invoice}/download', [BillingController::class, 'downloadInvoicePdf'])->name('invoices.download');
 });
 
 /*
@@ -196,7 +204,17 @@ Route::middleware(['auth', 'verified', 'member'])->group(function () {
             Route::get('proposals', [ProposalController::class, 'sellerIndex'])->name('proposals.index');
             Route::get('connects', [ConnectsController::class, 'index'])->name('connects.index');
             Route::post('connects/purchase', [ConnectsController::class, 'purchase'])->name('connects.purchase');
+
+            Route::get('earnings', [EarningsController::class, 'index'])->name('earnings.index');
+            Route::post('withdrawals', [EarningsController::class, 'requestWithdrawal'])->name('withdrawals.store');
+            Route::post('withdrawals/{withdrawal}/cancel', [EarningsController::class, 'cancelWithdrawal'])->name('withdrawals.cancel');
+            Route::post('payout-methods', [EarningsController::class, 'storePayoutMethod'])->name('payout-methods.store');
+            Route::post('payout-methods/{payoutMethod}/default', [EarningsController::class, 'setDefaultPayoutMethod'])->name('payout-methods.default');
+            Route::delete('payout-methods/{payoutMethod}', [EarningsController::class, 'destroyPayoutMethod'])->name('payout-methods.destroy');
         });
+
+    Route::get('billing', [BillingController::class, 'index'])->name('billing.index');
+    Route::put('billing/profile', [BillingController::class, 'updateProfile'])->name('billing.profile.update');
 });
 
 /*
@@ -238,6 +256,12 @@ Route::middleware(['auth', 'verified', 'permission:'.Permission::AccessAdmin->va
 
         Route::middleware('permission:'.Permission::FinanceView->value)->group(function () {
             Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');
+        });
+
+        Route::middleware('permission:'.Permission::WithdrawalsApprove->value)->group(function () {
+            Route::get('withdrawals', [AdminWithdrawalController::class, 'index'])->name('withdrawals.index');
+            Route::post('withdrawals/{withdrawal}/approve', [AdminWithdrawalController::class, 'approveAndPay'])->name('withdrawals.approve');
+            Route::post('withdrawals/{withdrawal}/reject', [AdminWithdrawalController::class, 'reject'])->name('withdrawals.reject');
         });
     });
 

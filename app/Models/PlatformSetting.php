@@ -92,4 +92,19 @@ class PlatformSetting extends Model
             'refund_on_closed_job' => true,
         ], is_array($configured) ? $configured : []);
     }
+
+    /**
+     * @return array{min_withdrawal_cents: int, max_withdrawal_cents: int, payout_fee_cents: int, require_kyc_approved: bool}
+     */
+    public static function withdrawalRules(): array
+    {
+        $configured = self::getValue('withdrawal_rules', []);
+
+        return array_merge([
+            'min_withdrawal_cents' => 2000,
+            'max_withdrawal_cents' => 1000000,
+            'payout_fee_cents' => 0,
+            'require_kyc_approved' => true,
+        ], is_array($configured) ? $configured : []);
+    }
 }

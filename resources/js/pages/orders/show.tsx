@@ -79,6 +79,8 @@ interface OrderWorkspaceProps {
             payment_status: string | null;
             payment_status_label: string | null;
             gateway: string | null;
+            invoice_id?: number | null;
+            invoice_number?: string | null;
         };
         extras_snapshot: { id: number; title: string; price_cents: number; extra_days: number }[];
         requirements_snapshot: RequirementSpec[];
@@ -325,6 +327,15 @@ export default function OrderWorkspace({ order }: OrderWorkspaceProps) {
                                             <Badge variant="outline" className="gap-1 border-emerald-500/40 text-emerald-600 dark:text-emerald-400">
                                                 <Lock className="size-3" /> Escrow: {order.financials.payment_status_label}
                                             </Badge>
+                                        )}
+                                        {order.financials.invoice_id && (
+                                            <a
+                                                href={route('invoices.download', order.financials.invoice_id)}
+                                                className="border-border hover:border-brand-500/50 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors"
+                                            >
+                                                <Download className="size-3" />
+                                                {order.financials.invoice_number ?? 'Invoice PDF'}
+                                            </a>
                                         )}
                                     </div>
                                     <h1 className="font-display mt-1.5 text-xl font-bold sm:text-2xl">{order.gig.title}</h1>

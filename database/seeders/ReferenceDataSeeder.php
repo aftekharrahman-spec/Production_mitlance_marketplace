@@ -14,6 +14,7 @@ class ReferenceDataSeeder extends Seeder
         $this->call([
             RolesAndPermissionsSeeder::class,
             TaxonomySeeder::class,
+            CurrencySeeder::class,
         ]);
     }
 }

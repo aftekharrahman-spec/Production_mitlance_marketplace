@@ -91,6 +91,12 @@ export default function SellerDashboard({
                             </Link>
                         </Button>
                         <Button variant="outline" asChild>
+                            <Link href={route('seller.earnings.index')}>
+                                <BadgeDollarSign className="size-4" />
+                                Earnings
+                            </Link>
+                        </Button>
+                        <Button variant="outline" asChild>
                             <Link href={route('seller.orders.index')}>
                                 <ShoppingBag className="size-4" />
                                 Orders ({stats.activeOrders})

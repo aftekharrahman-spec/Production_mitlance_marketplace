@@ -2,6 +2,7 @@
 
 namespace App\Actions\Orders;
 
+use App\Actions\Billing\IssueInvoiceForPaymentAction;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
@@ -17,6 +18,7 @@ class CancelOrderAction
     public function __construct(
         private readonly EscrowLedgerService $ledger,
         private readonly PaymentGatewayManager $gateways,
+        private readonly IssueInvoiceForPaymentAction $invoices,
     ) {}
 
     public function execute(Order $order, ?int $actorId, string $reason): Order
@@ -54,6 +56,7 @@ class CancelOrderAction
                 ])->save();
 
                 $this->ledger->recordEscrowRefund($locked, $capturedPayment);
+                $this->invoices->markRefundedForPayment($capturedPayment);
             }
 
             $locked->forceFill([

@@ -21,6 +21,8 @@ class Wallet extends Model
 
     public const SYSTEM_REVENUE = 'platform_revenue';
 
+    public const SYSTEM_PAYOUTS = 'platform_payouts';
+
     protected $fillable = [
         'user_id',
         'account_code',

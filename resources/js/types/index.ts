@@ -52,12 +52,25 @@ export interface NotificationItem {
     created_at: string | null;
 }
 
+export interface CurrencyOption {
+    code: string;
+    name: string;
+    symbol: string;
+    rate: number;
+    decimals: number;
+}
+
+export interface CurrencyState extends CurrencyOption {
+    available: CurrencyOption[];
+}
+
 export interface SharedData {
     name: string;
     auth: Auth;
     unreadCounts?: UnreadCounts;
     recentNotifications?: NotificationItem[];
     flash: Flash;
+    currency?: CurrencyState;
     ziggy: { location: string; url: string; [key: string]: unknown };
     [key: string]: unknown;
 }
