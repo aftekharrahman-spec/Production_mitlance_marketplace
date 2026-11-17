@@ -1,9 +1,11 @@
+import { Badge } from '@/components/ui/badge';
 import { DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { UserInfo } from '@/components/user-info';
+import { useAuth } from '@/hooks/use-auth';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { type User } from '@/types';
 import { Link } from '@inertiajs/react';
-import { LogOut, Settings } from 'lucide-react';
+import { LayoutGrid, LogOut, Settings, ShieldCheck } from 'lucide-react';
 
 interface UserMenuContentProps {
     user: User;
@@ -11,6 +13,19 @@ interface UserMenuContentProps {
 
 export function UserMenuContent({ user }: UserMenuContentProps) {
     const cleanup = useMobileNavigation();
+    const { hasRole } = useAuth();
+
+    const roleLabel = hasRole('super_admin')
+        ? 'Super Admin'
+        : hasRole('admin')
+          ? 'Admin'
+          : hasRole('support')
+            ? 'Support'
+            : user.active_mode === 'seller'
+              ? 'Seller'
+              : 'Buyer';
+
+    const homeUrl = hasRole('super_admin', 'admin') ? route('admin.dashboard') : hasRole('support') ? route('support.dashboard') : route('dashboard');
 
     return (
         <>
@@ -18,11 +33,23 @@ export function UserMenuContent({ user }: UserMenuContentProps) {
                 <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                     <UserInfo user={user} showEmail={true} />
                 </div>
+                <div className="flex items-center justify-between px-2 pb-1.5">
+                    {user.username && <span className="text-muted-foreground text-xs">@{user.username}</span>}
+                    <Badge variant="secondary" className="ml-auto text-[10px] font-semibold">
+                        {roleLabel}
+                    </Badge>
+                </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
                 <DropdownMenuItem asChild>
-                    <Link className="block w-full" href={route('profile.edit')} as="button" prefetch onClick={cleanup}>
+                    <Link className="block w-full" href={homeUrl} prefetch onClick={cleanup}>
+                        {user.is_staff ? <ShieldCheck className="mr-2" /> : <LayoutGrid className="mr-2" />}
+                        Dashboard
+                    </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                    <Link className="block w-full" href={route('profile.edit')} prefetch onClick={cleanup}>
                         <Settings className="mr-2" />
                         Settings
                     </Link>

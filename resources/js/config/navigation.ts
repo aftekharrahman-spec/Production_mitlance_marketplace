@@ -1,0 +1,144 @@
+import { type AccountMode, type NavGroup, type Panel } from '@/types';
+import {
+    BadgeDollarSign,
+    BarChart3,
+    Briefcase,
+    FileSearch,
+    FolderTree,
+    Gavel,
+    Heart,
+    Inbox,
+    LayoutGrid,
+    LifeBuoy,
+    Megaphone,
+    MessagesSquare,
+    Package,
+    ScrollText,
+    Settings2,
+    ShieldCheck,
+    ShoppingBag,
+    Sparkles,
+    Star,
+    Ticket,
+    UserCog,
+    Users,
+    Wallet,
+} from 'lucide-react';
+
+/**
+ * Sidebar navigation per panel. Items flagged `soon` belong to later roadmap phases
+ * and render disabled until their routes exist. `permission` hides items the user can't use.
+ */
+export const buyerNav: NavGroup[] = [
+    {
+        title: 'Overview',
+        items: [
+            { title: 'Dashboard', url: '/dashboard', icon: LayoutGrid },
+            { title: 'Messages', url: '/inbox', icon: MessagesSquare, soon: true },
+        ],
+    },
+    {
+        title: 'Buying',
+        items: [
+            { title: 'Orders', url: '/orders', icon: ShoppingBag, soon: true },
+            { title: 'My Jobs', url: '/jobs/mine', icon: Briefcase, soon: true },
+            { title: 'Saved', url: '/saved', icon: Heart, soon: true },
+            { title: 'Billing', url: '/billing', icon: Wallet, soon: true },
+        ],
+    },
+    {
+        title: 'Help',
+        items: [{ title: 'Support', url: '/help', icon: LifeBuoy, soon: true }],
+    },
+];
+
+export const sellerNav: NavGroup[] = [
+    {
+        title: 'Overview',
+        items: [
+            { title: 'Dashboard', url: '/dashboard', icon: LayoutGrid },
+            { title: 'Messages', url: '/inbox', icon: MessagesSquare, soon: true },
+        ],
+    },
+    {
+        title: 'Selling',
+        items: [
+            { title: 'Gigs', url: '/seller/gigs', icon: Package, soon: true },
+            { title: 'Orders', url: '/seller/orders', icon: ShoppingBag, soon: true },
+            { title: 'Find Work', url: '/jobs', icon: FileSearch, soon: true },
+            { title: 'Proposals', url: '/seller/proposals', icon: ScrollText, soon: true },
+        ],
+    },
+    {
+        title: 'Business',
+        items: [
+            { title: 'Earnings', url: '/seller/earnings', icon: BadgeDollarSign, soon: true },
+            { title: 'Analytics', url: '/seller/analytics', icon: BarChart3, soon: true },
+            { title: 'Reviews', url: '/seller/reviews', icon: Star, soon: true },
+        ],
+    },
+];
+
+export const supportNav: NavGroup[] = [
+    {
+        title: 'Desk',
+        items: [
+            { title: 'Overview', url: '/support', icon: LayoutGrid },
+            { title: 'Tickets', url: '/support/tickets', icon: Ticket, soon: true },
+            { title: 'Live Chat', url: '/support/chat', icon: Inbox, soon: true },
+            { title: 'Disputes', url: '/support/disputes', icon: Gavel, soon: true },
+        ],
+    },
+    {
+        title: 'Lookup',
+        items: [{ title: 'Users', url: '/support/users', icon: Users, soon: true }],
+    },
+];
+
+export const adminNav: NavGroup[] = [
+    {
+        title: 'Overview',
+        items: [
+            { title: 'Dashboard', url: '/admin', icon: LayoutGrid },
+            { title: 'Support Desk', url: '/support', icon: LifeBuoy, permission: 'support.access' },
+        ],
+    },
+    {
+        title: 'Marketplace',
+        items: [
+            { title: 'Users', url: '/admin/users', icon: Users, permission: 'users.view', soon: true },
+            { title: 'Verifications', url: '/admin/kyc', icon: ShieldCheck, permission: 'kyc.review', soon: true },
+            { title: 'Gigs', url: '/admin/gigs', icon: Package, permission: 'gigs.moderate', soon: true },
+            { title: 'Jobs', url: '/admin/jobs', icon: Briefcase, permission: 'jobs.moderate', soon: true },
+            { title: 'Categories', url: '/admin/categories', icon: FolderTree, permission: 'categories.manage', soon: true },
+        ],
+    },
+    {
+        title: 'Finance',
+        items: [
+            { title: 'Transactions', url: '/admin/transactions', icon: BadgeDollarSign, permission: 'finance.view', soon: true },
+            { title: 'Withdrawals', url: '/admin/withdrawals', icon: Wallet, permission: 'withdrawals.approve', soon: true },
+        ],
+    },
+    {
+        title: 'Platform',
+        items: [
+            { title: 'Content', url: '/admin/content', icon: Megaphone, permission: 'content.manage', soon: true },
+            { title: 'Staff & Roles', url: '/admin/staff', icon: UserCog, permission: 'staff.manage', soon: true },
+            { title: 'Audit Log', url: '/admin/audit', icon: ScrollText, permission: 'audit.view', soon: true },
+            { title: 'Settings', url: '/admin/settings', icon: Settings2, permission: 'settings.manage', soon: true },
+        ],
+    },
+];
+
+export function navFor(panel: Panel, mode: AccountMode): NavGroup[] {
+    if (panel === 'admin') return adminNav;
+    if (panel === 'support') return supportNav;
+    return mode === 'seller' ? sellerNav : buyerNav;
+}
+
+export const panelMeta: Record<Panel, { home: string; label: string; icon: typeof Sparkles }> = {
+    member: { home: '/dashboard', label: 'Marketplace', icon: Sparkles },
+    support: { home: '/support', label: 'Support Desk', icon: LifeBuoy },
+    admin: { home: '/admin', label: 'Admin Console', icon: ShieldCheck },
+};

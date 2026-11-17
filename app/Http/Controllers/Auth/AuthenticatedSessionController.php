@@ -21,6 +21,13 @@ class AuthenticatedSessionController extends Controller
         return Inertia::render('auth/login', [
             'canResetPassword' => Route::has('password.request'),
             'status' => $request->session()->get('status'),
+            'demoAccounts' => app()->isLocal() ? [
+                ['role' => 'Super Admin', 'email' => 'superadmin@hirely.test', 'badge' => 'Full Control'],
+                ['role' => 'Admin', 'email' => 'admin@hirely.test', 'badge' => 'Moderation'],
+                ['role' => 'Support', 'email' => 'support@hirely.test', 'badge' => 'Help Desk'],
+                ['role' => 'Seller', 'email' => 'seller@hirely.test', 'badge' => 'Freelancer'],
+                ['role' => 'Buyer', 'email' => 'buyer@hirely.test', 'badge' => 'Client'],
+            ] : [],
         ]);
     }
 
@@ -33,7 +40,7 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        return redirect()->intended(route($request->user()->homeRoute(), absolute: false));
     }
 
     /**

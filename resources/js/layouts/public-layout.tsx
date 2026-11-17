@@ -1,0 +1,266 @@
+import { LogoMark } from '@/components/app-logo';
+import AppearanceToggleDropdown from '@/components/appearance-dropdown';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { UserMenuContent } from '@/components/user-menu-content';
+import { useInitials } from '@/hooks/use-initials';
+import { ease, spring } from '@/lib/motion';
+import { type SharedData } from '@/types';
+import { Link, usePage } from '@inertiajs/react';
+import { ArrowRight, Globe, Menu, ShieldCheck } from 'lucide-react';
+import { motion } from 'motion/react';
+import { useState } from 'react';
+
+interface PublicLayoutProps {
+    children: React.ReactNode;
+}
+
+const navLinks = [
+    { label: 'Explore Services', href: '#categories' },
+    { label: 'Find Work', href: '#models' },
+    { label: 'How Escrow Works', href: '#escrow' },
+    { label: 'Enterprise', href: '#cta' },
+];
+
+export default function PublicLayout({ children }: PublicLayoutProps) {
+    const { auth, roles } = usePage<{ auth: SharedData['auth']; roles?: SharedData['auth']['roles'] }>().props;
+    const user = auth?.user;
+    const userRoles = auth?.roles ?? roles ?? [];
+    const getInitials = useInitials();
+    const [mobileOpen, setMobileOpen] = useState(false);
+
+    const dashboardHref =
+        userRoles.includes('super_admin') || userRoles.includes('admin')
+            ? route('admin.dashboard')
+            : userRoles.includes('support')
+              ? route('support.dashboard')
+              : route('dashboard');
+
+    return (
+        <div className="bg-background text-foreground selection:bg-brand-500/20 relative flex min-h-screen flex-col">
+            {/* Sticky Glass Header */}
+            <motion.header
+                initial={{ y: -16, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ duration: 0.5, ease: ease.out }}
+                className="border-border/60 bg-background/75 sticky top-0 z-40 border-b backdrop-blur-xl"
+            >
+                <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+                    <div className="flex items-center gap-8">
+                        <Link href={route('home')} className="group flex items-center gap-2.5">
+                            <motion.div whileHover={{ scale: 1.05, rotate: -3 }} transition={spring.snappy}>
+                                <LogoMark className="size-9" />
+                            </motion.div>
+                            <div className="flex items-center gap-2">
+                                <span className="font-display text-lg font-bold tracking-tight">Hirely</span>
+                                <Badge variant="secondary" className="hidden text-[10px] font-semibold uppercase sm:inline-flex">
+                                    Global
+                                </Badge>
+                            </div>
+                        </Link>
+
+                        <nav className="hidden items-center gap-6 text-sm font-medium md:flex">
+                            {navLinks.map((item) => (
+                                <a key={item.label} href={item.href} className="text-muted-foreground hover:text-foreground transition-colors">
+                                    {item.label}
+                                </a>
+                            ))}
+                        </nav>
+                    </div>
+
+                    <div className="flex items-center gap-2 sm:gap-3">
+                        <div className="text-muted-foreground hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium lg:flex">
+                            <Globe className="text-brand-500 size-3.5" />
+                            <span>EN · USD</span>
+                        </div>
+
+                        <AppearanceToggleDropdown />
+
+                        {user ? (
+                            <div className="flex items-center gap-2">
+                                <Button size="sm" variant="outline" asChild className="hidden sm:inline-flex">
+                                    <Link href={dashboardHref}>
+                                        Dashboard
+                                        <ArrowRight className="size-3.5" />
+                                    </Link>
+                                </Button>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <button
+                                            type="button"
+                                            className="ring-border hover:ring-brand-500/60 flex items-center gap-2 rounded-full p-0.5 ring-1 transition"
+                                        >
+                                            <Avatar className="size-8">
+                                                <AvatarImage src={user.avatar ?? undefined} alt={user.name} />
+                                                <AvatarFallback className="bg-brand-500/15 text-brand-600 dark:text-brand-300 text-xs font-semibold">
+                                                    {getInitials(user.name)}
+                                                </AvatarFallback>
+                                            </Avatar>
+                                        </button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent className="w-56" align="end">
+                                        <UserMenuContent user={user} />
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </div>
+                        ) : (
+                            <div className="hidden items-center gap-2 sm:flex">
+                                <Button variant="ghost" size="sm" asChild>
+                                    <Link href={route('login')}>Sign in</Link>
+                                </Button>
+                                <Button size="sm" asChild className="bg-brand-600 hover:bg-brand-700 shadow-glow text-white">
+                                    <Link href={route('register')}>
+                                        Join Hirely
+                                        <ArrowRight className="size-3.5" />
+                                    </Link>
+                                </Button>
+                            </div>
+                        )}
+
+                        {/* Mobile Sheet */}
+                        <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+                            <SheetTrigger asChild>
+                                <Button variant="ghost" size="icon" className="md:hidden">
+                                    <Menu className="size-5" />
+                                    <span className="sr-only">Open menu</span>
+                                </Button>
+                            </SheetTrigger>
+                            <SheetContent side="right" className="w-72">
+                                <SheetHeader>
+                                    <SheetTitle className="flex items-center gap-2 text-left">
+                                        <LogoMark className="size-7" />
+                                        <span className="font-display">Hirely</span>
+                                    </SheetTitle>
+                                </SheetHeader>
+                                <div className="mt-6 flex flex-col gap-3">
+                                    {navLinks.map((item) => (
+                                        <a
+                                            key={item.label}
+                                            href={item.href}
+                                            onClick={() => setMobileOpen(false)}
+                                            className="hover:bg-accent rounded-lg px-3 py-2 text-sm font-medium"
+                                        >
+                                            {item.label}
+                                        </a>
+                                    ))}
+                                    <div className="my-2 border-t" />
+                                    {user ? (
+                                        <Button asChild onClick={() => setMobileOpen(false)}>
+                                            <Link href={dashboardHref}>Go to Dashboard</Link>
+                                        </Button>
+                                    ) : (
+                                        <>
+                                            <Button variant="outline" asChild>
+                                                <Link href={route('login')}>Sign in</Link>
+                                            </Button>
+                                            <Button asChild className="bg-brand-600 hover:bg-brand-700 text-white">
+                                                <Link href={route('register')}>Join Hirely</Link>
+                                            </Button>
+                                        </>
+                                    )}
+                                </div>
+                            </SheetContent>
+                        </Sheet>
+                    </div>
+                </div>
+            </motion.header>
+
+            <main className="flex-1">{children}</main>
+
+            {/* Footer */}
+            <footer className="border-border/70 bg-muted/30 border-t">
+                <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+                    <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="space-y-3">
+                            <div className="flex items-center gap-2.5">
+                                <LogoMark className="size-8" />
+                                <span className="font-display text-base font-bold">Hirely</span>
+                            </div>
+                            <p className="text-muted-foreground text-sm leading-relaxed">
+                                The international dual-model freelance marketplace combining instant service Gigs with milestone &amp; hourly
+                                contracts.
+                            </p>
+                            <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                                <ShieldCheck className="size-4 text-emerald-500" />
+                                <span>Escrow protected worldwide</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 className="mb-3 text-xs font-semibold tracking-wider uppercase">Categories</h3>
+                            <ul className="text-muted-foreground space-y-2 text-sm">
+                                <li>
+                                    <a href="#categories" className="hover:text-foreground">
+                                        Design &amp; Creative
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="#categories" className="hover:text-foreground">
+                                        Programming &amp; Tech
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="#categories" className="hover:text-foreground">
+                                        AI &amp; Automation
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="#categories" className="hover:text-foreground">
+                                        Digital Marketing
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div>
+                            <h3 className="mb-3 text-xs font-semibold tracking-wider uppercase">For Talent &amp; Clients</h3>
+                            <ul className="text-muted-foreground space-y-2 text-sm">
+                                <li>
+                                    <Link href={route('register')} className="hover:text-foreground">
+                                        Become a Seller
+                                    </Link>
+                                </li>
+                                <li>
+                                    <Link href={route('register')} className="hover:text-foreground">
+                                        Hire Freelancers
+                                    </Link>
+                                </li>
+                                <li>
+                                    <a href="#escrow" className="hover:text-foreground">
+                                        Escrow Protection
+                                    </a>
+                                </li>
+                                <li>
+                                    <Link href={route('login')} className="hover:text-foreground">
+                                        Resolution &amp; Support
+                                    </Link>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div>
+                            <h3 className="mb-3 text-xs font-semibold tracking-wider uppercase">Platform</h3>
+                            <ul className="text-muted-foreground space-y-2 text-sm">
+                                <li>English (Global) · USD</li>
+                                <li>Multi-role RBAC Architecture</li>
+                                <li>Laravel 12 · React · Motion</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div className="border-border/60 text-muted-foreground mt-10 flex flex-col items-center justify-between gap-4 border-t pt-6 text-xs sm:flex-row">
+                        <p>&copy; {new Date().getFullYear()} Hirely Marketplace. All rights reserved.</p>
+                        <div className="flex items-center gap-4">
+                            <span>Terms</span>
+                            <span>Privacy</span>
+                            <span>Trust &amp; Safety</span>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    );
+}
