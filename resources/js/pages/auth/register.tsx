@@ -339,15 +339,13 @@ export default function Register({
             .slice(0, 30);
 
     const profileHost = typeof window !== 'undefined' ? window.location.host : 'mitlance.com';
-    const googleUrl = `${route('auth.google.redirect')}?intent=${encodeURIComponent(data.intent)}${data.referral_code ? `&ref=${encodeURIComponent(data.referral_code)}` : ''
-        }`;
+    const googleUrl = `${route('auth.google.redirect')}?intent=${encodeURIComponent(data.intent)}${
+        data.referral_code ? `&ref=${encodeURIComponent(data.referral_code)}` : ''
+    }`;
 
     if (!registrationsOpen) {
         return (
-            <AuthLayout
-                title="Registrations Temporarily Paused"
-                description="New member signups are currently disabled by site administrators."
-            >
+            <AuthLayout title="Registrations Temporarily Paused" description="New member signups are currently disabled by site administrators.">
                 <Head title="Registrations Paused — Mitlance" />
                 <div className="space-y-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 text-center">
                     <AlertCircle className="mx-auto size-8 text-amber-600 dark:text-amber-400" />
@@ -455,7 +453,7 @@ export default function Register({
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    className="h-10 w-full justify-center gap-2.5 border-border/80 bg-background font-semibold shadow-xs transition hover:bg-accent/60"
+                                    className="border-border/80 bg-background hover:bg-accent/60 h-10 w-full justify-center gap-2.5 font-semibold shadow-xs transition"
                                     asChild
                                 >
                                     <a href={googleUrl}>
@@ -471,7 +469,7 @@ export default function Register({
                                     type="button"
                                     variant="outline"
                                     onClick={() => setGoogleNotice(true)}
-                                    className="h-10 w-full justify-center gap-2.5 border-border/80 bg-background font-semibold shadow-xs transition hover:bg-accent/60"
+                                    className="border-border/80 bg-background hover:bg-accent/60 h-10 w-full justify-center gap-2.5 font-semibold shadow-xs transition"
                                 >
                                     <GoogleGlyph />
                                     <span>Sign up with Google</span>
@@ -551,7 +549,10 @@ export default function Register({
                                 />
                             </div>
                             <p className="text-muted-foreground text-xs">
-                                Public profile: <span className="text-foreground font-medium">{profileHost}/@{data.username || 'username'}</span>
+                                Public profile:{' '}
+                                <span className="text-foreground font-medium">
+                                    {profileHost}/@{data.username || 'username'}
+                                </span>
                             </p>
                             {usernameCheck.message && !usernameCheck.available && (
                                 <p className="text-xs text-rose-600 dark:text-rose-400">{usernameCheck.message}</p>
@@ -608,7 +609,7 @@ export default function Register({
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="grid gap-1.5">
                                 <Label htmlFor="country_code" className="flex items-center gap-1.5 text-xs">
-                                    <Globe2 className="size-3.5 text-muted-foreground" /> Country
+                                    <Globe2 className="text-muted-foreground size-3.5" /> Country
                                 </Label>
                                 <select
                                     id="country_code"
@@ -719,18 +720,36 @@ export default function Register({
                                     ))}
                                 </div>
                                 <div className="grid grid-cols-2 gap-1 text-[11px]">
-                                    <span className={cn('flex items-center gap-1', passwordMetrics.hasLength ? 'text-emerald-600' : 'text-muted-foreground')}>
+                                    <span
+                                        className={cn(
+                                            'flex items-center gap-1',
+                                            passwordMetrics.hasLength ? 'text-emerald-600' : 'text-muted-foreground',
+                                        )}
+                                    >
                                         <Check className="size-3" /> {passwordPolicy.minLength}+ characters
                                     </span>
                                     <span
-                                        className={cn('flex items-center gap-1', passwordMetrics.hasMixedCase ? 'text-emerald-600' : 'text-muted-foreground')}
+                                        className={cn(
+                                            'flex items-center gap-1',
+                                            passwordMetrics.hasMixedCase ? 'text-emerald-600' : 'text-muted-foreground',
+                                        )}
                                     >
                                         <Check className="size-3" /> Upper &amp; lowercase
                                     </span>
-                                    <span className={cn('flex items-center gap-1', passwordMetrics.hasNumber ? 'text-emerald-600' : 'text-muted-foreground')}>
+                                    <span
+                                        className={cn(
+                                            'flex items-center gap-1',
+                                            passwordMetrics.hasNumber ? 'text-emerald-600' : 'text-muted-foreground',
+                                        )}
+                                    >
                                         <Check className="size-3" /> Contains number
                                     </span>
-                                    <span className={cn('flex items-center gap-1', passwordMetrics.hasSymbol ? 'text-emerald-600' : 'text-muted-foreground')}>
+                                    <span
+                                        className={cn(
+                                            'flex items-center gap-1',
+                                            passwordMetrics.hasSymbol ? 'text-emerald-600' : 'text-muted-foreground',
+                                        )}
+                                    >
                                         <Check className="size-3" /> Special character
                                     </span>
                                 </div>

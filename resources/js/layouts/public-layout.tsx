@@ -8,7 +8,6 @@ import { NotificationsDropdown } from '@/components/notifications-dropdown';
 import { ImpersonationBanner } from '@/components/support/impersonation-banner';
 import { LiveChatWidget } from '@/components/support/live-chat-widget';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
@@ -87,12 +86,7 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                                 <LogoMark className="size-9" />
                             </motion.div>
                             <div className="leading-tight">
-                                <div className="flex items-center gap-2">
-                                    <BrandWordmark className="text-lg" />
-                                    <Badge variant="secondary" className="hidden text-[10px] font-semibold uppercase sm:inline-flex">
-                                        Global
-                                    </Badge>
-                                </div>
+                                <BrandWordmark className="block text-lg" />
                                 <span className="text-muted-foreground hidden text-[9px] font-semibold tracking-[0.16em] uppercase sm:block">
                                     Connect · Collaborate · Create
                                 </span>

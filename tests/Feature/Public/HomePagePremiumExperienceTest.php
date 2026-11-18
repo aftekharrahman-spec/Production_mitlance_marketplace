@@ -69,20 +69,21 @@ test('homepage controller passes topSellers, livePulseItems, featuredGigs, and p
         );
 });
 
-test('welcome page and stylesheet include news-ticker scroller, dual-direction infinite marquees, floating Framer Motion cards, and interactive workflow switcher', function () {
+test('welcome page implements minimal Fiverr/Upwork editorial marketplace layout without AI gradient clutter', function () {
     $welcome = File::get(resource_path('js/pages/welcome.tsx'));
     $css = File::get(resource_path('css/app.css'));
 
     expect($welcome)
-        ->toContain('Live Marketplace Pulse News Ticker')
-        ->toContain('animate-marquee-fast')
-        ->toContain('animate-marquee-reverse')
-        ->toContain('pause-on-hover')
-        ->toContain('spotlight-talent')
-        ->toContain('workflow-role-pill');
+        ->toContain('Find the right freelance talent, right away.')
+        ->toContain('Explore by category')
+        ->toContain('Popular services')
+        ->toContain('How Mitlance works')
+        ->toContain('animate-marquee pause-on-hover')
+        ->toContain('workflow-role-pill')
+        ->not->toContain('text-gradient')
+        ->not->toContain('Live Marketplace Pulse News Ticker');
 
     expect($css)
-        ->toContain('--animate-marquee-reverse')
-        ->toContain('@keyframes marquee-reverse')
+        ->toContain('--animate-marquee')
         ->toContain('.pause-on-hover:hover');
 });
