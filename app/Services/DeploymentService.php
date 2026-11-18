@@ -178,7 +178,11 @@ class DeploymentService
             }
 
             if ($runOptimize) {
-                $outputLines[] = '==> Step 2: Clearing stale caches & restarting queue workers...';
+                $outputLines[] = '==> Step 2: Clearing stale caches, stripping hot-reload marker & restarting queue workers...';
+                if (app()->isProduction() && is_file(public_path('hot'))) {
+                    @unlink(public_path('hot'));
+                    $outputLines[] = 'Removed stale public/hot Vite dev marker in production.';
+                }
                 Artisan::call('optimize:clear');
                 $optOut = trim(Artisan::output());
                 if ($optOut !== '') {

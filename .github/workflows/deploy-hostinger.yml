@@ -64,6 +64,7 @@ jobs:
               --exclude='node_modules' \
               --exclude='vendor' \
               --exclude='.env' \
+              --exclude='public/hot' \
               --exclude='bootstrap/cache/*.php' \
               --exclude='database/*.sqlite' \
               --exclude='storage' \
@@ -117,7 +118,7 @@ jobs:
             "export TARGET_DIR='${HOSTINGER_TARGET_DIR}' PHP_BIN='${PHP_BIN}' COMPOSER_BIN='${COMPOSER_BIN}' COMMIT_SHA='${COMMIT_SHA}' COMMIT_ACTOR='${COMMIT_ACTOR}' DB_NAME='${DB_NAME}' DB_USER='${DB_USER}' DB_PASS_B64='${DB_PASS_B64}' APP_URL_VAL='${HOSTINGER_APP_URL}'; \
              cd \"\$TARGET_DIR\" && \
              tar -xzf release.tar.gz && \
-             rm -f release.tar.gz && \
+             rm -f release.tar.gz public/hot && \
              mkdir -p storage/framework/views storage/framework/cache/data storage/framework/sessions storage/logs storage/app/public storage/app/private bootstrap/cache && \
              rm -f bootstrap/cache/*.php && \
              chmod -R 775 storage bootstrap/cache && \
