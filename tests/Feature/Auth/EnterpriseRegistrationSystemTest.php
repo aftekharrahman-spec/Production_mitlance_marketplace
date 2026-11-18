@@ -181,6 +181,7 @@ test('google OAuth 2.0 flow creates a verified seller account on callback and lo
             'email' => 'google.creator@gmail.com',
             'email_verified' => true,
             'name' => 'Google Creator',
+            'picture' => 'https://lh3.googleusercontent.com/a/mock-avatar',
         ], 200),
     ]);
 
@@ -200,7 +201,15 @@ test('google OAuth 2.0 flow creates a verified seller account on callback and lo
 
     expect($googleUser->google_id)->toBe('google-sub-99887766')
         ->and($googleUser->auth_provider)->toBe('google')
+        ->and($googleUser->avatar)->toBe('https://lh3.googleusercontent.com/a/mock-avatar')
         ->and($googleUser->hasVerifiedEmail())->toBeTrue()
         ->and($googleUser->hasAllRoles([Role::Buyer->value, Role::Seller->value]))->toBeTrue()
         ->and($googleUser->active_mode)->toBe(AccountMode::Seller);
+});
+
+test('google OAuth redirect shows friendly error notice when not configured yet', function () {
+    $this->from('/register')
+        ->get(route('auth.google.redirect'))
+        ->assertRedirect('/register')
+        ->assertSessionHas('error');
 });

@@ -40,6 +40,7 @@ interface CurrencyOption {
 interface RegisterProps {
     registrationsOpen?: boolean;
     googleOAuthEnabled?: boolean;
+    error?: string;
     referralProgramEnabled?: boolean;
     referralBonusConnects?: number;
     requireTermsAcceptance?: boolean;
@@ -143,6 +144,7 @@ function GoogleGlyph() {
 export default function Register({
     registrationsOpen = true,
     googleOAuthEnabled = false,
+    error,
     referralProgramEnabled = true,
     referralBonusConnects = 15,
     requireTermsAcceptance = true,
@@ -157,6 +159,7 @@ export default function Register({
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [showReferralInput, setShowReferralInput] = useState(Boolean(initialReferralCode));
+    const [googleNotice, setGoogleNotice] = useState(false);
     const [usernameCheck, setUsernameCheck] = useState<UsernameCheckResult>({
         checking: false,
         valid: false,
@@ -336,13 +339,15 @@ export default function Register({
             .slice(0, 30);
 
     const profileHost = typeof window !== 'undefined' ? window.location.host : 'mitlance.com';
-    const googleUrl = `${route('auth.google.redirect')}?intent=${encodeURIComponent(data.intent)}${
-        data.referral_code ? `&ref=${encodeURIComponent(data.referral_code)}` : ''
-    }`;
+    const googleUrl = `${route('auth.google.redirect')}?intent=${encodeURIComponent(data.intent)}${data.referral_code ? `&ref=${encodeURIComponent(data.referral_code)}` : ''
+        }`;
 
     if (!registrationsOpen) {
         return (
-            <AuthLayout title="Registrations Temporarily Paused" description="New member signups are currently disabled by site administrators.">
+            <AuthLayout
+                title="Registrations Temporarily Paused"
+                description="New member signups are currently disabled by site administrators."
+            >
                 <Head title="Registrations Paused — Mitlance" />
                 <div className="space-y-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 text-center">
                     <AlertCircle className="mx-auto size-8 text-amber-600 dark:text-amber-400" />
@@ -366,6 +371,12 @@ export default function Register({
     return (
         <AuthLayout title="Create your Mitlance account" description="One unified workspace to hire global talent or launch freelance services">
             <Head title="Create Account — Mitlance" />
+
+            {error && (
+                <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-center text-sm font-medium text-rose-700 dark:text-rose-300">
+                    {error}
+                </div>
+            )}
 
             <form className="flex flex-col gap-5" onSubmit={submit}>
                 {/* Step Progress Bar */}
@@ -438,25 +449,54 @@ export default function Register({
                             <InputError message={errors.intent} />
                         </div>
 
-                        {/* Optional Google OAuth SSO CTA */}
-                        {googleOAuthEnabled && (
-                            <>
-                                <Button type="button" variant="outline" className="w-full gap-2.5 font-medium" asChild>
+                        {/* Always-visible Google OAuth SSO CTA */}
+                        <div className="space-y-2">
+                            {googleOAuthEnabled ? (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="h-10 w-full justify-center gap-2.5 border-border/80 bg-background font-semibold shadow-xs transition hover:bg-accent/60"
+                                    asChild
+                                >
                                     <a href={googleUrl}>
                                         <GoogleGlyph />
-                                        Continue with Google ({data.intent === 'seller' ? 'Seller' : 'Buyer'})
+                                        <span>Sign up with Google</span>
+                                        <Badge variant="secondary" className="ml-0.5 text-[10px]">
+                                            {data.intent === 'seller' ? 'Seller' : 'Buyer'}
+                                        </Badge>
                                     </a>
                                 </Button>
+                            ) : (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setGoogleNotice(true)}
+                                    className="h-10 w-full justify-center gap-2.5 border-border/80 bg-background font-semibold shadow-xs transition hover:bg-accent/60"
+                                >
+                                    <GoogleGlyph />
+                                    <span>Sign up with Google</span>
+                                    <Badge variant="secondary" className="ml-0.5 text-[10px]">
+                                        {data.intent === 'seller' ? 'Seller' : 'Buyer'}
+                                    </Badge>
+                                </Button>
+                            )}
 
-                                <div className="relative flex items-center py-0.5">
-                                    <span className="w-full border-t" />
-                                    <span className="bg-background text-muted-foreground shrink-0 px-3 text-[11px] uppercase">
-                                        or register with email
-                                    </span>
-                                    <span className="w-full border-t" />
+                            {googleNotice && !googleOAuthEnabled && (
+                                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+                                    Google OAuth is almost ready! Site admin just needs to paste the Google Client ID &amp; Secret inside{' '}
+                                    <strong>Admin → Settings → Registration &amp; Google OAuth</strong>. Meanwhile, register below in seconds with
+                                    your email.
                                 </div>
-                            </>
-                        )}
+                            )}
+
+                            <div className="relative flex items-center py-1">
+                                <span className="w-full border-t" />
+                                <span className="bg-background text-muted-foreground shrink-0 px-3 text-[11px] uppercase">
+                                    or register with email
+                                </span>
+                                <span className="w-full border-t" />
+                            </div>
+                        </div>
 
                         <div className="grid gap-2">
                             <Label htmlFor="name">Full name</Label>
@@ -511,10 +551,7 @@ export default function Register({
                                 />
                             </div>
                             <p className="text-muted-foreground text-xs">
-                                Public profile:{' '}
-                                <span className="text-foreground font-medium">
-                                    {profileHost}/@{data.username || 'username'}
-                                </span>
+                                Public profile: <span className="text-foreground font-medium">{profileHost}/@{data.username || 'username'}</span>
                             </p>
                             {usernameCheck.message && !usernameCheck.available && (
                                 <p className="text-xs text-rose-600 dark:text-rose-400">{usernameCheck.message}</p>
@@ -571,7 +608,7 @@ export default function Register({
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="grid gap-1.5">
                                 <Label htmlFor="country_code" className="flex items-center gap-1.5 text-xs">
-                                    <Globe2 className="text-muted-foreground size-3.5" /> Country
+                                    <Globe2 className="size-3.5 text-muted-foreground" /> Country
                                 </Label>
                                 <select
                                     id="country_code"
@@ -682,36 +719,18 @@ export default function Register({
                                     ))}
                                 </div>
                                 <div className="grid grid-cols-2 gap-1 text-[11px]">
-                                    <span
-                                        className={cn(
-                                            'flex items-center gap-1',
-                                            passwordMetrics.hasLength ? 'text-emerald-600' : 'text-muted-foreground',
-                                        )}
-                                    >
+                                    <span className={cn('flex items-center gap-1', passwordMetrics.hasLength ? 'text-emerald-600' : 'text-muted-foreground')}>
                                         <Check className="size-3" /> {passwordPolicy.minLength}+ characters
                                     </span>
                                     <span
-                                        className={cn(
-                                            'flex items-center gap-1',
-                                            passwordMetrics.hasMixedCase ? 'text-emerald-600' : 'text-muted-foreground',
-                                        )}
+                                        className={cn('flex items-center gap-1', passwordMetrics.hasMixedCase ? 'text-emerald-600' : 'text-muted-foreground')}
                                     >
                                         <Check className="size-3" /> Upper &amp; lowercase
                                     </span>
-                                    <span
-                                        className={cn(
-                                            'flex items-center gap-1',
-                                            passwordMetrics.hasNumber ? 'text-emerald-600' : 'text-muted-foreground',
-                                        )}
-                                    >
+                                    <span className={cn('flex items-center gap-1', passwordMetrics.hasNumber ? 'text-emerald-600' : 'text-muted-foreground')}>
                                         <Check className="size-3" /> Contains number
                                     </span>
-                                    <span
-                                        className={cn(
-                                            'flex items-center gap-1',
-                                            passwordMetrics.hasSymbol ? 'text-emerald-600' : 'text-muted-foreground',
-                                        )}
-                                    >
+                                    <span className={cn('flex items-center gap-1', passwordMetrics.hasSymbol ? 'text-emerald-600' : 'text-muted-foreground')}>
                                         <Check className="size-3" /> Special character
                                     </span>
                                 </div>

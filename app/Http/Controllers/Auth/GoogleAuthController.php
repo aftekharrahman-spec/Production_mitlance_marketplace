@@ -24,7 +24,7 @@ class GoogleAuthController extends Controller
         $clientSecret = PlatformSetting::decryptedGoogleClientSecret();
 
         if (! $authSettings['google_oauth_enabled'] || ! $authSettings['google_client_id'] || ! $clientSecret) {
-            return to_route('login')->with('error', __('Google Sign-In is not enabled by the platform administrator yet.'));
+            return back(fallback: route('register'))->with('error', __('Google Sign-In is not enabled yet. Admin must add Google Client ID & Secret in Admin → Settings → Registration & Google OAuth.'));
         }
 
         $state = Str::random(40);
@@ -126,6 +126,9 @@ class GoogleAuthController extends Controller
             ? trim($profile['name'])
             : (explode('@', $email)[0] ?: 'Mitlance Member');
         $emailVerified = (bool) ($profile['email_verified'] ?? false);
+        $pictureUrl = is_string($profile['picture'] ?? null) && str_starts_with($profile['picture'], 'https://')
+            ? substr($profile['picture'], 0, 255)
+            : null;
 
         if ($googleId === '' || $email === '' || ! $emailVerified) {
             return to_route('login')->with('error', __('Your Google account must have a verified primary email address.'));
@@ -145,6 +148,7 @@ class GoogleAuthController extends Controller
             $existingUser->forceFill([
                 'google_id' => $googleId,
                 'email_verified_at' => $existingUser->email_verified_at ?? now(),
+                'avatar_path' => $existingUser->avatar_path ?? $pictureUrl,
             ])->save();
 
             Auth::login($existingUser, remember: true);
@@ -192,6 +196,7 @@ class GoogleAuthController extends Controller
                 'username' => $username,
                 'email' => $email,
                 'password' => Str::random(32),
+                'avatar_path' => $pictureUrl,
                 'country_code' => $authSettings['default_country_code'],
                 'google_id' => $googleId,
                 'auth_provider' => 'google',

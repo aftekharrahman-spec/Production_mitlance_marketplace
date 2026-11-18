@@ -182,9 +182,17 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     protected function avatar(): Attribute
     {
-        return Attribute::get(fn (): ?string => $this->avatar_path
-            ? Storage::disk('public')->url($this->avatar_path)
-            : null);
+        return Attribute::get(function (): ?string {
+            if (! $this->avatar_path) {
+                return null;
+            }
+
+            if (str_starts_with($this->avatar_path, 'https://') || str_starts_with($this->avatar_path, 'http://')) {
+                return $this->avatar_path;
+            }
+
+            return Storage::disk('public')->url($this->avatar_path);
+        });
     }
 
     public function isStaff(): bool

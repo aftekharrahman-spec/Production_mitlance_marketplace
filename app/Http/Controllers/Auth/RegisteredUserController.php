@@ -35,6 +35,7 @@ class RegisteredUserController extends Controller
         return Inertia::render('auth/register', [
             'registrationsOpen' => $siteSettings['allow_new_registrations'],
             'googleOAuthEnabled' => $authSettings['google_oauth_ready'],
+            'error' => $request->session()->get('error'),
             'referralProgramEnabled' => $authSettings['referral_program_enabled'],
             'referralBonusConnects' => $authSettings['referral_referee_bonus_connects'],
             'requireTermsAcceptance' => $authSettings['require_terms_acceptance'],

@@ -25,6 +25,7 @@ class RegisterMember
      *     username: string,
      *     email: string,
      *     password: string,
+     *     avatar_path?: string|null,
      *     country_code?: string|null,
      *     timezone?: string|null,
      *     currency?: string|null,
@@ -107,6 +108,9 @@ class RegisterMember
             $updates = [
                 'active_mode' => $intent,
                 'connects_balance' => $welcomeConnects + $refereeBonus,
+                'avatar_path' => isset($attributes['avatar_path']) && trim((string) $attributes['avatar_path']) !== ''
+                    ? trim((string) $attributes['avatar_path'])
+                    : null,
                 'google_id' => $googleId,
                 'auth_provider' => $provider,
                 'referral_code' => $this->generateUniqueReferralCode(),
