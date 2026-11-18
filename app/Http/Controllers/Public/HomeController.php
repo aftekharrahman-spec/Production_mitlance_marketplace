@@ -51,6 +51,47 @@ class HomeController extends Controller
             $popularTags = ['Laravel SaaS', 'Logo Design', 'AI Agents', 'Figma UI/UX', 'Technical SEO'];
         }
 
+        $topSellers = SellerProfile::query()
+            ->whereHas('user', fn ($q) => $q->where('status', 'active')->where('is_staff', false))
+            ->with(['user:id,name,username,avatar_path,country_code,headline,last_seen_at', 'skills:id,name'])
+            ->orderByDesc('is_pro_verified')
+            ->orderByDesc('rating_avg')
+            ->orderByDesc('completed_orders_count')
+            ->limit(4)
+            ->get()
+            ->map(function (SellerProfile $profile): array {
+                $u = $profile->user;
+
+                return [
+                    'id' => $u->id,
+                    'name' => $profile->display_name ?: $u->name,
+                    'username' => $u->username,
+                    'avatar' => $u->avatar,
+                    'country_code' => $u->country_code,
+                    'is_online' => $u->isOnline(),
+                    'level' => $profile->level->label(),
+                    'is_pro_verified' => (bool) $profile->is_pro_verified,
+                    'tagline' => $profile->tagline ?: ($u->headline ?: 'Verified Marketplace Specialist'),
+                    'rating_avg' => $profile->rating_avg !== null ? round((float) $profile->rating_avg, 2) : 5.0,
+                    'reviews_count' => (int) $profile->reviews_count,
+                    'completed_orders_count' => (int) $profile->completed_orders_count,
+                    'skills' => $profile->skills->pluck('name')->take(4)->values()->all(),
+                ];
+            })
+            ->values()
+            ->all();
+
+        $activeGigsCount = Gig::query()->where('status', GigStatus::Active->value)->count();
+        $activeSellersCount = SellerProfile::query()->count();
+
+        $livePulseItems = [
+            "LIVE PULSE · {$activeGigsCount}+ Escrow-Protected Services & {$activeSellersCount}+ Verified Global Specialists Active Now",
+            'ESCROW LEDGER · 100% Double-Entry Zero-Sum Financial Protection on Every Gig & Milestone Contract',
+            "RANKING ENGINE · Mitlance's Choice 6-Pillar Bayesian Algorithm Rewards On-Time Delivery & Quality",
+            'EXPRESS DELIVERY · 24-Hour Turnaround Available Across AI Agents, SaaS Engineering & Brand Design',
+            'GLOBAL SETTLEMENT · Multi-Currency Pricing (USD, EUR, GBP, BDT, AED) with Instant Sandbox & Stripe Checkout',
+        ];
+
         return Inertia::render('welcome', [
             'categories' => $categories->map(fn (Category $cat) => [
                 'id' => $cat->id,
@@ -74,10 +115,12 @@ class HomeController extends Controller
                 ->get()
                 ->map(fn (ProjectJob $job) => JobPresenter::card($job))
                 ->values(),
+            'topSellers' => $topSellers,
+            'livePulseItems' => $livePulseItems,
             'popularTags' => $popularTags,
             'platformStats' => [
-                'activeGigs' => Gig::query()->where('status', GigStatus::Active->value)->count(),
-                'activeSellers' => SellerProfile::query()->count(),
+                'activeGigs' => $activeGigsCount,
+                'activeSellers' => $activeSellersCount,
                 'countries' => max(1, (int) User::marketplaceMembers()->whereNotNull('country_code')->distinct('country_code')->count('country_code')),
                 'categories' => $categories->count(),
             ],

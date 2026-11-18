@@ -79,6 +79,8 @@
     --animate-aurora: aurora 18s ease-in-out infinite alternate;
     --animate-shimmer: shimmer 2.2s linear infinite;
     --animate-marquee: marquee 40s linear infinite;
+    --animate-marquee-fast: marquee 28s linear infinite;
+    --animate-marquee-reverse: marquee-reverse 42s linear infinite;
 
     @keyframes aurora {
         0% {
@@ -103,10 +105,19 @@
 
     @keyframes marquee {
         from {
-            transform: translateX(0);
+            transform: translate3d(0, 0, 0);
         }
         to {
-            transform: translateX(-50%);
+            transform: translate3d(-50%, 0, 0);
+        }
+    }
+
+    @keyframes marquee-reverse {
+        from {
+            transform: translate3d(-50%, 0, 0);
+        }
+        to {
+            transform: translate3d(0, 0, 0);
         }
     }
 }
@@ -250,7 +261,11 @@
     }
 
     .mask-fade-x {
-        mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+        mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+    }
+
+    .pause-on-hover:hover {
+        animation-play-state: paused;
     }
 
     .pb-safe {
