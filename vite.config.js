@@ -27,19 +27,25 @@ export default defineConfig(({ isSsrBuild }) => ({
                   output: {
                       manualChunks(id) {
                           const normalized = id.replace(/\\/g, '/');
+
+                          // Keep Rollup CJS helpers + React + Inertia in one root chunk
+                          // so leaf vendor chunks never introduce circular ES module edges.
+                          if (
+                              normalized.includes('commonjsHelpers') ||
+                              normalized.includes('/node_modules/react/') ||
+                              normalized.includes('/node_modules/react-dom/') ||
+                              normalized.includes('/node_modules/scheduler/') ||
+                              normalized.includes('/node_modules/@inertiajs/') ||
+                              normalized.includes('/node_modules/ziggy-js/') ||
+                              normalized.includes('/node_modules/axios/')
+                          ) {
+                              return 'vendor-core';
+                          }
+
                           if (!normalized.includes('/node_modules/')) {
                               return undefined;
                           }
-                          if (
-                              normalized.includes('/node_modules/react/') ||
-                              normalized.includes('/node_modules/react-dom/') ||
-                              normalized.includes('/node_modules/scheduler/')
-                          ) {
-                              return 'vendor-react';
-                          }
-                          if (normalized.includes('/node_modules/@inertiajs/') || normalized.includes('/node_modules/ziggy-js/')) {
-                              return 'vendor-inertia';
-                          }
+
                           if (normalized.includes('/node_modules/motion/') || normalized.includes('/node_modules/framer-motion/')) {
                               return 'vendor-motion';
                           }
