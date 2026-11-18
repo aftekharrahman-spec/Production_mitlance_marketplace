@@ -143,6 +143,7 @@ Route::middleware(['auth', 'verified', 'member'])->group(function () {
     Route::get('inbox/{conversation}/poll', [InboxController::class, 'poll'])->name('inbox.poll');
     Route::post('inbox/{conversation}/messages', [InboxController::class, 'sendMessage'])->name('inbox.messages.store');
     Route::post('inbox/{conversation}/read', [InboxController::class, 'markRead'])->name('inbox.read');
+    Route::get('inbox/{conversation}/messages/{message}/attachments/{index}/preview', [InboxController::class, 'previewAttachment'])->name('inbox.attachments.preview');
     Route::get('inbox/{conversation}/messages/{message}/attachments/{index}', [InboxController::class, 'downloadAttachment'])->name('inbox.attachments.download');
     Route::post('inbox/{conversation}/offers', [CustomOfferController::class, 'store'])->name('offers.store');
 

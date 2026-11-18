@@ -436,7 +436,7 @@ class DemoGigsSeeder extends Seeder
 
             app(GigRankingService::class)->recomputeGig($gig);
             app(GigTelemetryService::class)->ensureHistoricalBackfill($gig);
-            app(\App\Services\Ranking\GigTelemetryService::class)->ensureHistoricalBackfill($gig);
+            app(GigTelemetryService::class)->ensureHistoricalBackfill($gig);
         }
     }
 

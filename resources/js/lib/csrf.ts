@@ -3,7 +3,7 @@ export function readCsrfHeaders(): Record<string, string> {
     const xsrf = document.cookie
         .split('; ')
         .find((r) => r.startsWith('XSRF-TOKEN='))
-        ?.split('=')[1];
+        ?.slice('XSRF-TOKEN='.length);
 
     return {
         Accept: 'application/json',

@@ -25,10 +25,25 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InboxController extends Controller
 {
+    /**
+     * Allowed safe extensions for marketplace chat attachments (Images, Videos, Audio, PDFs, Office Docs, Design & Archives).
+     *
+     * @var list<string>
+     */
+    public const ALLOWED_ATTACHMENT_EXTENSIONS = [
+        'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'avif', 'svg',
+        'mp4', 'webm', 'mov', 'm4v', 'avi', 'mkv',
+        'mp3', 'wav', 'ogg', 'm4a', 'aac',
+        'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'rtf', 'md', 'json', 'xml',
+        'psd', 'ai', 'fig', 'sketch',
+        'zip', 'rar', '7z', 'tar', 'gz',
+    ];
+
     public function index(Request $request, ?Conversation $conversation = null): Response
     {
         /** @var User $viewer */
@@ -151,7 +166,11 @@ class InboxController extends Controller
         $data = $request->validate([
             'body' => ['nullable', 'string', 'max:4000', 'required_without:attachments'],
             'attachments' => ['nullable', 'array', 'max:5'],
-            'attachments.*' => ['file', 'max:20480'],
+            'attachments.*' => [
+                'file',
+                'max:51200',
+                'extensions:'.implode(',', self::ALLOWED_ATTACHMENT_EXTENSIONS),
+            ],
         ]);
 
         $body = isset($data['body']) ? trim((string) $data['body']) : null;
@@ -215,7 +234,7 @@ class InboxController extends Controller
         $recipient?->notify(new MarketplaceAlert(
             category: 'messages',
             title: "New message from {$sender->name}",
-            body: $body !== null ? mb_strimwidth($body, 0, 120, '...') : 'Sent an attachment in Hirely Inbox.',
+            body: $body !== null ? mb_strimwidth($body, 0, 120, '...') : 'Sent an attachment in Mitlance Inbox.',
             actionUrl: route('inbox.show', $conversation, absolute: false),
             actionLabel: 'Reply in Inbox',
             meta: ['conversation_id' => $conversation->id, 'message_id' => $message->id],
@@ -279,6 +298,106 @@ class InboxController extends Controller
         }
 
         return back();
+    }
+
+    public function previewAttachment(
+        Request $request,
+        Conversation $conversation,
+        Message $message,
+        int $index,
+    ): HttpResponse|StreamedResponse {
+        Gate::authorize('view', $conversation);
+        abort_unless($message->conversation_id === $conversation->id, 404);
+
+        $files = $message->attachments ?? [];
+        $file = $files[$index] ?? null;
+
+        abort_if(! is_array($file) || empty($file['path']), 404);
+
+        $disk = (string) $file['disk'];
+        $path = (string) $file['path'];
+        abort_unless(Storage::disk($disk)->exists($path), 404);
+
+        $size = (int) $file['size_bytes'];
+        $mime = (string) $file['mime_type'];
+        $safeName = str_replace(['"', "\r", "\n"], '', (string) $file['original_name']);
+        $etag = '"msg-'.$message->id.'-att-'.$index.'-'.$size.'"';
+
+        $rangeHeader = $request->header('Range');
+        $ifNoneMatch = trim((string) $request->header('If-None-Match', ''));
+        if ($rangeHeader === null && $ifNoneMatch !== '' && $ifNoneMatch === $etag) {
+            return response('', 304, [
+                'ETag' => $etag,
+                'Cache-Control' => 'private, max-age=86400, immutable',
+            ]);
+        }
+
+        // Prevent inline SVG script execution by forcing SVG to text/plain or attachment if needed, while images/videos/PDFs stream inline
+        $disposition = str_contains(strtolower($mime), 'svg') ? 'attachment' : 'inline';
+
+        $baseHeaders = [
+            'Content-Type' => $mime,
+            'Content-Disposition' => "{$disposition}; filename=\"{$safeName}\"",
+            'Accept-Ranges' => 'bytes',
+            'ETag' => $etag,
+            'Cache-Control' => 'private, max-age=86400, immutable',
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+
+        if (is_string($rangeHeader) && preg_match('/bytes=(\d*)-(\d*)/i', $rangeHeader, $matches) && $size > 0) {
+            $start = $matches[1] !== '' ? (int) $matches[1] : 0;
+            $end = $matches[2] !== '' ? min($size - 1, (int) $matches[2]) : ($size - 1);
+
+            if ($start > $end || $start >= $size) {
+                return response('', 416, [
+                    ...$baseHeaders,
+                    'Content-Range' => "bytes */{$size}",
+                ]);
+            }
+
+            $length = ($end - $start) + 1;
+            $fullPath = Storage::disk($disk)->path($path);
+
+            return response()->stream(function () use ($fullPath, $start, $length): void {
+                $handle = @fopen($fullPath, 'rb');
+                if ($handle === false) {
+                    return;
+                }
+                try {
+                    fseek($handle, $start);
+                    $remaining = $length;
+                    while ($remaining > 0 && ! feof($handle)) {
+                        $chunk = fread($handle, min(65536, $remaining));
+                        if ($chunk === false || $chunk === '') {
+                            break;
+                        }
+                        echo $chunk;
+                        $remaining -= strlen($chunk);
+                        if (ob_get_level() > 0) {
+                            @ob_flush();
+                        }
+                        flush();
+                    }
+                } finally {
+                    fclose($handle);
+                }
+            }, 206, [
+                ...$baseHeaders,
+                'Content-Length' => (string) $length,
+                'Content-Range' => "bytes {$start}-{$end}/{$size}",
+            ]);
+        }
+
+        return response()->stream(function () use ($disk, $path): void {
+            $stream = Storage::disk($disk)->readStream($path);
+            if (is_resource($stream)) {
+                fpassthru($stream);
+                fclose($stream);
+            }
+        }, 200, [
+            ...$baseHeaders,
+            'Content-Length' => (string) $size,
+        ]);
     }
 
     public function downloadAttachment(Conversation $conversation, Message $message, int $index): StreamedResponse

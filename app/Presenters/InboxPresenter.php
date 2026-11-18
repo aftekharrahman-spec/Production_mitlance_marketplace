@@ -77,7 +77,14 @@ class InboxPresenter
             'attachments' => collect($msg->attachments ?? [])->map(fn (array $f, int $idx) => [
                 'original_name' => $f['original_name'],
                 'size_bytes' => $f['size_bytes'],
+                'human_size' => self::formatBytes((int) $f['size_bytes']),
                 'mime_type' => $f['mime_type'],
+                'kind' => self::classifyAttachmentKind((string) $f['mime_type'], (string) $f['original_name']),
+                'preview_url' => route('inbox.attachments.preview', [
+                    'conversation' => $msg->conversation_id,
+                    'message' => $msg->id,
+                    'index' => $idx,
+                ]),
                 'download_url' => route('inbox.attachments.download', [
                     'conversation' => $msg->conversation_id,
                     'message' => $msg->id,
@@ -86,6 +93,46 @@ class InboxPresenter
             ])->values()->all(),
             'custom_offer' => $offer !== null ? self::offerPayload($offer, $viewer) : null,
         ];
+    }
+
+    public static function classifyAttachmentKind(string $mimeType, string $filename): string
+    {
+        $mime = strtolower(trim($mimeType));
+        $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+
+        if (str_starts_with($mime, 'image/') || in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'avif', 'svg'], true)) {
+            return 'image';
+        }
+
+        if (str_starts_with($mime, 'video/') || in_array($ext, ['mp4', 'webm', 'mov', 'm4v', 'avi', 'mkv'], true)) {
+            return 'video';
+        }
+
+        if (str_starts_with($mime, 'audio/') || in_array($ext, ['mp3', 'wav', 'ogg', 'm4a', 'aac'], true)) {
+            return 'audio';
+        }
+
+        if ($mime === 'application/pdf' || $ext === 'pdf') {
+            return 'pdf';
+        }
+
+        if (in_array($ext, ['zip', 'rar', '7z', 'tar', 'gz'], true)) {
+            return 'archive';
+        }
+
+        return 'document';
+    }
+
+    public static function formatBytes(int $bytes): string
+    {
+        if ($bytes < 1024) {
+            return $bytes.' B';
+        }
+        if ($bytes < 1048576) {
+            return round($bytes / 1024, 1).' KB';
+        }
+
+        return round($bytes / 1048576, 2).' MB';
     }
 
     /**
