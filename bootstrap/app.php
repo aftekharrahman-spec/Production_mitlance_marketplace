@@ -39,6 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->validateCsrfTokens(except: [
             'webhooks/*',
+            'deploy/webhook',
         ]);
 
         // Authenticated users hitting guest-only pages go to their own home panel.

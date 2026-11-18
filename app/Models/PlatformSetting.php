@@ -565,6 +565,67 @@ class PlatformSetting extends Model
         ];
     }
 
+    /**
+     * Hostinger & GitHub Actions automated SSH CI/CD deployment configuration.
+     *
+     * @return array{
+     *     provider: string,
+     *     github_repo: string,
+     *     deploy_branch: string,
+     *     ssh_host: string,
+     *     ssh_port: int,
+     *     ssh_username: string,
+     *     ssh_target_dir: string,
+     *     php_binary: string,
+     *     composer_binary: string,
+     *     auto_migrate: bool,
+     *     auto_optimize: bool,
+     *     auto_health_check: bool,
+     *     webhook_secret: string,
+     *     ssh_public_key: string|null
+     * }
+     */
+    public static function deploymentSettings(): array
+    {
+        $configured = self::getValue('deployment_settings', []);
+        $cfg = is_array($configured) ? $configured : [];
+
+        $webhookSecret = isset($cfg['webhook_secret']) && is_string($cfg['webhook_secret']) && trim($cfg['webhook_secret']) !== ''
+            ? trim($cfg['webhook_secret'])
+            : 'mitlance_deploy_wh_'.substr(hash('sha256', (string) config('app.key', 'mitlance')), 0, 28);
+
+        $sshPublicKey = isset($cfg['ssh_public_key']) && is_string($cfg['ssh_public_key']) && trim($cfg['ssh_public_key']) !== ''
+            ? trim($cfg['ssh_public_key'])
+            : null;
+
+        return [
+            'provider' => is_string($cfg['provider'] ?? null) && $cfg['provider'] !== '' ? $cfg['provider'] : 'hostinger',
+            'github_repo' => is_string($cfg['github_repo'] ?? null) && trim($cfg['github_repo']) !== ''
+                ? trim($cfg['github_repo'])
+                : 'aftekharrahman-spec/Production_mitlance_marketplace',
+            'deploy_branch' => is_string($cfg['deploy_branch'] ?? null) && trim($cfg['deploy_branch']) !== ''
+                ? trim($cfg['deploy_branch'])
+                : 'main',
+            'ssh_host' => is_string($cfg['ssh_host'] ?? null) ? trim($cfg['ssh_host']) : '',
+            'ssh_port' => max(1, min(65535, (int) ($cfg['ssh_port'] ?? 65002))),
+            'ssh_username' => is_string($cfg['ssh_username'] ?? null) ? trim($cfg['ssh_username']) : '',
+            'ssh_target_dir' => is_string($cfg['ssh_target_dir'] ?? null) && trim($cfg['ssh_target_dir']) !== ''
+                ? trim($cfg['ssh_target_dir'])
+                : '/home/u123456789/domains/mitlance.com/public_html',
+            'php_binary' => is_string($cfg['php_binary'] ?? null) && trim($cfg['php_binary']) !== ''
+                ? trim($cfg['php_binary'])
+                : 'php',
+            'composer_binary' => is_string($cfg['composer_binary'] ?? null) && trim($cfg['composer_binary']) !== ''
+                ? trim($cfg['composer_binary'])
+                : 'composer',
+            'auto_migrate' => (bool) ($cfg['auto_migrate'] ?? true),
+            'auto_optimize' => (bool) ($cfg['auto_optimize'] ?? true),
+            'auto_health_check' => (bool) ($cfg['auto_health_check'] ?? true),
+            'webhook_secret' => $webhookSecret,
+            'ssh_public_key' => $sshPublicKey,
+        ];
+    }
+
     private static function decryptSecret(string $encrypted): ?string
     {
         try {

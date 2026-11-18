@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\CommunicationsController;
 use App\Http\Controllers\Admin\ContentManagementController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\DeploymentController;
 use App\Http\Controllers\Admin\FlaggedMessageController;
 use App\Http\Controllers\Admin\GigModerationController;
 use App\Http\Controllers\Admin\JobModerationController;
@@ -438,6 +439,13 @@ Route::middleware(['auth', 'verified', 'permission:'.Permission::AccessAdmin->va
             Route::put('settings/{group}', [SettingsController::class, 'updateGroup'])->name('settings.update');
             Route::post('currencies', [SettingsController::class, 'storeCurrency'])->name('currencies.store');
             Route::patch('currencies/{code}', [SettingsController::class, 'updateCurrency'])->name('currencies.update');
+
+            Route::get('deployments', [DeploymentController::class, 'index'])->name('deployments.index');
+            Route::put('deployments/settings', [DeploymentController::class, 'updateSettings'])->name('deployments.settings.update');
+            Route::post('deployments/run', [DeploymentController::class, 'runPipeline'])->name('deployments.run');
+            Route::post('deployments/ssh-key', [DeploymentController::class, 'generateSshKey'])->name('deployments.ssh-key');
+            Route::post('deployments/webhook-secret', [DeploymentController::class, 'rotateWebhookSecret'])->name('deployments.webhook-secret');
+            Route::delete('deployments/logs', [DeploymentController::class, 'clearLogs'])->name('deployments.logs.clear');
         });
 
         Route::middleware('permission:'.Permission::CommunicationsManage->value)->group(function () {
@@ -465,6 +473,10 @@ Route::middleware(['auth', 'verified', 'permission:'.Permission::AccessAdmin->va
             Route::get('audit', [AuditLogController::class, 'index'])->name('audit.index');
         });
     });
+
+Route::post('/deploy/webhook', [DeploymentController::class, 'handleWebhook'])
+    ->middleware('throttle:30,1')
+    ->name('deploy.webhook');
 
 Route::get('/jobs/{projectJob:slug}', [JobController::class, 'show'])
     ->where('projectJob', '^(?!mine$|create$)[a-z0-9-]+$')

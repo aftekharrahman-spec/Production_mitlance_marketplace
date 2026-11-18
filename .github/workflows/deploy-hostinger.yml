@@ -1,0 +1,109 @@
+name: Deploy to Hostinger (SSH CI/CD + Auto-Migrate)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      force_migrate:
+        description: 'Run pending database migrations (php artisan migrate --force)'
+        required: false
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+
+concurrency:
+  group: production-hostinger-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build Assets & Deploy to Hostinger via SSH
+    runs-on: ubuntu-latest
+    env:
+      HOSTINGER_SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+      HOSTINGER_SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+      HOSTINGER_SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+      HOSTINGER_SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      HOSTINGER_TARGET_DIR: ${{ secrets.HOSTINGER_TARGET_DIR }}
+      HOSTINGER_PHP_BIN: ${{ secrets.HOSTINGER_PHP_BIN }}
+      HOSTINGER_COMPOSER_BIN: ${{ secrets.HOSTINGER_COMPOSER_BIN }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.4
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, gd
+          tools: composer:v2
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install NPM Dependencies & Build Production Assets
+        run: |
+          npm ci
+          npm run build
+          tar -czf build-assets.tar.gz public/build
+
+      - name: Check Hostinger SSH Credentials Readiness
+        id: check_secrets
+        run: |
+          if [ -z "$HOSTINGER_SSH_HOST" ] || [ -z "$HOSTINGER_SSH_USER" ] || [ -z "$HOSTINGER_SSH_PRIVATE_KEY" ] || [ -z "$HOSTINGER_TARGET_DIR" ]; then
+            echo "configured=false" >> $GITHUB_OUTPUT
+            echo "::notice title=Hostinger SSH Secrets Pending::Add HOSTINGER_SSH_HOST, HOSTINGER_SSH_PORT, HOSTINGER_SSH_USER, HOSTINGER_SSH_PRIVATE_KEY, and HOSTINGER_TARGET_DIR in GitHub Settings -> Secrets and variables -> Actions to enable live SSH deployment."
+          else
+            echo "configured=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Configure SSH Agent & Known Hosts for Hostinger
+        if: steps.check_secrets.outputs.configured == 'true'
+        run: |
+          SSH_PORT="${HOSTINGER_SSH_PORT:-65002}"
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          echo "$HOSTINGER_SSH_PRIVATE_KEY" > ~/.ssh/id_hostinger
+          chmod 600 ~/.ssh/id_hostinger
+          ssh-keyscan -p "$SSH_PORT" -H "$HOSTINGER_SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Sync Code, Compiled Assets & Run Database Migrations on Hostinger
+        if: steps.check_secrets.outputs.configured == 'true'
+        env:
+          COMMIT_SHA: ${{ github.sha }}
+          COMMIT_ACTOR: ${{ github.actor }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          SSH_PORT="${HOSTINGER_SSH_PORT:-65002}"
+          PHP_BIN="${HOSTINGER_PHP_BIN:-php}"
+          COMPOSER_BIN="${HOSTINGER_COMPOSER_BIN:-composer}"
+
+          # 1. Ensure target directory exists and upload compiled Vite build archive
+          scp -P "$SSH_PORT" -i ~/.ssh/id_hostinger -o StrictHostKeyChecking=no \
+            build-assets.tar.gz "${HOSTINGER_SSH_USER}@${HOSTINGER_SSH_HOST}:${HOSTINGER_TARGET_DIR}/build-assets.tar.gz"
+
+          # 2. Execute atomic update, Composer install, and database migrations over SSH
+          ssh -p "$SSH_PORT" -i ~/.ssh/id_hostinger -o StrictHostKeyChecking=no \
+            "${HOSTINGER_SSH_USER}@${HOSTINGER_SSH_HOST}" \
+            "export TARGET_DIR='${HOSTINGER_TARGET_DIR}' PHP_BIN='${PHP_BIN}' COMPOSER_BIN='${COMPOSER_BIN}' COMMIT_SHA='${COMMIT_SHA}' COMMIT_ACTOR='${COMMIT_ACTOR}'; \
+             cd \"\$TARGET_DIR\" && \
+             git fetch origin main && \
+             git reset --hard origin/main && \
+             tar -xzf build-assets.tar.gz && \
+             rm -f build-assets.tar.gz && \
+             \$COMPOSER_BIN install --no-dev --prefer-dist --optimize-autoloader --no-interaction && \
+             \$PHP_BIN artisan deploy:run --source=github_actions --branch=main --commit=\"\$COMMIT_SHA\" --actor=\"\$COMMIT_ACTOR\" && \
+             \$PHP_BIN artisan config:cache && \
+             \$PHP_BIN artisan route:cache && \
+             \$PHP_BIN artisan view:cache && \
+             \$PHP_BIN artisan storage:link --force || true"
