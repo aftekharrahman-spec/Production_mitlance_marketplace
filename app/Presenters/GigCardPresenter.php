@@ -59,6 +59,8 @@ class GigCardPresenter
             'min_price_cents' => $gig->min_price_cents ?? ($basicPkg !== null ? $basicPkg->price_cents : 500),
             'delivery_days' => $basicPkg !== null ? $basicPkg->delivery_days : 3,
             'orders_count' => $gig->orders_count,
+            'ranking_score' => round((float) $gig->ranking_score, 1),
+            'is_featured' => (bool) $gig->is_featured,
             'is_saved' => $isSaved,
             'seller' => [
                 'name' => $sellerProfile !== null ? $sellerProfile->display_name : $gig->seller->name,

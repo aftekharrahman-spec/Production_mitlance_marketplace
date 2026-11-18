@@ -14,6 +14,7 @@ use App\Models\SellerProfile;
 use App\Models\User;
 use App\Notifications\MarketplaceAlert;
 use App\Services\EscrowLedgerService;
+use App\Services\Ranking\GigRankingService;
 
 class SellerLevelEngine
 {
@@ -56,6 +57,8 @@ class SellerLevelEngine
                 meta: ['level' => $targetLevel->value],
             ));
         }
+
+        app(GigRankingService::class)->recomputeForSeller($seller->id);
 
         return $profile;
     }

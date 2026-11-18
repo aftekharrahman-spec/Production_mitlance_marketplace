@@ -8,11 +8,16 @@ use App\Enums\SellerLevel;
 use App\Models\Gig;
 use App\Models\PlatformSetting;
 use App\Models\User;
+use App\Services\Ranking\GigRankingService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class PublishGig
 {
+    public function __construct(
+        private readonly GigRankingService $rankingService,
+    ) {}
+
     /**
      * @throws ValidationException
      */
@@ -51,7 +56,7 @@ class PublishGig
                 'current_step' => 6,
             ])->save();
 
-            return $gig->fresh() ?? $gig;
+            return $this->rankingService->recomputeGig($gig->fresh() ?? $gig);
         });
     }
 }

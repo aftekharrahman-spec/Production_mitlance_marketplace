@@ -33,7 +33,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int $impressions_count
  * @property int $clicks_count
  * @property int $orders_count
+ * @property float $ranking_score
+ * @property array<string, mixed>|null $ranking_breakdown
+ * @property bool $is_featured
+ * @property float $admin_boost_score
+ * @property int $saves_count
  * @property CarbonImmutable|null $published_at
+ * @property CarbonImmutable|null $ranked_at
  * @property int|null $reviewed_by
  * @property CarbonImmutable|null $reviewed_at
  */
@@ -56,6 +62,12 @@ class Gig extends Model
         'current_step',
         'completed_steps',
         'min_price_cents',
+        'ranking_score',
+        'ranking_breakdown',
+        'is_featured',
+        'admin_boost_score',
+        'saves_count',
+        'ranked_at',
     ];
 
     protected $attributes = [
@@ -65,6 +77,10 @@ class Gig extends Model
         'impressions_count' => 0,
         'clicks_count' => 0,
         'orders_count' => 0,
+        'ranking_score' => 50.0,
+        'is_featured' => false,
+        'admin_boost_score' => 0.0,
+        'saves_count' => 0,
     ];
 
     /**
@@ -82,7 +98,13 @@ class Gig extends Model
             'impressions_count' => 'integer',
             'clicks_count' => 'integer',
             'orders_count' => 'integer',
+            'ranking_score' => 'float',
+            'ranking_breakdown' => 'array',
+            'is_featured' => 'boolean',
+            'admin_boost_score' => 'float',
+            'saves_count' => 'integer',
             'published_at' => 'datetime',
+            'ranked_at' => 'datetime',
             'reviewed_at' => 'datetime',
         ];
     }
@@ -205,7 +227,7 @@ class Gig extends Model
      */
     public function scopeActive(Builder $query): Builder
     {
-        return $query->where('status', GigStatus::Active->value);
+        return $query->where($this->qualifyColumn('status'), GigStatus::Active->value);
     }
 
     public function markStepCompleted(int $step): void

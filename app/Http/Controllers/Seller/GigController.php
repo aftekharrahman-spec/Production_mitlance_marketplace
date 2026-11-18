@@ -72,6 +72,9 @@ class GigController extends Controller
                     'impressions_count' => $gig->impressions_count,
                     'clicks_count' => $gig->clicks_count,
                     'orders_count' => $gig->orders_count,
+                    'saves_count' => $gig->saves_count,
+                    'ranking_score' => round((float) $gig->ranking_score, 1),
+                    'is_featured' => (bool) $gig->is_featured,
                     'updated_at' => $gig->updated_at?->toIso8601String(),
                 ];
             }),

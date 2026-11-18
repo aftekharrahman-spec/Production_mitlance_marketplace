@@ -37,7 +37,7 @@ class HomeController extends Controller
             ->groupBy('category_id')
             ->pluck('total', 'category_id');
 
-        $trending = $search->search(['sort' => 'best_selling'], 6);
+        $trending = $search->search(['sort' => 'recommended'], 6);
 
         $popularTags = GigTag::query()
             ->selectRaw('tag, COUNT(*) as total')

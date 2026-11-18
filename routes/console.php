@@ -13,3 +13,5 @@ Schedule::command('wallet:settle-clearance')->hourly();
 Schedule::command('sellers:recompute-levels')->daily();
 Schedule::command('support:check-sla')->everyFifteenMinutes();
 Schedule::command('app:dispatch-scheduled-campaigns')->everyMinute();
+Schedule::command('gigs:recompute-ranking')->everyThirtyMinutes();
+Schedule::command('gigs:recompute-ranking')->everyThirtyMinutes();

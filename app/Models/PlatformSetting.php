@@ -412,6 +412,43 @@ class PlatformSetting extends Model
         return $encrypted ? self::decryptSecret($encrypted) : null;
     }
 
+    /**
+     * Fiverr-style Gig Ranking Engine weights and tuning parameters.
+     *
+     * @return array{
+     *     rating_weight: float,
+     *     reliability_weight: float,
+     *     conversion_weight: float,
+     *     authority_weight: float,
+     *     quality_weight: float,
+     *     freshness_weight: float,
+     *     bayesian_prior_weight: float,
+     *     bayesian_prior_mean: float,
+     *     honeymoon_days: int,
+     *     online_boost: float,
+     *     featured_boost: float
+     * }
+     */
+    public static function gigRankingRules(): array
+    {
+        $configured = self::getValue('gig_ranking_rules', []);
+        $cfg = is_array($configured) ? $configured : [];
+
+        return [
+            'rating_weight' => max(0.0, min(100.0, (float) ($cfg['rating_weight'] ?? 25.0))),
+            'reliability_weight' => max(0.0, min(100.0, (float) ($cfg['reliability_weight'] ?? 20.0))),
+            'conversion_weight' => max(0.0, min(100.0, (float) ($cfg['conversion_weight'] ?? 20.0))),
+            'authority_weight' => max(0.0, min(100.0, (float) ($cfg['authority_weight'] ?? 15.0))),
+            'quality_weight' => max(0.0, min(100.0, (float) ($cfg['quality_weight'] ?? 10.0))),
+            'freshness_weight' => max(0.0, min(100.0, (float) ($cfg['freshness_weight'] ?? 10.0))),
+            'bayesian_prior_weight' => max(1.0, min(50.0, (float) ($cfg['bayesian_prior_weight'] ?? 5.0))),
+            'bayesian_prior_mean' => max(1.0, min(5.0, (float) ($cfg['bayesian_prior_mean'] ?? 4.3))),
+            'honeymoon_days' => max(1, min(90, (int) ($cfg['honeymoon_days'] ?? 14))),
+            'online_boost' => max(0.0, min(25.0, (float) ($cfg['online_boost'] ?? 5.0))),
+            'featured_boost' => max(0.0, min(30.0, (float) ($cfg['featured_boost'] ?? 12.0))),
+        ];
+    }
+
     private static function decryptSecret(string $encrypted): ?string
     {
         try {

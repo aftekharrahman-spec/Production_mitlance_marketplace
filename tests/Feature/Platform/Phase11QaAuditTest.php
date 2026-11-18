@@ -128,6 +128,7 @@ it('renders all buyer, seller, support, and admin panel GET routes with proper a
         '/seller/proposals',
         '/seller/connects',
         '/seller/earnings',
+        '/seller/analytics',
         '/seller/reviews',
     ];
 

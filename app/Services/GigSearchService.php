@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\GigMediaType;
 use App\Models\Gig;
+use App\Models\PlatformSetting;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -95,13 +96,48 @@ class GigSearchService
             'price_desc' => $query->orderByDesc('min_price_cents'),
             'newest' => $query->latest('published_at')->latest('id'),
             'best_selling' => $query->orderByDesc('orders_count')->orderByDesc('impressions_count'),
+            'trending' => $query
+                ->orderByDesc('gigs.is_featured')
+                ->orderByRaw('(gigs.orders_count * 3 + gigs.clicks_count + gigs.saves_count * 2 + gigs.ranking_score) DESC')
+                ->latest('gigs.id'),
             'rating' => $query->leftJoin('seller_profiles as sp_sort', 'sp_sort.user_id', '=', 'gigs.user_id')
                 ->orderByDesc('sp_sort.rating_avg')
                 ->orderByDesc('sp_sort.reviews_count')
                 ->select('gigs.*'),
-            default => $query->orderByDesc('orders_count')->orderByDesc('impressions_count')->latest('id'),
+            default => $this->applyRecommendedSort($query, $filters),
         };
 
         return $query->paginate($perPage)->withQueryString();
+    }
+
+    /**
+     * Fiverr-style dynamic search ranking combining precomputed 6-pillar ranking_score,
+     * Mitlance's Choice featured placement, live seller online presence, and keyword relevance.
+     *
+     * @param  Builder<Gig>  $query
+     * @param  array<string, mixed>  $filters
+     */
+    private function applyRecommendedSort(Builder $query, array $filters): void
+    {
+        $rules = PlatformSetting::gigRankingRules();
+        $onlineBoost = (float) $rules['online_boost'];
+        $onlineThreshold = now()->subMinutes(10)->toDateTimeString();
+
+        $query->orderByDesc('gigs.is_featured');
+
+        $bindings = [$onlineThreshold, $onlineBoost];
+        $scoreSql = 'COALESCE(gigs.ranking_score, 50.0) + COALESCE((SELECT CASE WHEN u_rank.last_seen_at >= ? THEN ? ELSE 0 END FROM users as u_rank WHERE u_rank.id = gigs.user_id), 0)';
+
+        if (! empty($filters['q'])) {
+            $term = trim((string) $filters['q']);
+            $escaped = str_replace(['%', '_'], ['\\%', '\\_'], $term);
+            $scoreSql .= ' + (CASE WHEN gigs.title LIKE ? THEN 25.0 WHEN gigs.title LIKE ? THEN 14.0 ELSE 0 END)';
+            $bindings[] = $escaped.'%';
+            $bindings[] = '%'.$escaped.'%';
+        }
+
+        $query->orderByRaw("({$scoreSql}) DESC", $bindings)
+            ->orderByDesc('gigs.orders_count')
+            ->orderByDesc('gigs.id');
     }
 }

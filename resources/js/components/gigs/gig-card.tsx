@@ -7,7 +7,7 @@ import { spring } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
-import { Clock, Heart, Star } from 'lucide-react';
+import { Clock, Heart, Sparkles, Star } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -22,6 +22,8 @@ export type GigCardItem = {
     min_price_cents: number;
     delivery_days: number;
     orders_count: number;
+    ranking_score?: number;
+    is_featured?: boolean;
     is_saved: boolean;
     seller: {
         name: string;
@@ -95,6 +97,12 @@ export function GigCard({ gig, onUnsave }: { gig: GigCardItem; onUnsave?: (gigId
                         >
                             {gig.category.name}
                         </Link>
+                    )}
+
+                    {gig.is_featured && (
+                        <span className="from-brand-600 absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-gradient-to-r to-cyan-500 px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-white shadow-sm">
+                            <Sparkles className="size-3" /> Mitlance&apos;s Choice
+                        </span>
                     )}
 
                     {(!auth.user || !auth.user.is_staff) && (

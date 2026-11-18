@@ -49,11 +49,17 @@ class GigDetailController extends Controller
             abort(404);
         }
 
-        // Track impression once per session per gig to avoid refresh inflation.
+        // Track impression and click-through once per session per gig to avoid refresh inflation.
         $sessionKey = "viewed_gig_{$gig->id}";
         if ($gig->status->isPubliclyVisible() && ! $request->session()->has($sessionKey)) {
             $gig->increment('impressions_count');
             $request->session()->put($sessionKey, true);
+        }
+
+        $clickSessionKey = "clicked_gig_{$gig->id}";
+        if ($gig->status->isPubliclyVisible() && ! $request->session()->has($clickSessionKey)) {
+            $gig->increment('clicks_count');
+            $request->session()->put($clickSessionKey, true);
         }
 
         $featureLabels = $gig->subcategory
@@ -72,6 +78,8 @@ class GigDetailController extends Controller
                 'packages' => fn ($q) => $q->where('is_active', true),
                 'media' => fn ($q) => $q->where('type', GigMediaType::Image->value)->orderBy('sort_order'),
             ])
+            ->orderByDesc('is_featured')
+            ->orderByDesc('ranking_score')
             ->orderByDesc('orders_count')
             ->limit(3)
             ->get();

@@ -79,7 +79,8 @@ const DELIVERY_OPTIONS = [
 ];
 
 const SORT_OPTIONS = [
-    { value: 'recommended', label: 'Recommended' },
+    { value: 'recommended', label: 'Recommended (Best Match)' },
+    { value: 'trending', label: 'Trending Now' },
     { value: 'best_selling', label: 'Best Selling' },
     { value: 'rating', label: 'Highest Rated' },
     { value: 'newest', label: 'Newest Arrivals' },

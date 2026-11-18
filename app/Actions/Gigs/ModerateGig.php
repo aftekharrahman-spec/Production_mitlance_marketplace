@@ -5,10 +5,15 @@ namespace App\Actions\Gigs;
 use App\Enums\GigStatus;
 use App\Models\Gig;
 use App\Models\User;
+use App\Services\Ranking\GigRankingService;
 use Illuminate\Validation\ValidationException;
 
 class ModerateGig
 {
+    public function __construct(
+        private readonly GigRankingService $rankingService,
+    ) {}
+
     /**
      * @throws ValidationException
      */
@@ -28,8 +33,9 @@ class ModerateGig
             'rejection_reason' => $decision === GigStatus::Active ? null : trim((string) $reason),
             'reviewed_by' => $moderator->id,
             'reviewed_at' => now(),
+            'published_at' => $decision === GigStatus::Active ? ($gig->published_at ?? now()) : $gig->published_at,
         ])->save();
 
-        return $gig;
+        return $this->rankingService->recomputeGig($gig);
     }
 }

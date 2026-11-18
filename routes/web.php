@@ -48,6 +48,7 @@ use App\Http\Controllers\Public\LocaleController;
 use App\Http\Controllers\Public\SellerProfileController;
 use App\Http\Controllers\Public\SitemapController;
 use App\Http\Controllers\PushSubscriptionController;
+use App\Http\Controllers\Seller\AnalyticsController;
 use App\Http\Controllers\Seller\EarningsController;
 use App\Http\Controllers\Seller\GigController;
 use App\Http\Controllers\Seller\GigMediaController;
@@ -261,6 +262,8 @@ Route::middleware(['auth', 'verified', 'member'])->group(function () {
             Route::delete('payout-methods/{payoutMethod}', [EarningsController::class, 'destroyPayoutMethod'])->name('payout-methods.destroy');
 
             Route::get('reviews', [ReviewController::class, 'sellerIndex'])->name('reviews.index');
+            Route::get('analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
+            Route::post('analytics/refresh', [AnalyticsController::class, 'refresh'])->name('analytics.refresh');
         });
 
     Route::post('orders/{order}/reviews', [ReviewController::class, 'storeForOrder'])->name('orders.reviews.store');
@@ -369,6 +372,9 @@ Route::middleware(['auth', 'verified', 'permission:'.Permission::AccessAdmin->va
         Route::middleware('permission:'.Permission::GigsModerate->value)->group(function () {
             Route::get('gigs', [GigModerationController::class, 'index'])->name('gigs.index');
             Route::post('gigs/{gig}/moderate', [GigModerationController::class, 'moderate'])->name('gigs.moderate');
+            Route::post('gigs/{gig}/ranking', [GigModerationController::class, 'updateRanking'])->name('gigs.ranking');
+            Route::put('gigs/ranking-rules', [GigModerationController::class, 'updateRankingRules'])->name('gigs.ranking-rules');
+            Route::post('gigs/recompute-rankings', [GigModerationController::class, 'recomputeAll'])->name('gigs.recompute-rankings');
             Route::get('gigs/{gig}/preview', [GigController::class, 'preview'])->name('gigs.preview');
             Route::get('messages/flagged', [FlaggedMessageController::class, 'index'])->name('messages.flagged');
             Route::post('messages/{message}/resolve', [FlaggedMessageController::class, 'resolve'])->name('messages.resolve');

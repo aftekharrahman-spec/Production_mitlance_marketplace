@@ -27,6 +27,9 @@ interface GigListItem {
     impressions_count: number;
     clicks_count: number;
     orders_count: number;
+    saves_count?: number;
+    ranking_score?: number;
+    is_featured?: boolean;
 }
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -156,6 +159,14 @@ export default function MyGigs({
                                             </div>
                                         )}
                                         <Badge className={cn('absolute top-3 left-3', statusStyle(gig.status))}>{gig.status_label}</Badge>
+                                        {typeof gig.ranking_score === 'number' && (
+                                            <Link
+                                                href={route('seller.analytics.index')}
+                                                className="absolute top-3 right-3 rounded-full bg-black/65 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white backdrop-blur-md transition hover:bg-black/80"
+                                            >
+                                                Rank {gig.ranking_score.toFixed(0)}/100
+                                            </Link>
+                                        )}
                                     </div>
 
                                     <CardContent className="flex flex-1 flex-col justify-between gap-4 p-4">

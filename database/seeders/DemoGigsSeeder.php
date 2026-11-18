@@ -15,6 +15,7 @@ use App\Models\Gig;
 use App\Models\SellerProfile;
 use App\Models\Skill;
 use App\Models\User;
+use App\Services\Ranking\GigRankingService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -427,6 +428,12 @@ class DemoGigsSeeder extends Seeder
                 'height' => 769,
                 'sort_order' => 0,
             ]);
+
+            if ($item['orders'] >= 65) {
+                $gig->forceFill(['is_featured' => true])->saveQuietly();
+            }
+
+            app(GigRankingService::class)->recomputeGig($gig);
         }
     }
 

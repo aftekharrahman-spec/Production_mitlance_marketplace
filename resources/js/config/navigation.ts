@@ -84,7 +84,7 @@ export const sellerNav: NavGroup[] = [
         title: 'Business',
         items: [
             { title: 'Earnings', url: '/seller/earnings', icon: BadgeDollarSign },
-            { title: 'Analytics', url: '/seller/analytics', icon: BarChart3, soon: true },
+            { title: 'Analytics', url: '/seller/analytics', icon: BarChart3 },
             { title: 'Reviews', url: '/seller/reviews', icon: Star },
             { title: 'Disputes', url: '/disputes', icon: Gavel },
         ],
