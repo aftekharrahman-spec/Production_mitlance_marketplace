@@ -608,10 +608,12 @@ class PlatformSetting extends Model
                 : 'main',
             'ssh_host' => is_string($cfg['ssh_host'] ?? null) ? trim($cfg['ssh_host']) : '',
             'ssh_port' => max(1, min(65535, (int) ($cfg['ssh_port'] ?? 65002))),
-            'ssh_username' => is_string($cfg['ssh_username'] ?? null) ? trim($cfg['ssh_username']) : '',
+            'ssh_username' => is_string($cfg['ssh_username'] ?? null) && trim($cfg['ssh_username']) !== ''
+                ? trim($cfg['ssh_username'])
+                : 'u388444897',
             'ssh_target_dir' => is_string($cfg['ssh_target_dir'] ?? null) && trim($cfg['ssh_target_dir']) !== ''
                 ? trim($cfg['ssh_target_dir'])
-                : '/home/u123456789/domains/mitlance.com/public_html',
+                : '/home/u388444897/domains/mitlance.com/public_html',
             'php_binary' => is_string($cfg['php_binary'] ?? null) && trim($cfg['php_binary']) !== ''
                 ? trim($cfg['php_binary'])
                 : 'php',

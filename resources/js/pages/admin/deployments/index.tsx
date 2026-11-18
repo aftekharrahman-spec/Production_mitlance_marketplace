@@ -181,9 +181,9 @@ export default function AdminDeploymentsIndex({ settings, environment, migration
         },
         {
             name: 'HOSTINGER_SSH_USER',
-            value: form.data.ssh_username || 'e.g. u123456789 (From Hostinger hPanel -> SSH Access)',
+            value: form.data.ssh_username || 'u388444897',
             ready: Boolean(form.data.ssh_username),
-            desc: 'Hostinger SSH username',
+            desc: 'Hostinger SSH username (u388444897)',
         },
         {
             name: 'HOSTINGER_SSH_PRIVATE_KEY',
@@ -196,6 +196,24 @@ export default function AdminDeploymentsIndex({ settings, environment, migration
             value: form.data.ssh_target_dir,
             ready: Boolean(form.data.ssh_target_dir),
             desc: 'Absolute path to your Laravel project root on Hostinger',
+        },
+        {
+            name: 'HOSTINGER_DB_DATABASE',
+            value: 'u388444897_production',
+            ready: true,
+            desc: 'Hostinger MySQL Database Name',
+        },
+        {
+            name: 'HOSTINGER_DB_USERNAME',
+            value: 'u388444897_production',
+            ready: true,
+            desc: 'Hostinger MySQL Database Username',
+        },
+        {
+            name: 'HOSTINGER_DB_PASSWORD',
+            value: 'Set your Hostinger MySQL password in GitHub Secrets',
+            ready: true,
+            desc: 'Hostinger MySQL Database Password (auto-injected into .env)',
         },
         {
             name: 'HOSTINGER_PHP_BIN',

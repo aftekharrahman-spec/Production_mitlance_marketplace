@@ -31,6 +31,10 @@ jobs:
       HOSTINGER_TARGET_DIR: ${{ secrets.HOSTINGER_TARGET_DIR }}
       HOSTINGER_PHP_BIN: ${{ secrets.HOSTINGER_PHP_BIN }}
       HOSTINGER_COMPOSER_BIN: ${{ secrets.HOSTINGER_COMPOSER_BIN }}
+      HOSTINGER_DB_DATABASE: ${{ secrets.HOSTINGER_DB_DATABASE }}
+      HOSTINGER_DB_USERNAME: ${{ secrets.HOSTINGER_DB_USERNAME }}
+      HOSTINGER_DB_PASSWORD: ${{ secrets.HOSTINGER_DB_PASSWORD }}
+      HOSTINGER_APP_URL: ${{ secrets.HOSTINGER_APP_URL }}
 
     steps:
       - name: Checkout Repository
@@ -82,26 +86,69 @@ jobs:
         env:
           COMMIT_SHA: ${{ github.sha }}
           COMMIT_ACTOR: ${{ github.actor }}
-          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          REPO_URL: https://github.com/${{ github.repository }}.git
         run: |
           SSH_PORT="${HOSTINGER_SSH_PORT:-65002}"
           PHP_BIN="${HOSTINGER_PHP_BIN:-php}"
           COMPOSER_BIN="${HOSTINGER_COMPOSER_BIN:-composer}"
+          DB_NAME="${HOSTINGER_DB_DATABASE:-u388444897_production}"
+          DB_USER="${HOSTINGER_DB_USERNAME:-u388444897_production}"
+          DB_PASS_B64="$(printf '%s' "${HOSTINGER_DB_PASSWORD}" | base64 -w 0)"
 
-          # 1. Ensure target directory exists and upload compiled Vite build archive
+          # 1. Ensure target directory exists on Hostinger and upload compiled Vite build archive
+          ssh -p "$SSH_PORT" -i ~/.ssh/id_hostinger -o StrictHostKeyChecking=no \
+            "${HOSTINGER_SSH_USER}@${HOSTINGER_SSH_HOST}" \
+            "mkdir -p '${HOSTINGER_TARGET_DIR}'"
+
           scp -P "$SSH_PORT" -i ~/.ssh/id_hostinger -o StrictHostKeyChecking=no \
             build-assets.tar.gz "${HOSTINGER_SSH_USER}@${HOSTINGER_SSH_HOST}:${HOSTINGER_TARGET_DIR}/build-assets.tar.gz"
 
-          # 2. Execute atomic update, Composer install, and database migrations over SSH
+          # 2. Execute atomic update, .env provisioning, Composer install, and database migrations over SSH
           ssh -p "$SSH_PORT" -i ~/.ssh/id_hostinger -o StrictHostKeyChecking=no \
             "${HOSTINGER_SSH_USER}@${HOSTINGER_SSH_HOST}" \
-            "export TARGET_DIR='${HOSTINGER_TARGET_DIR}' PHP_BIN='${PHP_BIN}' COMPOSER_BIN='${COMPOSER_BIN}' COMMIT_SHA='${COMMIT_SHA}' COMMIT_ACTOR='${COMMIT_ACTOR}'; \
+            "export TARGET_DIR='${HOSTINGER_TARGET_DIR}' PHP_BIN='${PHP_BIN}' COMPOSER_BIN='${COMPOSER_BIN}' COMMIT_SHA='${COMMIT_SHA}' COMMIT_ACTOR='${COMMIT_ACTOR}' REPO_URL='${REPO_URL}' DB_NAME='${DB_NAME}' DB_USER='${DB_USER}' DB_PASS_B64='${DB_PASS_B64}' APP_URL_VAL='${HOSTINGER_APP_URL}'; \
              cd \"\$TARGET_DIR\" && \
+             if [ ! -d .git ]; then \
+               git init && git remote add origin \"\$REPO_URL\"; \
+             fi && \
              git fetch origin main && \
              git reset --hard origin/main && \
              tar -xzf build-assets.tar.gz && \
              rm -f build-assets.tar.gz && \
+             if [ ! -f .env ]; then \
+               cp .env.example .env; \
+             fi && \
              \$COMPOSER_BIN install --no-dev --prefer-dist --optimize-autoloader --no-interaction && \
+             if ! grep -q '^APP_KEY=base64:' .env; then \
+               \$PHP_BIN artisan key:generate --force; \
+             fi && \
+             if [ -n \"\$DB_PASS_B64\" ]; then \
+               DB_PASS_RAW=\"\$(printf '%s' \"\$DB_PASS_B64\" | base64 -d)\"; \
+               \$PHP_BIN -r ' \
+                 \$env = file_get_contents(\".env\"); \
+                 \$updates = [ \
+                   \"APP_ENV\" => \"production\", \
+                   \"APP_DEBUG\" => \"false\", \
+                   \"DB_CONNECTION\" => \"mysql\", \
+                   \"DB_HOST\" => \"127.0.0.1\", \
+                   \"DB_PORT\" => \"3306\", \
+                   \"DB_DATABASE\" => getenv(\"DB_NAME\"), \
+                   \"DB_USERNAME\" => getenv(\"DB_USER\"), \
+                   \"DB_PASSWORD\" => \"\\\"\" . addcslashes(getenv(\"DB_PASS_RAW\"), \"\\\"\\\\\\\$\") . \"\\\"\", \
+                 ]; \
+                 if (getenv(\"APP_URL_VAL\")) { \$updates[\"APP_URL\"] = getenv(\"APP_URL_VAL\"); } \
+                 foreach (\$updates as \$k => \$v) { \
+                   if (preg_match(\"/^\{\$k\}=/m\", \$env)) { \
+                     \$env = preg_replace(\"/^\{\$k\}=.*/m\", \$k . \"=\" . \$v, \$env); \
+                   } else { \
+                     \$env .= \"\n\{\$k\}=\{\$v}\"; \
+                   } \
+                 } \
+                 file_put_contents(\".env\", \$env); \
+               '; \
+             fi && \
+             \$PHP_BIN artisan migrate --force && \
+             \$PHP_BIN artisan db:seed --class='Database\\Seeders\\ReferenceDataSeeder' --force && \
              \$PHP_BIN artisan deploy:run --source=github_actions --branch=main --commit=\"\$COMMIT_SHA\" --actor=\"\$COMMIT_ACTOR\" && \
              \$PHP_BIN artisan config:cache && \
              \$PHP_BIN artisan route:cache && \

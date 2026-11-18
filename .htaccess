@@ -1,0 +1,11 @@
+<IfModule mod_rewrite.c>
+    Options -Indexes
+    RewriteEngine On
+
+    # Block direct access to sensitive files and directories
+    RewriteRule ^(^\.env|^\.git|artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|phpstan\.neon|database/|storage/logs/|tests/|scripts/) - [F,L]
+
+    # Forward all requests to the public/ directory (Hostinger public_html support)
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L,QSA]
+</IfModule>
