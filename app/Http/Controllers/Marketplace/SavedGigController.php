@@ -8,6 +8,7 @@ use App\Models\Gig;
 use App\Models\User;
 use App\Presenters\GigCardPresenter;
 use App\Services\Ranking\GigRankingService;
+use App\Services\Ranking\GigTelemetryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,7 +40,7 @@ class SavedGigController extends Controller
         ]);
     }
 
-    public function toggle(Request $request, Gig $gig, GigRankingService $rankingService): JsonResponse|RedirectResponse
+    public function toggle(Request $request, Gig $gig, GigRankingService $rankingService, GigTelemetryService $telemetry): JsonResponse|RedirectResponse
     {
         abort_unless($gig->status->isPubliclyVisible(), 404);
 
@@ -49,6 +50,7 @@ class SavedGigController extends Controller
         $changes = $user->savedGigs()->toggle($gig->id);
         $saved = count($changes['attached']) > 0;
 
+        $telemetry->recordSaveChange($gig, $saved);
         $rankingService->recomputeGig($gig);
 
         if ($request->wantsJson()) {

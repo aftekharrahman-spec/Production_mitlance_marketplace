@@ -16,6 +16,7 @@ use App\Models\SellerProfile;
 use App\Models\Skill;
 use App\Models\User;
 use App\Services\Ranking\GigRankingService;
+use App\Services\Ranking\GigTelemetryService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -434,6 +435,8 @@ class DemoGigsSeeder extends Seeder
             }
 
             app(GigRankingService::class)->recomputeGig($gig);
+            app(GigTelemetryService::class)->ensureHistoricalBackfill($gig);
+            app(\App\Services\Ranking\GigTelemetryService::class)->ensureHistoricalBackfill($gig);
         }
     }
 

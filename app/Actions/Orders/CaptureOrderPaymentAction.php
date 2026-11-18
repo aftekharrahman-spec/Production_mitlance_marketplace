@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Notifications\MarketplaceAlert;
 use App\Services\EscrowLedgerService;
+use App\Services\Ranking\GigTelemetryService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -58,6 +59,10 @@ class CaptureOrderPaymentAction
 
             $this->ledger->recordPaymentCapture($lockedOrder, $lockedPayment);
             $this->invoices->execute($lockedPayment);
+
+            if ($lockedOrder->gig !== null) {
+                app(GigTelemetryService::class)->recordOrderPlaced($lockedOrder->gig, $lockedOrder->seller_net_cents);
+            }
 
             $hasRequirements = is_array($lockedOrder->requirements_snapshot) && count($lockedOrder->requirements_snapshot) > 0;
 

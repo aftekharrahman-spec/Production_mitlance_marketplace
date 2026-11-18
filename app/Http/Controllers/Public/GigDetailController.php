@@ -11,6 +11,7 @@ use App\Models\Review;
 use App\Models\SellerProfile;
 use App\Models\User;
 use App\Presenters\GigCardPresenter;
+use App\Services\Ranking\GigTelemetryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -18,7 +19,7 @@ use Inertia\Response;
 
 class GigDetailController extends Controller
 {
-    public function show(Request $request, string $username, string $slug): Response
+    public function show(Request $request, string $username, string $slug, GigTelemetryService $telemetry): Response
     {
         $seller = User::marketplaceMembers()
             ->where('username', strtolower($username))
@@ -53,12 +54,14 @@ class GigDetailController extends Controller
         $sessionKey = "viewed_gig_{$gig->id}";
         if ($gig->status->isPubliclyVisible() && ! $request->session()->has($sessionKey)) {
             $gig->increment('impressions_count');
+            $telemetry->recordImpression($gig);
             $request->session()->put($sessionKey, true);
         }
 
         $clickSessionKey = "clicked_gig_{$gig->id}";
         if ($gig->status->isPubliclyVisible() && ! $request->session()->has($clickSessionKey)) {
             $gig->increment('clicks_count');
+            $telemetry->recordClick($gig);
             $request->session()->put($clickSessionKey, true);
         }
 

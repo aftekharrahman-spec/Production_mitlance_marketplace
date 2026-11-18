@@ -245,6 +245,7 @@ Route::middleware(['auth', 'verified', 'member'])->group(function () {
             Route::post('gigs/{gig}/media', [GigMediaController::class, 'store'])->name('gigs.media.store');
             Route::delete('gigs/{gig}/media/{media}', [GigMediaController::class, 'destroy'])->name('gigs.media.destroy');
 
+            Route::get('gigs/{gig}/stats', [GigController::class, 'stats'])->name('gigs.stats');
             Route::get('gigs/{gig}/preview', [GigController::class, 'preview'])->name('gigs.preview');
             Route::patch('gigs/{gig}/toggle-pause', [GigController::class, 'togglePause'])->name('gigs.toggle-pause');
             Route::delete('gigs/{gig}', [GigController::class, 'destroy'])->name('gigs.destroy');

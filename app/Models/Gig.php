@@ -266,4 +266,12 @@ class Gig extends Model
             ->where('is_public', true)
             ->latest('id');
     }
+
+    /**
+     * @return HasMany<GigDailyStat, $this>
+     */
+    public function dailyStats(): HasMany
+    {
+        return $this->hasMany(GigDailyStat::class)->orderBy('stat_date');
+    }
 }
