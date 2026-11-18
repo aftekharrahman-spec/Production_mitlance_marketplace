@@ -205,7 +205,7 @@ export function GigPerformanceChart({
     const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
     const metricConfig = METRICS.find((m) => m.key === activeMetric) ?? METRICS[0];
-    const points = series.points ?? [];
+    const points = useMemo(() => series.points ?? [], [series.points]);
 
     const svgWidth = 860;
     const svgHeight = 250;
