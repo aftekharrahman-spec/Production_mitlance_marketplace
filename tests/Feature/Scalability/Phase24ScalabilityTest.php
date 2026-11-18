@@ -279,6 +279,7 @@ test('health endpoint, cached sitemap headers, composite indexes, and dynamic ma
     expect(Schema::hasIndex('gigs', 'gigs_status_cat_rank_idx'))->toBeTrue()
         ->and(Schema::hasIndex('notifications', 'notifications_notifiable_read_created_idx'))->toBeTrue()
         ->and(Schema::hasIndex('ledger_entries', 'ledger_clearance_settlement_idx'))->toBeTrue()
+        ->and(Schema::hasIndex('project_jobs', 'project_jobs_visibility_status_pub_idx'))->toBeTrue()
         ->and(Schema::hasIndex('gig_tags', 'gig_tags_tag_idx'))->toBeTrue();
 
     app(DynamicMailConfigurator::class)->apply();

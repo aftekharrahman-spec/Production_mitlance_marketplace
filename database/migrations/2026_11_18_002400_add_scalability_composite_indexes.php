@@ -36,7 +36,7 @@ return new class extends Migration
             ['name' => 'notifications_notifiable_read_created_idx', 'columns' => ['notifiable_type', 'notifiable_id', 'read_at', 'created_at']],
         ],
         'project_jobs' => [
-            ['name' => 'project_jobs_status_featured_pub_idx', 'columns' => ['status', 'is_featured', 'published_at']],
+            ['name' => 'project_jobs_visibility_status_pub_idx', 'columns' => ['visibility', 'status', 'published_at']],
         ],
         'gig_tags' => [
             ['name' => 'gig_tags_tag_idx', 'columns' => ['tag']],
@@ -52,7 +52,7 @@ return new class extends Migration
 
             Schema::table($tableName, function (Blueprint $table) use ($tableName, $defs): void {
                 foreach ($defs as $def) {
-                    if (! Schema::hasIndex($tableName, $def['name'])) {
+                    if (Schema::hasColumns($tableName, $def['columns']) && ! Schema::hasIndex($tableName, $def['name'])) {
                         $table->index($def['columns'], $def['name']);
                     }
                 }
