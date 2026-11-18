@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\PlatformSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,9 +19,13 @@ class AuthenticatedSessionController extends Controller
      */
     public function create(Request $request): Response
     {
+        $authSettings = PlatformSetting::safeAuthSettings();
+
         return Inertia::render('auth/login', [
             'canResetPassword' => Route::has('password.request'),
             'status' => $request->session()->get('status'),
+            'error' => $request->session()->get('error'),
+            'googleOAuthEnabled' => $authSettings['google_oauth_ready'],
             'demoAccounts' => app()->isLocal() ? [
                 ['role' => 'Super Admin', 'email' => 'superadmin@hirely.test', 'badge' => 'Full Control'],
                 ['role' => 'Admin', 'email' => 'admin@hirely.test', 'badge' => 'Moderation'],

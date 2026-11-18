@@ -654,6 +654,112 @@ class PlatformSetting extends Model
         ];
     }
 
+    /**
+     * Admin-manageable Registration Governance, Google OAuth 2.0 SSO, Anti-Abuse & Referral settings.
+     *
+     * @return array{
+     *     google_oauth_enabled: bool,
+     *     google_client_id: string|null,
+     *     google_client_secret_encrypted: string|null,
+     *     referral_program_enabled: bool,
+     *     referral_referrer_bonus_connects: int,
+     *     referral_referee_bonus_connects: int,
+     *     require_terms_acceptance: bool,
+     *     blocked_email_domains: string,
+     *     default_country_code: string
+     * }
+     */
+    public static function authSettings(): array
+    {
+        $configured = self::getValue('auth_settings', []);
+        $cfg = is_array($configured) ? $configured : [];
+
+        $clientId = isset($cfg['google_client_id']) && is_string($cfg['google_client_id']) && trim($cfg['google_client_id']) !== ''
+            ? trim($cfg['google_client_id'])
+            : null;
+
+        $secretEnc = isset($cfg['google_client_secret_encrypted']) && is_string($cfg['google_client_secret_encrypted']) && trim($cfg['google_client_secret_encrypted']) !== ''
+            ? trim($cfg['google_client_secret_encrypted'])
+            : null;
+
+        $defaultCountry = isset($cfg['default_country_code']) && is_string($cfg['default_country_code']) && preg_match('/^[A-Za-z]{2}$/', trim($cfg['default_country_code']))
+            ? strtoupper(trim($cfg['default_country_code']))
+            : 'US';
+
+        $blockedDomains = isset($cfg['blocked_email_domains']) && is_string($cfg['blocked_email_domains'])
+            ? trim($cfg['blocked_email_domains'])
+            : 'mailinator.com,tempmail.com,10minutemail.com,guerrillamail.com,yopmail.com,trashmail.com';
+
+        return [
+            'google_oauth_enabled' => (bool) ($cfg['google_oauth_enabled'] ?? false),
+            'google_client_id' => $clientId,
+            'google_client_secret_encrypted' => $secretEnc,
+            'referral_program_enabled' => (bool) ($cfg['referral_program_enabled'] ?? true),
+            'referral_referrer_bonus_connects' => max(0, min(200, (int) ($cfg['referral_referrer_bonus_connects'] ?? 10))),
+            'referral_referee_bonus_connects' => max(0, min(200, (int) ($cfg['referral_referee_bonus_connects'] ?? 15))),
+            'require_terms_acceptance' => (bool) ($cfg['require_terms_acceptance'] ?? true),
+            'blocked_email_domains' => $blockedDomains,
+            'default_country_code' => $defaultCountry,
+        ];
+    }
+
+    /**
+     * Sanitized registration & Google OAuth settings safe for frontend Inertia props.
+     *
+     * @return array{
+     *     google_oauth_enabled: bool,
+     *     google_oauth_ready: bool,
+     *     google_client_id: string|null,
+     *     has_google_secret: bool,
+     *     referral_program_enabled: bool,
+     *     referral_referrer_bonus_connects: int,
+     *     referral_referee_bonus_connects: int,
+     *     require_terms_acceptance: bool,
+     *     blocked_email_domains: string,
+     *     default_country_code: string
+     * }
+     */
+    public static function safeAuthSettings(): array
+    {
+        $raw = self::authSettings();
+        $hasSecret = $raw['google_client_secret_encrypted'] !== null;
+        $ready = $raw['google_oauth_enabled'] && $raw['google_client_id'] !== null && $hasSecret;
+        unset($raw['google_client_secret_encrypted']);
+
+        return [
+            ...$raw,
+            'has_google_secret' => $hasSecret,
+            'google_oauth_ready' => $ready,
+        ];
+    }
+
+    public static function decryptedGoogleClientSecret(): ?string
+    {
+        $encrypted = self::authSettings()['google_client_secret_encrypted'];
+
+        return $encrypted !== null ? self::decryptSecret($encrypted) : null;
+    }
+
+    public static function isEmailDomainBlocked(string $email): bool
+    {
+        $parts = explode('@', strtolower(trim($email)));
+        if (count($parts) !== 2) {
+            return false;
+        }
+        $domain = trim($parts[1]);
+        $rawList = self::authSettings()['blocked_email_domains'];
+        if ($rawList === '') {
+            return false;
+        }
+
+        $blocked = array_filter(array_map(
+            fn (string $d): string => strtolower(trim($d)),
+            preg_split('/[\s,;]+/', $rawList) ?: []
+        ));
+
+        return in_array($domain, $blocked, true);
+    }
+
     private static function decryptSecret(string $encrypted): ?string
     {
         try {

@@ -6,12 +6,14 @@ use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Models\Currency;
 use App\Models\PlatformSetting;
+use App\Models\RegistrationEvent;
 use App\Models\User;
 use App\Services\AuditLogger;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -35,6 +37,29 @@ class SettingsController extends Controller
                 'payment_gateways' => PlatformSetting::paymentGatewaySettings(),
                 'feature_flags' => PlatformSetting::featureFlags(),
                 'analytics_settings' => PlatformSetting::analyticsSettings(),
+                'auth_settings' => PlatformSetting::safeAuthSettings(),
+            ],
+            'googleRedirectUri' => route('auth.google.callback'),
+            'registrationStats' => [
+                'total_completed' => RegistrationEvent::query()->where('status', 'completed')->count(),
+                'google_signups' => RegistrationEvent::query()->where('status', 'completed')->where('provider', 'google')->count(),
+                'referral_signups' => RegistrationEvent::query()->where('status', 'completed')->whereNotNull('referred_by_user_id')->count(),
+                'blocked_attempts' => RegistrationEvent::query()->whereIn('status', ['blocked_domain', 'blocked_disabled'])->count(),
+                'recent_events' => RegistrationEvent::query()
+                    ->orderByDesc('id')
+                    ->limit(10)
+                    ->get()
+                    ->map(fn (RegistrationEvent $ev): array => [
+                        'id' => $ev->id,
+                        'email' => $ev->email,
+                        'username' => $ev->username,
+                        'intent' => $ev->intent,
+                        'provider' => $ev->provider,
+                        'country_code' => $ev->country_code,
+                        'status' => $ev->status,
+                        'created_at' => $ev->created_at?->toIso8601String(),
+                    ])
+                    ->values(),
             ],
             'currencies' => Currency::query()
                 ->orderByDesc('is_base')
@@ -111,6 +136,7 @@ class SettingsController extends Controller
                 'multi_currency_enabled' => ['required', 'boolean'],
             ]),
             'analytics_settings' => $this->validateAnalyticsSettings($request),
+            'auth_settings' => $this->validateAuthSettings($request),
             default => abort(404),
         };
 
@@ -280,5 +306,52 @@ class SettingsController extends Controller
             'track_user_role_dimension' => ['required', 'boolean'],
             'debug_mode' => ['required', 'boolean'],
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateAuthSettings(Request $request): array
+    {
+        $existing = PlatformSetting::authSettings();
+
+        $data = $request->validate([
+            'google_oauth_enabled' => ['required', 'boolean'],
+            'google_client_id' => ['nullable', 'string', 'max:255'],
+            'google_client_secret' => ['nullable', 'string', 'max:255'],
+            'clear_google_secret' => ['sometimes', 'boolean'],
+            'referral_program_enabled' => ['required', 'boolean'],
+            'referral_referrer_bonus_connects' => ['required', 'integer', 'min:0', 'max:200'],
+            'referral_referee_bonus_connects' => ['required', 'integer', 'min:0', 'max:200'],
+            'require_terms_acceptance' => ['required', 'boolean'],
+            'blocked_email_domains' => ['nullable', 'string', 'max:2000'],
+            'default_country_code' => ['required', 'string', 'size:2', 'alpha'],
+        ]);
+
+        $plainSecret = is_string($data['google_client_secret'] ?? null) ? trim($data['google_client_secret']) : '';
+        $clearSecret = (bool) ($data['clear_google_secret'] ?? false);
+
+        $encryptedSecret = $existing['google_client_secret_encrypted'];
+        if ($clearSecret) {
+            $encryptedSecret = null;
+        } elseif ($plainSecret !== '') {
+            $encryptedSecret = Crypt::encryptString($plainSecret);
+        }
+
+        $clientId = is_string($data['google_client_id'] ?? null) && trim($data['google_client_id']) !== ''
+            ? trim($data['google_client_id'])
+            : null;
+
+        return [
+            'google_oauth_enabled' => (bool) $data['google_oauth_enabled'],
+            'google_client_id' => $clientId,
+            'google_client_secret_encrypted' => $encryptedSecret,
+            'referral_program_enabled' => (bool) $data['referral_program_enabled'],
+            'referral_referrer_bonus_connects' => (int) $data['referral_referrer_bonus_connects'],
+            'referral_referee_bonus_connects' => (int) $data['referral_referee_bonus_connects'],
+            'require_terms_acceptance' => (bool) $data['require_terms_acceptance'],
+            'blocked_email_domains' => trim((string) ($data['blocked_email_domains'] ?? '')),
+            'default_country_code' => strtoupper((string) $data['default_country_code']),
+        ];
     }
 }

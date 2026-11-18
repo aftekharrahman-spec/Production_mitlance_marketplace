@@ -106,6 +106,19 @@ export interface AnalyticsSettingsState {
     debug_mode: boolean;
 }
 
+export interface AuthSettingsState {
+    google_oauth_enabled: boolean;
+    google_oauth_ready: boolean;
+    google_client_id: string | null;
+    has_google_secret: boolean;
+    referral_program_enabled: boolean;
+    referral_referrer_bonus_connects: number;
+    referral_referee_bonus_connects: number;
+    require_terms_acceptance: boolean;
+    blocked_email_domains: string;
+    default_country_code: string;
+}
+
 export interface SeoSettingsState {
     default_meta_title: string;
     default_meta_description: string;

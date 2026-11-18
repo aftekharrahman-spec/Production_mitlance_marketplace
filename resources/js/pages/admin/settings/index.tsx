@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import AppLayout from '@/layouts/app-layout';
 import { trackGaEvent } from '@/lib/analytics';
-import { type AnalyticsSettingsState, type BreadcrumbItem, type SeoSettingsState } from '@/types';
+import { type AnalyticsSettingsState, type AuthSettingsState, type BreadcrumbItem, type SeoSettingsState } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     Activity,
@@ -21,10 +21,12 @@ import {
     ExternalLink,
     Flag,
     Globe,
+    KeyRound,
     Save,
     Search,
     ShieldCheck,
     Sparkles,
+    UserPlus,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -86,6 +88,24 @@ interface Props {
             multi_currency_enabled: boolean;
         };
         analytics_settings?: AnalyticsSettingsState;
+        auth_settings?: AuthSettingsState;
+    };
+    googleRedirectUri?: string;
+    registrationStats?: {
+        total_completed: number;
+        google_signups: number;
+        referral_signups: number;
+        blocked_attempts: number;
+        recent_events: Array<{
+            id: number;
+            email: string;
+            username: string | null;
+            intent: string;
+            provider: string;
+            country_code: string | null;
+            status: string;
+            created_at: string | null;
+        }>;
     };
     currencies: CurrencyRow[];
 }
@@ -95,8 +115,8 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Settings & Currencies', href: '/admin/settings' },
 ];
 
-export default function AdminSettingsIndex({ settings, currencies }: Props) {
-    const [tab, setTab] = useState<'general' | 'seo' | 'analytics' | 'finance' | 'marketplace' | 'currencies'>('general');
+export default function AdminSettingsIndex({ settings, currencies, googleRedirectUri, registrationStats }: Props) {
+    const [tab, setTab] = useState<'general' | 'registration' | 'seo' | 'analytics' | 'finance' | 'marketplace' | 'currencies'>('general');
     const [fxEdits, setFxEdits] = useState<Record<string, { rate: number; active: boolean }>>(() =>
         Object.fromEntries(currencies.map((c) => [c.code, { rate: c.rate_from_usd, active: c.is_active }])),
     );
@@ -139,6 +159,19 @@ export default function AdminSettingsIndex({ settings, currencies }: Props) {
         track_user_role_dimension: (settings.analytics_settings?.track_user_role_dimension ?? true) as boolean,
         debug_mode: (settings.analytics_settings?.debug_mode ?? false) as boolean,
     });
+    const authForm = useForm({
+        google_oauth_enabled: (settings.auth_settings?.google_oauth_enabled ?? false) as boolean,
+        google_client_id: (settings.auth_settings?.google_client_id ?? '') as string,
+        google_client_secret: '',
+        clear_google_secret: false,
+        referral_program_enabled: (settings.auth_settings?.referral_program_enabled ?? true) as boolean,
+        referral_referrer_bonus_connects: (settings.auth_settings?.referral_referrer_bonus_connects ?? 10) as number,
+        referral_referee_bonus_connects: (settings.auth_settings?.referral_referee_bonus_connects ?? 15) as number,
+        require_terms_acceptance: (settings.auth_settings?.require_terms_acceptance ?? true) as boolean,
+        blocked_email_domains: (settings.auth_settings?.blocked_email_domains ??
+            'mailinator.com,tempmail.com,10minutemail.com,guerrillamail.com,yopmail.com,trashmail.com') as string,
+        default_country_code: (settings.auth_settings?.default_country_code ?? 'US') as string,
+    });
 
     const newCurrForm = useForm({ code: '', name: '', symbol: '$', rate_from_usd: 1.0, decimal_places: 2 });
 
@@ -165,6 +198,7 @@ export default function AdminSettingsIndex({ settings, currencies }: Props) {
                 <div className="flex flex-wrap gap-2">
                     {[
                         { key: 'general', label: 'Site & Gateways', icon: Globe },
+                        { key: 'registration', label: 'Registration & Google OAuth', icon: UserPlus },
                         { key: 'seo', label: 'Search Console & SEO', icon: Search },
                         { key: 'analytics', label: 'Google Analytics & GTM', icon: BarChart3 },
                         { key: 'finance', label: 'Fees & Withdrawals', icon: CreditCard },
@@ -1161,6 +1195,231 @@ export default function AdminSettingsIndex({ settings, currencies }: Props) {
                                 ))}
                             </CardContent>
                         </Card>
+                    </div>
+                )}
+
+                {tab === 'registration' && (
+                    <div className="space-y-6">
+                        {registrationStats && (
+                            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                                <Card>
+                                    <CardContent className="p-4">
+                                        <p className="text-muted-foreground text-xs font-medium uppercase">Completed Signups</p>
+                                        <p className="mt-1 text-2xl font-bold">{registrationStats.total_completed}</p>
+                                    </CardContent>
+                                </Card>
+                                <Card>
+                                    <CardContent className="p-4">
+                                        <p className="text-muted-foreground text-xs font-medium uppercase">Google OAuth Signups</p>
+                                        <p className="mt-1 text-2xl font-bold text-sky-600 dark:text-sky-400">{registrationStats.google_signups}</p>
+                                    </CardContent>
+                                </Card>
+                                <Card>
+                                    <CardContent className="p-4">
+                                        <p className="text-muted-foreground text-xs font-medium uppercase">Referral Signups</p>
+                                        <p className="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                                            {registrationStats.referral_signups}
+                                        </p>
+                                    </CardContent>
+                                </Card>
+                                <Card>
+                                    <CardContent className="p-4">
+                                        <p className="text-muted-foreground text-xs font-medium uppercase">Blocked Abuse Attempts</p>
+                                        <p className="mt-1 text-2xl font-bold text-rose-600 dark:text-rose-400">
+                                            {registrationStats.blocked_attempts}
+                                        </p>
+                                    </CardContent>
+                                </Card>
+                            </div>
+                        )}
+
+                        <div className="grid gap-6 lg:grid-cols-12">
+                            <Card className="lg:col-span-7">
+                                <CardHeader>
+                                    <CardTitle className="flex items-center gap-2 text-base">
+                                        <KeyRound className="text-brand-600 size-4" />
+                                        Google OAuth 2.0 SSO, Anti-Abuse &amp; Referral Governance
+                                    </CardTitle>
+                                    <CardDescription className="text-xs">
+                                        Configure "Continue with Google" authentication, disposable email blocking, and member referral Connects
+                                        bonuses.
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                    <form
+                                        onSubmit={(e) => {
+                                            e.preventDefault();
+                                            authForm.put(route('admin.settings.update', 'auth_settings'), {
+                                                preserveScroll: true,
+                                                onSuccess: () => authForm.setData('google_client_secret', ''),
+                                            });
+                                        }}
+                                        className="space-y-4 text-sm"
+                                    >
+                                        <div className="flex items-center justify-between rounded-xl border p-3.5">
+                                            <div className="space-y-0.5">
+                                                <Label className="text-sm font-semibold">Enable Google OAuth 2.0 ("Continue with Google")</Label>
+                                                <p className="text-muted-foreground text-xs">
+                                                    Allow visitors to sign up and log in instantly with verified Google accounts.
+                                                </p>
+                                            </div>
+                                            <Switch
+                                                checked={authForm.data.google_oauth_enabled}
+                                                onCheckedChange={(v) => authForm.setData('google_oauth_enabled', v)}
+                                            />
+                                        </div>
+
+                                        {googleRedirectUri && (
+                                            <div className="space-y-1.5 rounded-xl border border-sky-500/30 bg-sky-500/5 p-3">
+                                                <Label className="text-xs font-semibold text-sky-700 dark:text-sky-300">
+                                                    Google Cloud Authorized Redirect URI (Paste in Google Cloud Console → Credentials)
+                                                </Label>
+                                                <div className="flex gap-2">
+                                                    <Input readOnly value={googleRedirectUri} className="font-mono text-xs" />
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => {
+                                                            navigator.clipboard?.writeText(googleRedirectUri);
+                                                            toast.success('Redirect URI copied!');
+                                                        }}
+                                                    >
+                                                        <Copy className="size-3.5" />
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        <div className="grid gap-4 sm:grid-cols-2">
+                                            <div className="space-y-1">
+                                                <Label className="text-xs">Google OAuth Client ID</Label>
+                                                <Input
+                                                    value={authForm.data.google_client_id}
+                                                    onChange={(e) => authForm.setData('google_client_id', e.target.value)}
+                                                    placeholder="1234567890-abc.apps.googleusercontent.com"
+                                                />
+                                                <InputError message={authForm.errors.google_client_id} />
+                                            </div>
+                                            <div className="space-y-1">
+                                                <Label className="text-xs">
+                                                    Google OAuth Client Secret{' '}
+                                                    {settings.auth_settings?.has_google_secret && (
+                                                        <Badge variant="outline" className="ml-1 text-[10px] text-emerald-600">
+                                                            Encrypted &amp; Saved
+                                                        </Badge>
+                                                    )}
+                                                </Label>
+                                                <Input
+                                                    type="password"
+                                                    value={authForm.data.google_client_secret}
+                                                    onChange={(e) => authForm.setData('google_client_secret', e.target.value)}
+                                                    placeholder={
+                                                        settings.auth_settings?.has_google_secret
+                                                            ? 'Leave blank to keep existing secret'
+                                                            : 'GOCSPX-...'
+                                                    }
+                                                />
+                                                <InputError message={authForm.errors.google_client_secret} />
+                                            </div>
+                                        </div>
+
+                                        <div className="grid gap-4 sm:grid-cols-3">
+                                            <div className="space-y-1">
+                                                <Label className="text-xs">Referrer Bonus Connects</Label>
+                                                <Input
+                                                    type="number"
+                                                    value={authForm.data.referral_referrer_bonus_connects}
+                                                    onChange={(e) => authForm.setData('referral_referrer_bonus_connects', Number(e.target.value))}
+                                                />
+                                            </div>
+                                            <div className="space-y-1">
+                                                <Label className="text-xs">New Member Bonus Connects</Label>
+                                                <Input
+                                                    type="number"
+                                                    value={authForm.data.referral_referee_bonus_connects}
+                                                    onChange={(e) => authForm.setData('referral_referee_bonus_connects', Number(e.target.value))}
+                                                />
+                                            </div>
+                                            <div className="space-y-1">
+                                                <Label className="text-xs">Default Country ISO (2-letter)</Label>
+                                                <Input
+                                                    maxLength={2}
+                                                    value={authForm.data.default_country_code}
+                                                    onChange={(e) => authForm.setData('default_country_code', e.target.value.toUpperCase())}
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Blocked / Disposable Email Domains (comma-separated)</Label>
+                                            <Input
+                                                value={authForm.data.blocked_email_domains}
+                                                onChange={(e) => authForm.setData('blocked_email_domains', e.target.value)}
+                                                placeholder="mailinator.com,tempmail.com,10minutemail.com"
+                                            />
+                                            <p className="text-muted-foreground text-[11px]">
+                                                Signups using any domain listed above are automatically blocked and logged.
+                                            </p>
+                                        </div>
+
+                                        <div className="flex flex-col gap-2 pt-1 text-xs">
+                                            <label className="flex items-center gap-2">
+                                                <Checkbox
+                                                    checked={authForm.data.referral_program_enabled}
+                                                    onCheckedChange={(v) => authForm.setData('referral_program_enabled', Boolean(v))}
+                                                />
+                                                Enable member referral codes &amp; Connects signup rewards
+                                            </label>
+                                            <label className="flex items-center gap-2">
+                                                <Checkbox
+                                                    checked={authForm.data.require_terms_acceptance}
+                                                    onCheckedChange={(v) => authForm.setData('require_terms_acceptance', Boolean(v))}
+                                                />
+                                                Require explicit Terms of Service &amp; Privacy consent during registration
+                                            </label>
+                                        </div>
+
+                                        <Button type="submit" size="sm" disabled={authForm.processing} className="bg-brand-600 text-white">
+                                            <Save className="size-3.5" /> Save Registration &amp; OAuth Settings
+                                        </Button>
+                                    </form>
+                                </CardContent>
+                            </Card>
+
+                            <Card className="lg:col-span-5">
+                                <CardHeader>
+                                    <CardTitle className="flex items-center gap-2 text-base">
+                                        <ShieldCheck className="size-4 text-emerald-500" />
+                                        Recent Registration Audit Trail
+                                    </CardTitle>
+                                    <CardDescription className="text-xs">Latest completed registrations and blocked abuse attempts.</CardDescription>
+                                </CardHeader>
+                                <CardContent className="space-y-2.5 text-xs">
+                                    {!registrationStats || registrationStats.recent_events.length === 0 ? (
+                                        <p className="text-muted-foreground py-6 text-center">No registration telemetry recorded yet.</p>
+                                    ) : (
+                                        registrationStats.recent_events.map((ev) => (
+                                            <div key={ev.id} className="flex items-center justify-between rounded-xl border p-2.5">
+                                                <div className="min-w-0">
+                                                    <p className="truncate font-semibold">{ev.email}</p>
+                                                    <p className="text-muted-foreground truncate text-[11px]">
+                                                        @{ev.username || 'unknown'} · {ev.intent} · {ev.provider}
+                                                        {ev.country_code ? ` · ${ev.country_code}` : ''}
+                                                    </p>
+                                                </div>
+                                                <Badge
+                                                    variant={ev.status === 'completed' ? 'default' : 'destructive'}
+                                                    className="ml-2 shrink-0 text-[10px]"
+                                                >
+                                                    {ev.status}
+                                                </Badge>
+                                            </div>
+                                        ))
+                                    )}
+                                </CardContent>
+                            </Card>
+                        </div>
                     </div>
                 )}
             </div>

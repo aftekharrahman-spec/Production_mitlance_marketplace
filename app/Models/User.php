@@ -13,6 +13,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -35,6 +36,13 @@ use Spatie\Permission\Traits\HasRoles;
  * @property int $connects_balance
  * @property array<string, bool>|null $notification_preferences
  * @property CarbonImmutable|null $last_seen_at
+ * @property string|null $google_id
+ * @property string $auth_provider
+ * @property string|null $referral_code
+ * @property int|null $referred_by_user_id
+ * @property CarbonImmutable|null $terms_accepted_at
+ * @property string|null $signup_ip
+ * @property string $registration_source
  * @property CarbonImmutable|null $created_at
  * @property-read string|null $avatar
  * @property-read SellerProfile|null $sellerProfile
@@ -91,6 +99,13 @@ class User extends Authenticatable implements MustVerifyEmail
         'status' => 'active',
         'connects_balance' => 60,
         'notification_preferences' => null,
+        'google_id' => null,
+        'auth_provider' => 'email',
+        'referral_code' => null,
+        'referred_by_user_id' => null,
+        'terms_accepted_at' => null,
+        'signup_ip' => null,
+        'registration_source' => 'web',
     ];
 
     /**
@@ -101,6 +116,8 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'last_seen_at' => 'datetime',
+            'terms_accepted_at' => 'datetime',
+            'referred_by_user_id' => 'integer',
             'connects_balance' => 'integer',
             'notification_preferences' => 'array',
             'password' => 'hashed',
@@ -398,6 +415,30 @@ class User extends Authenticatable implements MustVerifyEmail
     public function savedGigs(): BelongsToMany
     {
         return $this->belongsToMany(Gig::class, 'saved_gigs')->withTimestamps();
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function referredBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'referred_by_user_id');
+    }
+
+    /**
+     * @return HasMany<User, $this>
+     */
+    public function referrals(): HasMany
+    {
+        return $this->hasMany(User::class, 'referred_by_user_id');
+    }
+
+    /**
+     * @return HasMany<RegistrationEvent, $this>
+     */
+    public function registrationEvents(): HasMany
+    {
+        return $this->hasMany(RegistrationEvent::class);
     }
 
     public function isOnline(): bool
