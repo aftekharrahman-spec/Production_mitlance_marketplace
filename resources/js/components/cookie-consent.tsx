@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { syncAnalyticsConsent } from '@/lib/analytics';
 import { Link } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -24,6 +25,7 @@ export function CookieConsentBanner() {
         } catch {
             // ignore storage errors
         }
+        syncAnalyticsConsent(mode);
         setVisible(false);
     };
 

@@ -1,3 +1,5 @@
+import { trackGaEvent } from '@/lib/analytics';
+
 export function readCsrfHeaders(): Record<string, string> {
     const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
     const xsrf = document.cookie
@@ -21,5 +23,9 @@ export async function requestToggleGigSave(gigId: number): Promise<boolean> {
         throw new Error('Failed to toggle saved status');
     }
     const json = await res.json();
-    return Boolean(json.saved);
+    const saved = Boolean(json.saved);
+    if (saved) {
+        trackGaEvent('add_to_wishlist', { item_id: `gig_${gigId}` });
+    }
+    return saved;
 }

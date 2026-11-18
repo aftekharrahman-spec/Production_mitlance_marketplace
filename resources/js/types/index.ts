@@ -93,6 +93,19 @@ export interface FeatureFlagsState {
     multi_currency_enabled: boolean;
 }
 
+export interface AnalyticsSettingsState {
+    enabled: boolean;
+    measurement_id: string | null;
+    gtm_container_id: string | null;
+    anonymize_ip: boolean;
+    require_cookie_consent: boolean;
+    exclude_staff_traffic: boolean;
+    track_spa_pageviews: boolean;
+    track_ecommerce_events: boolean;
+    track_user_role_dimension: boolean;
+    debug_mode: boolean;
+}
+
 export interface SharedData {
     name: string;
     auth: Auth;
@@ -115,6 +128,7 @@ export interface SharedData {
         og_site_name: string;
     };
     featureFlags?: FeatureFlagsState;
+    analytics?: AnalyticsSettingsState;
     push?: {
         enabled: boolean;
         vapid_public_key: string | null;

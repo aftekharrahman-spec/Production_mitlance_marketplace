@@ -82,6 +82,7 @@ class HandleInertiaRequests extends Middleware
             'site' => fn () => PlatformSetting::siteSettings(),
             'seo' => fn () => PlatformSetting::seoSettings(),
             'featureFlags' => fn () => PlatformSetting::featureFlags(),
+            'analytics' => fn () => PlatformSetting::analyticsSettings(),
             'push' => fn () => [
                 'enabled' => PlatformSetting::pushSettings()['enabled'] && PlatformSetting::pushSettings()['vapid_public_key'] !== null,
                 'vapid_public_key' => PlatformSetting::pushSettings()['vapid_public_key'],

@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client';
 import { toast } from 'sonner';
 import { route as routeFn } from 'ziggy-js';
 import { initializeTheme } from './hooks/use-appearance';
+import { handleInertiaPageAnalytics } from './lib/analytics';
 import type { Flash } from './types';
 
 declare global {
@@ -23,6 +24,7 @@ function showFlash(flash?: Flash) {
 }
 
 router.on('success', (event) => showFlash(event.detail.page.props.flash as Flash | undefined));
+router.on('navigate', (event) => handleInertiaPageAnalytics(event.detail.page));
 
 createInertiaApp({
     title: (title) => (title ? `${title} · ${appName}` : appName),

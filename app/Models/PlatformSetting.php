@@ -449,6 +449,49 @@ class PlatformSetting extends Model
         ];
     }
 
+    /**
+     * Admin-manageable Google Analytics 4 (GA4), Google Tag Manager (GTM), Consent Mode v2, and E-Commerce telemetry settings.
+     *
+     * @return array{
+     *     enabled: bool,
+     *     measurement_id: string|null,
+     *     gtm_container_id: string|null,
+     *     anonymize_ip: bool,
+     *     require_cookie_consent: bool,
+     *     exclude_staff_traffic: bool,
+     *     track_spa_pageviews: bool,
+     *     track_ecommerce_events: bool,
+     *     track_user_role_dimension: bool,
+     *     debug_mode: bool
+     * }
+     */
+    public static function analyticsSettings(): array
+    {
+        $configured = self::getValue('analytics_settings', []);
+        $cfg = is_array($configured) ? $configured : [];
+
+        $measurementId = isset($cfg['measurement_id']) && is_string($cfg['measurement_id'])
+            ? strtoupper(trim($cfg['measurement_id']))
+            : '';
+
+        $gtmContainerId = isset($cfg['gtm_container_id']) && is_string($cfg['gtm_container_id'])
+            ? strtoupper(trim($cfg['gtm_container_id']))
+            : '';
+
+        return [
+            'enabled' => (bool) ($cfg['enabled'] ?? false),
+            'measurement_id' => $measurementId !== '' ? $measurementId : null,
+            'gtm_container_id' => $gtmContainerId !== '' ? $gtmContainerId : null,
+            'anonymize_ip' => (bool) ($cfg['anonymize_ip'] ?? true),
+            'require_cookie_consent' => (bool) ($cfg['require_cookie_consent'] ?? false),
+            'exclude_staff_traffic' => (bool) ($cfg['exclude_staff_traffic'] ?? true),
+            'track_spa_pageviews' => (bool) ($cfg['track_spa_pageviews'] ?? true),
+            'track_ecommerce_events' => (bool) ($cfg['track_ecommerce_events'] ?? true),
+            'track_user_role_dimension' => (bool) ($cfg['track_user_role_dimension'] ?? true),
+            'debug_mode' => (bool) ($cfg['debug_mode'] ?? false),
+        ];
+    }
+
     private static function decryptSecret(string $encrypted): ?string
     {
         try {

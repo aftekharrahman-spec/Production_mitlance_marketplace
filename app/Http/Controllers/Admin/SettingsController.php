@@ -34,6 +34,7 @@ class SettingsController extends Controller
                 'withdrawal_rules' => PlatformSetting::withdrawalRules(),
                 'payment_gateways' => PlatformSetting::paymentGatewaySettings(),
                 'feature_flags' => PlatformSetting::featureFlags(),
+                'analytics_settings' => PlatformSetting::analyticsSettings(),
             ],
             'currencies' => Currency::query()
                 ->orderByDesc('is_base')
@@ -113,6 +114,7 @@ class SettingsController extends Controller
                 'live_chat_enabled' => ['required', 'boolean'],
                 'multi_currency_enabled' => ['required', 'boolean'],
             ]),
+            'analytics_settings' => $this->validateAnalyticsSettings($request),
             default => abort(404),
         };
 
@@ -200,5 +202,32 @@ class SettingsController extends Controller
         );
 
         return back()->with('success', __("Currency {$currency->code} updated."));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateAnalyticsSettings(Request $request): array
+    {
+        $rawMeasurement = $request->input('measurement_id');
+        $rawGtm = $request->input('gtm_container_id');
+
+        $request->merge([
+            'measurement_id' => is_string($rawMeasurement) && trim($rawMeasurement) !== '' ? strtoupper(trim($rawMeasurement)) : null,
+            'gtm_container_id' => is_string($rawGtm) && trim($rawGtm) !== '' ? strtoupper(trim($rawGtm)) : null,
+        ]);
+
+        return $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'measurement_id' => ['nullable', 'string', 'max:32', 'regex:/^(G-[A-Z0-9]{4,20}|UA-\d+-\d+)$/i'],
+            'gtm_container_id' => ['nullable', 'string', 'max:32', 'regex:/^GTM-[A-Z0-9]{4,15}$/i'],
+            'anonymize_ip' => ['required', 'boolean'],
+            'require_cookie_consent' => ['required', 'boolean'],
+            'exclude_staff_traffic' => ['required', 'boolean'],
+            'track_spa_pageviews' => ['required', 'boolean'],
+            'track_ecommerce_events' => ['required', 'boolean'],
+            'track_user_role_dimension' => ['required', 'boolean'],
+            'debug_mode' => ['required', 'boolean'],
+        ]);
     }
 }

@@ -8,7 +8,14 @@
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <link rel="icon" type="image/svg+xml" href="/logo.svg">
-        @php($seo = \App\Models\PlatformSetting::seoSettings())
+        @php
+            $seo = \App\Models\PlatformSetting::seoSettings();
+            $analytics = \App\Models\PlatformSetting::analyticsSettings();
+            $viewer = auth()->user();
+            $shouldRenderAnalytics = $analytics['enabled']
+                && ($analytics['measurement_id'] !== null || $analytics['gtm_container_id'] !== null)
+                && (! $analytics['exclude_staff_traffic'] || ! ($viewer && $viewer->is_staff));
+        @endphp
         <meta name="description" content="{{ $seo['default_meta_description'] }}">
         <meta name="robots" content="{{ $seo['robots_index'] ? 'index,follow' : 'noindex,nofollow' }}">
         <meta property="og:site_name" content="{{ $seo['og_site_name'] }}">
@@ -31,12 +38,60 @@
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700|plus-jakarta-sans:600,700,800&display=swap" rel="stylesheet" />
 
+        @if($shouldRenderAnalytics)
+            <script>
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                (function () {
+                    var requireConsent = @json($analytics['require_cookie_consent']);
+                    var granted = !requireConsent;
+                    if (requireConsent) {
+                        try {
+                            var stored = JSON.parse(window.localStorage.getItem('hirely_cookie_consent_v1') || 'null');
+                            if (stored && stored.mode === 'all') {
+                                granted = true;
+                            }
+                        } catch (e) {}
+                    }
+                    gtag('consent', 'default', {
+                        'analytics_storage': granted ? 'granted' : 'denied',
+                        'ad_storage': 'denied',
+                        'ad_user_data': 'denied',
+                        'ad_personalization': 'denied'
+                    });
+                })();
+            </script>
+            @if($analytics['measurement_id'])
+                <script async src="https://www.googletagmanager.com/gtag/js?id={{ $analytics['measurement_id'] }}"></script>
+                <script>
+                    gtag('js', new Date());
+                    gtag('config', @json($analytics['measurement_id']), {
+                        'anonymize_ip': @json($analytics['anonymize_ip']),
+                        'debug_mode': @json($analytics['debug_mode']),
+                        'send_page_view': true
+                    });
+                </script>
+            @endif
+            @if($analytics['gtm_container_id'])
+                <script>
+                    (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+                    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+                    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+                    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+                    })(window,document,'script','dataLayer',@json($analytics['gtm_container_id']));
+                </script>
+            @endif
+        @endif
+
         @routes
         @viteReactRefresh
         @vite(['resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         @inertiaHead
     </head>
     <body class="font-sans antialiased">
+        @if($shouldRenderAnalytics && $analytics['gtm_container_id'])
+            <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ $analytics['gtm_container_id'] }}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+        @endif
         @inertia
     </body>
 </html>

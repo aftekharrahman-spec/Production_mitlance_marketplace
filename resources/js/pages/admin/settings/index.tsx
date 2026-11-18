@@ -1,14 +1,18 @@
+import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
+import { trackGaEvent } from '@/lib/analytics';
+import { type AnalyticsSettingsState, type BreadcrumbItem } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { BellRing, Coins, CreditCard, Flag, Globe, Save, ShieldCheck } from 'lucide-react';
+import { Activity, BarChart3, BellRing, CheckCircle2, Coins, CreditCard, Flag, Globe, Save, ShieldCheck, Sparkles } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 
 interface CurrencyRow {
     code: string;
@@ -65,6 +69,7 @@ interface Props {
             live_chat_enabled: boolean;
             multi_currency_enabled: boolean;
         };
+        analytics_settings?: AnalyticsSettingsState;
     };
     currencies: CurrencyRow[];
 }
@@ -75,7 +80,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function AdminSettingsIndex({ settings, currencies }: Props) {
-    const [tab, setTab] = useState<'general' | 'finance' | 'marketplace' | 'currencies'>('general');
+    const [tab, setTab] = useState<'general' | 'analytics' | 'finance' | 'marketplace' | 'currencies'>('general');
     const [fxEdits, setFxEdits] = useState<Record<string, { rate: number; active: boolean }>>(() =>
         Object.fromEntries(currencies.map((c) => [c.code, { rate: c.rate_from_usd, active: c.is_active }])),
     );
@@ -88,6 +93,18 @@ export default function AdminSettingsIndex({ settings, currencies }: Props) {
     const publishForm = useForm(settings.gig_publish_rules);
     const gatewayForm = useForm(settings.payment_gateways);
     const flagsForm = useForm(settings.feature_flags);
+    const analyticsForm = useForm({
+        enabled: (settings.analytics_settings?.enabled ?? false) as boolean,
+        measurement_id: (settings.analytics_settings?.measurement_id ?? '') as string,
+        gtm_container_id: (settings.analytics_settings?.gtm_container_id ?? '') as string,
+        anonymize_ip: (settings.analytics_settings?.anonymize_ip ?? true) as boolean,
+        require_cookie_consent: (settings.analytics_settings?.require_cookie_consent ?? false) as boolean,
+        exclude_staff_traffic: (settings.analytics_settings?.exclude_staff_traffic ?? true) as boolean,
+        track_spa_pageviews: (settings.analytics_settings?.track_spa_pageviews ?? true) as boolean,
+        track_ecommerce_events: (settings.analytics_settings?.track_ecommerce_events ?? true) as boolean,
+        track_user_role_dimension: (settings.analytics_settings?.track_user_role_dimension ?? true) as boolean,
+        debug_mode: (settings.analytics_settings?.debug_mode ?? false) as boolean,
+    });
 
     const newCurrForm = useForm({ code: '', name: '', symbol: '$', rate_from_usd: 1.0, decimal_places: 2 });
 
@@ -114,6 +131,7 @@ export default function AdminSettingsIndex({ settings, currencies }: Props) {
                 <div className="flex flex-wrap gap-2">
                     {[
                         { key: 'general', label: 'Site, SEO & Gateways', icon: Globe },
+                        { key: 'analytics', label: 'Google Analytics & GTM', icon: BarChart3 },
                         { key: 'finance', label: 'Fees & Withdrawals', icon: CreditCard },
                         { key: 'marketplace', label: 'Verification & Feature Flags', icon: Flag },
                         { key: 'currencies', label: `Currencies (${currencies.length})`, icon: Coins },
@@ -646,6 +664,196 @@ export default function AdminSettingsIndex({ settings, currencies }: Props) {
                                         </div>
                                     );
                                 })}
+                            </CardContent>
+                        </Card>
+                    </div>
+                )}
+
+                {tab === 'analytics' && (
+                    <div className="grid gap-6 lg:grid-cols-12">
+                        <Card className="lg:col-span-8">
+                            <CardHeader className="border-b pb-4">
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <div>
+                                        <CardTitle className="flex items-center gap-2 text-base">
+                                            <BarChart3 className="text-brand-600 size-5" />
+                                            Google Analytics 4 (GA4) &amp; Google Tag Manager
+                                        </CardTitle>
+                                        <CardDescription className="text-xs">
+                                            Manage GA4 Measurement IDs, GTM containers, Consent Mode v2, and automated E-Commerce funnel tracking
+                                            without redeploying code.
+                                        </CardDescription>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        {analyticsForm.data.enabled && (analyticsForm.data.measurement_id || analyticsForm.data.gtm_container_id) ? (
+                                            <Badge className="bg-emerald-600 text-white">
+                                                <CheckCircle2 className="mr-1 size-3" /> Tracking Active
+                                            </Badge>
+                                        ) : (
+                                            <Badge variant="secondary">Tracking Disabled</Badge>
+                                        )}
+                                    </div>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="pt-5">
+                                <form
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        analyticsForm.put(route('admin.settings.update', 'analytics_settings'), {
+                                            preserveScroll: true,
+                                        });
+                                    }}
+                                    className="space-y-5 text-sm"
+                                >
+                                    <div className="bg-muted/40 flex items-center justify-between rounded-xl border p-3.5">
+                                        <div className="space-y-0.5">
+                                            <Label className="text-sm font-semibold">Enable Google Analytics &amp; Tag Manager</Label>
+                                            <p className="text-muted-foreground text-xs">
+                                                Injects async gtag.js / GTM scripts into the application HTML shell and activates SPA telemetry.
+                                            </p>
+                                        </div>
+                                        <Switch checked={analyticsForm.data.enabled} onCheckedChange={(v) => analyticsForm.setData('enabled', v)} />
+                                    </div>
+
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <div className="space-y-1.5">
+                                            <Label className="text-xs font-semibold">GA4 Measurement ID</Label>
+                                            <Input
+                                                placeholder="G-XXXXXXXXXX"
+                                                value={analyticsForm.data.measurement_id}
+                                                onChange={(e) => analyticsForm.setData('measurement_id', e.target.value.toUpperCase())}
+                                                className="font-mono"
+                                            />
+                                            <p className="text-muted-foreground text-[11px]">
+                                                Example: <code className="font-mono">G-MITLANCE01</code> (Google Analytics 4 Data Stream)
+                                            </p>
+                                            <InputError message={analyticsForm.errors.measurement_id} />
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <Label className="text-xs font-semibold">Google Tag Manager Container ID (Optional)</Label>
+                                            <Input
+                                                placeholder="GTM-XXXXXXX"
+                                                value={analyticsForm.data.gtm_container_id}
+                                                onChange={(e) => analyticsForm.setData('gtm_container_id', e.target.value.toUpperCase())}
+                                                className="font-mono"
+                                            />
+                                            <p className="text-muted-foreground text-[11px]">
+                                                Example: <code className="font-mono">GTM-ABC1234</code> (Workspace Container)
+                                            </p>
+                                            <InputError message={analyticsForm.errors.gtm_container_id} />
+                                        </div>
+                                    </div>
+
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        {[
+                                            {
+                                                field: 'track_spa_pageviews' as const,
+                                                title: 'Track Inertia SPA Pageviews',
+                                                desc: 'Automatically fire GA4 page_view on client-side route transitions.',
+                                            },
+                                            {
+                                                field: 'track_ecommerce_events' as const,
+                                                title: 'Track GA4 E-Commerce Funnel Events',
+                                                desc: 'Dispatch view_item, begin_checkout, purchase, search & add_to_wishlist.',
+                                            },
+                                            {
+                                                field: 'track_user_role_dimension' as const,
+                                                title: 'Attach User Role & Currency Dimensions',
+                                                desc: 'Include non-PII user_role (guest/buyer/seller) and active currency.',
+                                            },
+                                            {
+                                                field: 'exclude_staff_traffic' as const,
+                                                title: 'Exclude Admin & Support Staff Traffic',
+                                                desc: 'Prevent internal moderation & support visits from skewing buyer metrics.',
+                                            },
+                                            {
+                                                field: 'anonymize_ip' as const,
+                                                title: 'Anonymize Visitor IP Addresses',
+                                                desc: 'Enforce GDPR/privacy-compliant IP masking on all hits.',
+                                            },
+                                            {
+                                                field: 'require_cookie_consent' as const,
+                                                title: 'Require Cookie Banner Opt-In (Consent Mode v2)',
+                                                desc: 'Default analytics_storage to denied until visitor clicks Accept All.',
+                                            },
+                                            {
+                                                field: 'debug_mode' as const,
+                                                title: 'Enable GA4 DebugView Mode',
+                                                desc: 'Attach debug_mode: true to events for real-time inspection in GA4 DebugView.',
+                                            },
+                                        ].map((item) => (
+                                            <label
+                                                key={item.field}
+                                                className="hover:bg-muted/30 flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-xs transition-colors"
+                                            >
+                                                <Checkbox
+                                                    checked={analyticsForm.data[item.field]}
+                                                    onCheckedChange={(v) => analyticsForm.setData(item.field, Boolean(v))}
+                                                    className="mt-0.5"
+                                                />
+                                                <div className="space-y-0.5">
+                                                    <span className="block font-semibold">{item.title}</span>
+                                                    <span className="text-muted-foreground block text-[11px]">{item.desc}</span>
+                                                </div>
+                                            </label>
+                                        ))}
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => {
+                                                trackGaEvent(
+                                                    'mitlance_admin_test_ping',
+                                                    {
+                                                        measurement_id: analyticsForm.data.measurement_id || 'UNSET',
+                                                        timestamp: new Date().toISOString(),
+                                                    },
+                                                    true,
+                                                );
+                                                toast.success('Dispatched test event "mitlance_admin_test_ping" to window.dataLayer / gtag!');
+                                            }}
+                                        >
+                                            <Activity className="size-3.5" /> Fire Test GA4 Event
+                                        </Button>
+
+                                        <Button type="submit" size="sm" disabled={analyticsForm.processing} className="bg-brand-600 text-white">
+                                            <Save className="size-3.5" /> Save Google Analytics Settings
+                                        </Button>
+                                    </div>
+                                </form>
+                            </CardContent>
+                        </Card>
+
+                        <Card className="lg:col-span-4">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2 text-base">
+                                    <Sparkles className="text-brand-600 size-4" />
+                                    Automated GA4 Event Schema
+                                </CardTitle>
+                                <CardDescription className="text-xs">
+                                    Events automatically pushed to Google Analytics 4 and <code className="font-mono">window.dataLayer</code>.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-3 text-xs">
+                                {[
+                                    { event: 'page_view', trigger: 'Every initial load & Inertia SPA route transition' },
+                                    { event: 'view_item', trigger: 'Buyer views a public Gig detail page (/@seller/slug)' },
+                                    { event: 'begin_checkout', trigger: 'Buyer opens the package & extras Checkout page' },
+                                    { event: 'purchase', trigger: 'Escrow payment captured (includes transaction_id & USD value)' },
+                                    { event: 'search', trigger: 'Buyer searches keywords in the Gig Catalog (/gigs?q=...)' },
+                                    { event: 'add_to_wishlist', trigger: 'Buyer bookmarks/saves a Gig card' },
+                                ].map((ev) => (
+                                    <div key={ev.event} className="rounded-xl border p-2.5">
+                                        <span className="bg-brand-500/10 text-brand-700 dark:text-brand-300 inline-block rounded px-1.5 py-0.5 font-mono text-[11px] font-bold">
+                                            {ev.event}
+                                        </span>
+                                        <p className="text-muted-foreground mt-1 text-[11px]">{ev.trigger}</p>
+                                    </div>
+                                ))}
                             </CardContent>
                         </Card>
                     </div>
