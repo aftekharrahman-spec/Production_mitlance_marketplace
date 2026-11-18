@@ -86,6 +86,9 @@ Route::get('/pages/{cmsPage:slug}', [ContentController::class, 'showPage'])->nam
 Route::get('/blog', [ContentController::class, 'blogIndex'])->name('blog.index');
 Route::get('/blog/{cmsPost:slug}', [ContentController::class, 'showPost'])->name('blog.show');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
+Route::get('/google{token}.html', [SitemapController::class, 'googleVerificationFile'])
+    ->where('token', '[a-zA-Z0-9_-]+')
+    ->name('seo.google-verification-file');
 Route::get('/health', HealthController::class)->name('health');
 Route::post('/currency', [CurrencyController::class, 'update'])->middleware('throttle:public-feedback')->name('currency.update');
 Route::post('/locale', [LocaleController::class, 'update'])->middleware('throttle:public-feedback')->name('locale.update');

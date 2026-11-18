@@ -8,9 +8,24 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import AppLayout from '@/layouts/app-layout';
 import { trackGaEvent } from '@/lib/analytics';
-import { type AnalyticsSettingsState, type BreadcrumbItem } from '@/types';
+import { type AnalyticsSettingsState, type BreadcrumbItem, type SeoSettingsState } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Activity, BarChart3, BellRing, CheckCircle2, Coins, CreditCard, Flag, Globe, Save, ShieldCheck, Sparkles } from 'lucide-react';
+import {
+    Activity,
+    BarChart3,
+    BellRing,
+    CheckCircle2,
+    Coins,
+    Copy,
+    CreditCard,
+    ExternalLink,
+    Flag,
+    Globe,
+    Save,
+    Search,
+    ShieldCheck,
+    Sparkles,
+} from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
@@ -33,7 +48,7 @@ interface Props {
             maintenance_mode: boolean;
             allow_new_registrations: boolean;
         };
-        seo_settings: { default_meta_title: string; default_meta_description: string; robots_index: boolean; og_site_name: string };
+        seo_settings: SeoSettingsState;
         fee_schedule: {
             buyer_fee_percent: number;
             buyer_small_order_fee_cents: number;
@@ -80,13 +95,31 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function AdminSettingsIndex({ settings, currencies }: Props) {
-    const [tab, setTab] = useState<'general' | 'analytics' | 'finance' | 'marketplace' | 'currencies'>('general');
+    const [tab, setTab] = useState<'general' | 'seo' | 'analytics' | 'finance' | 'marketplace' | 'currencies'>('general');
     const [fxEdits, setFxEdits] = useState<Record<string, { rate: number; active: boolean }>>(() =>
         Object.fromEntries(currencies.map((c) => [c.code, { rate: c.rate_from_usd, active: c.is_active }])),
     );
 
     const siteForm = useForm(settings.site_settings);
-    const seoForm = useForm(settings.seo_settings);
+    const seoForm = useForm({
+        default_meta_title: settings.seo_settings.default_meta_title ?? 'Mitlance — Connect. Collaborate. Create.',
+        default_meta_description: settings.seo_settings.default_meta_description ?? '',
+        default_meta_keywords: (settings.seo_settings.default_meta_keywords ??
+            'freelance marketplace, hire freelancers, productized gigs, milestone contracts, escrow marketplace, Mitlance') as string,
+        robots_index: (settings.seo_settings.robots_index ?? true) as boolean,
+        og_site_name: settings.seo_settings.og_site_name ?? 'Mitlance',
+        og_default_image: (settings.seo_settings.og_default_image ?? '/brand/mitlance-logo.jpg') as string,
+        twitter_handle: (settings.seo_settings.twitter_handle ?? '@mitlance') as string,
+        google_site_verification: (settings.seo_settings.google_site_verification ?? '') as string,
+        google_html_verification_file: (settings.seo_settings.google_html_verification_file ?? '') as string,
+        bing_site_verification: (settings.seo_settings.bing_site_verification ?? '') as string,
+        yandex_site_verification: (settings.seo_settings.yandex_site_verification ?? '') as string,
+        enable_structured_data: (settings.seo_settings.enable_structured_data ?? true) as boolean,
+        sitemap_include_gigs: (settings.seo_settings.sitemap_include_gigs ?? true) as boolean,
+        sitemap_include_sellers: (settings.seo_settings.sitemap_include_sellers ?? true) as boolean,
+        sitemap_include_jobs: (settings.seo_settings.sitemap_include_jobs ?? true) as boolean,
+        sitemap_include_categories: (settings.seo_settings.sitemap_include_categories ?? true) as boolean,
+    });
     const feeForm = useForm(settings.fee_schedule);
     const withdrawalForm = useForm(settings.withdrawal_rules);
     const connectsForm = useForm(settings.connects_rules);
@@ -130,7 +163,8 @@ export default function AdminSettingsIndex({ settings, currencies }: Props) {
 
                 <div className="flex flex-wrap gap-2">
                     {[
-                        { key: 'general', label: 'Site, SEO & Gateways', icon: Globe },
+                        { key: 'general', label: 'Site & Gateways', icon: Globe },
+                        { key: 'seo', label: 'Search Console & SEO', icon: Search },
                         { key: 'analytics', label: 'Google Analytics & GTM', icon: BarChart3 },
                         { key: 'finance', label: 'Fees & Withdrawals', icon: CreditCard },
                         { key: 'marketplace', label: 'Verification & Feature Flags', icon: Flag },
@@ -664,6 +698,269 @@ export default function AdminSettingsIndex({ settings, currencies }: Props) {
                                         </div>
                                     );
                                 })}
+                            </CardContent>
+                        </Card>
+                    </div>
+                )}
+
+                {tab === 'seo' && (
+                    <div className="grid gap-6 lg:grid-cols-12">
+                        <Card className="lg:col-span-8">
+                            <CardHeader className="border-b pb-4">
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <div>
+                                        <CardTitle className="flex items-center gap-2 text-base">
+                                            <Search className="text-brand-600 size-5" />
+                                            Google Search Console, Webmaster Verification &amp; Rich SEO Indexing
+                                        </CardTitle>
+                                        <CardDescription className="text-xs">
+                                            Verify ownership in Google Search Console (Meta Tag or HTML File), manage Schema.org JSON-LD rich
+                                            snippets, and control priority XML Sitemap indexing.
+                                        </CardDescription>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        {seoForm.data.google_site_verification || seoForm.data.google_html_verification_file ? (
+                                            <Badge className="bg-emerald-600 text-white">
+                                                <CheckCircle2 className="mr-1 size-3" /> Search Console Verified
+                                            </Badge>
+                                        ) : (
+                                            <Badge variant="secondary">Verification Token Unset</Badge>
+                                        )}
+                                    </div>
+                                </div>
+                            </CardHeader>
+
+                            <CardContent className="pt-5">
+                                <form
+                                    onSubmit={(e) => {
+                                        e.preventDefault();
+                                        seoForm.put(route('admin.settings.update', 'seo_settings'), {
+                                            preserveScroll: true,
+                                        });
+                                    }}
+                                    className="space-y-5 text-sm"
+                                >
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <div className="space-y-1.5">
+                                            <Label className="text-xs font-semibold">Google Search Console Verification (Meta Tag or Token)</Label>
+                                            <Input
+                                                placeholder='Paste token or <meta name="google-site-verification" content="..." />'
+                                                value={seoForm.data.google_site_verification}
+                                                onChange={(e) => seoForm.setData('google_site_verification', e.target.value)}
+                                                className="font-mono text-xs"
+                                            />
+                                            <p className="text-muted-foreground text-[11px]">
+                                                Paste either your raw token or the entire HTML meta tag from Google Search Console; we extract the
+                                                token automatically.
+                                            </p>
+                                            <InputError message={seoForm.errors.google_site_verification} />
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <Label className="text-xs font-semibold">Google HTML Verification Filename (Optional Alternative)</Label>
+                                            <Input
+                                                placeholder="google1234567890abcdef.html"
+                                                value={seoForm.data.google_html_verification_file}
+                                                onChange={(e) => seoForm.setData('google_html_verification_file', e.target.value)}
+                                                className="font-mono text-xs"
+                                            />
+                                            <p className="text-muted-foreground text-[11px]">
+                                                Serves <code className="font-mono">/google&#123;token&#125;.html</code> dynamically for HTML file
+                                                verification.
+                                            </p>
+                                            <InputError message={seoForm.errors.google_html_verification_file} />
+                                        </div>
+                                    </div>
+
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <div className="space-y-1.5">
+                                            <Label className="text-xs font-semibold">Bing Webmaster Verification (msvalidate.01)</Label>
+                                            <Input
+                                                placeholder="Bing verification token"
+                                                value={seoForm.data.bing_site_verification}
+                                                onChange={(e) => seoForm.setData('bing_site_verification', e.target.value)}
+                                                className="font-mono text-xs"
+                                            />
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <Label className="text-xs font-semibold">Yandex Webmaster Verification</Label>
+                                            <Input
+                                                placeholder="Yandex verification token"
+                                                value={seoForm.data.yandex_site_verification}
+                                                onChange={(e) => seoForm.setData('yandex_site_verification', e.target.value)}
+                                                className="font-mono text-xs"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="grid gap-4 border-t pt-4 sm:grid-cols-2">
+                                        <div className="space-y-1.5">
+                                            <Label className="text-xs font-semibold">Default Meta Title</Label>
+                                            <Input
+                                                value={seoForm.data.default_meta_title}
+                                                onChange={(e) => seoForm.setData('default_meta_title', e.target.value)}
+                                            />
+                                            <InputError message={seoForm.errors.default_meta_title} />
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <Label className="text-xs font-semibold">OpenGraph Site Name</Label>
+                                            <Input
+                                                value={seoForm.data.og_site_name}
+                                                onChange={(e) => seoForm.setData('og_site_name', e.target.value)}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        <Label className="text-xs font-semibold">Default Meta Description (150–160 chars recommended)</Label>
+                                        <Input
+                                            value={seoForm.data.default_meta_description}
+                                            onChange={(e) => seoForm.setData('default_meta_description', e.target.value)}
+                                        />
+                                        <InputError message={seoForm.errors.default_meta_description} />
+                                    </div>
+
+                                    <div className="grid gap-4 sm:grid-cols-3">
+                                        <div className="space-y-1.5 sm:col-span-2">
+                                            <Label className="text-xs font-semibold">Default Meta Keywords</Label>
+                                            <Input
+                                                value={seoForm.data.default_meta_keywords}
+                                                onChange={(e) => seoForm.setData('default_meta_keywords', e.target.value)}
+                                            />
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <Label className="text-xs font-semibold">X / Twitter Handle</Label>
+                                            <Input
+                                                placeholder="@mitlance"
+                                                value={seoForm.data.twitter_handle}
+                                                onChange={(e) => seoForm.setData('twitter_handle', e.target.value)}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="grid gap-3 border-t pt-4 sm:grid-cols-2">
+                                        {[
+                                            {
+                                                field: 'robots_index' as const,
+                                                title: 'Allow Search Engine Indexing (index, follow)',
+                                                desc: 'Enable Googlebot max-image-preview:large & rich snippet indexing.',
+                                            },
+                                            {
+                                                field: 'enable_structured_data' as const,
+                                                title: 'Inject Schema.org JSON-LD Rich Snippets',
+                                                desc: 'Sitelinks Searchbox, Service AggregateRating (★ stars), AggregateOffer & FAQPage.',
+                                            },
+                                            {
+                                                field: 'sitemap_include_gigs' as const,
+                                                title: 'Include Ranked Active Gigs in /sitemap.xml',
+                                                desc: 'Prioritizes Mitlance Choice & high 6-pillar ranking gigs (priority 0.9).',
+                                            },
+                                            {
+                                                field: 'sitemap_include_categories' as const,
+                                                title: 'Include Categories & Subcategories in Sitemap',
+                                                desc: 'Indexes all active Level 1 & Level 2 specialty landing pages.',
+                                            },
+                                            {
+                                                field: 'sitemap_include_sellers' as const,
+                                                title: 'Include Verified Seller Profiles in Sitemap',
+                                                desc: 'Indexes public /@username freelancer portfolio pages.',
+                                            },
+                                            {
+                                                field: 'sitemap_include_jobs' as const,
+                                                title: 'Include Public Client Jobs in Sitemap',
+                                                desc: 'Indexes open fixed-price & hourly project briefs.',
+                                            },
+                                        ].map((item) => (
+                                            <label
+                                                key={item.field}
+                                                className="hover:bg-muted/30 flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 text-xs transition-colors"
+                                            >
+                                                <Checkbox
+                                                    checked={seoForm.data[item.field]}
+                                                    onCheckedChange={(v) => seoForm.setData(item.field, Boolean(v))}
+                                                    className="mt-0.5"
+                                                />
+                                                <div className="space-y-0.5">
+                                                    <span className="block font-semibold">{item.title}</span>
+                                                    <span className="text-muted-foreground block text-[11px]">{item.desc}</span>
+                                                </div>
+                                            </label>
+                                        ))}
+                                    </div>
+
+                                    <div className="flex justify-end border-t pt-4">
+                                        <Button type="submit" size="sm" disabled={seoForm.processing} className="bg-brand-600 text-white">
+                                            <Save className="size-3.5" /> Save Search Console &amp; SEO Settings
+                                        </Button>
+                                    </div>
+                                </form>
+                            </CardContent>
+                        </Card>
+
+                        <Card className="lg:col-span-4">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2 text-base">
+                                    <Sparkles className="text-brand-600 size-4" />
+                                    Search Console Sitemap &amp; Rich Results
+                                </CardTitle>
+                                <CardDescription className="text-xs">
+                                    Submit your priority XML Sitemap to Google Search Console for rapid crawling and rich SERP cards.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4 text-xs">
+                                <div className="bg-muted/40 space-y-2 rounded-xl border p-3">
+                                    <p className="font-semibold">Canonical XML Sitemap URL</p>
+                                    <div className="flex items-center gap-1.5">
+                                        <Input
+                                            readOnly
+                                            value={typeof window !== 'undefined' ? `${window.location.origin}/sitemap.xml` : '/sitemap.xml'}
+                                            className="h-8 font-mono text-[11px]"
+                                        />
+                                        <Button
+                                            type="button"
+                                            size="icon"
+                                            variant="outline"
+                                            className="size-8 shrink-0"
+                                            onClick={() => {
+                                                const url = `${window.location.origin}/sitemap.xml`;
+                                                void navigator.clipboard?.writeText(url);
+                                                toast.success('Copied Sitemap URL to clipboard!');
+                                            }}
+                                            title="Copy Sitemap URL"
+                                        >
+                                            <Copy className="size-3.5" />
+                                        </Button>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2 pt-1">
+                                        <Button size="sm" variant="outline" className="h-7 text-[11px]" asChild>
+                                            <a href="/sitemap.xml" target="_blank" rel="noreferrer">
+                                                <ExternalLink className="size-3" /> Open /sitemap.xml
+                                            </a>
+                                        </Button>
+                                        <Button size="sm" variant="outline" className="h-7 text-[11px]" asChild>
+                                            <a href="/robots.txt" target="_blank" rel="noreferrer">
+                                                <ExternalLink className="size-3" /> Open /robots.txt
+                                            </a>
+                                        </Button>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <p className="font-semibold">Active Fiverr-Grade Google Rich Snippets</p>
+                                    {[
+                                        { schema: 'WebSite + SearchAction', benefit: 'Google Sitelinks Searchbox in SERPs' },
+                                        { schema: 'Service + AggregateRating', benefit: '★ Star ratings & review count under Gig links' },
+                                        { schema: 'AggregateOffer', benefit: 'Displays Starting Price ($XX - $XXX) in Google' },
+                                        { schema: 'FAQPage + BreadcrumbList', benefit: 'Expandable FAQ accordions & category path' },
+                                    ].map((r) => (
+                                        <div key={r.schema} className="rounded-xl border p-2.5">
+                                            <span className="text-brand-600 dark:text-brand-400 font-mono text-[11px] font-bold">{r.schema}</span>
+                                            <p className="text-muted-foreground mt-0.5 text-[11px]">{r.benefit}</p>
+                                        </div>
+                                    ))}
+                                </div>
                             </CardContent>
                         </Card>
                     </div>

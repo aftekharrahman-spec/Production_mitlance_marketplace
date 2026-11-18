@@ -110,24 +110,87 @@ export default function GigShow({ isPreview = false, isSaved = false, relatedGig
 
     const sellerUrl = seller.username ? route('sellers.show', { username: seller.username }) : null;
     const metaDescription = (gig.description_text ?? `${gig.title} by ${seller.name} on Mitlance`).slice(0, 155);
+    const pkgPrices = gig.packages.map((p) => Number((p.price_cents / 100).toFixed(2)));
+    const lowPrice = pkgPrices.length > 0 ? Math.min(...pkgPrices) : Number(((gig.min_price_cents ?? 500) / 100).toFixed(2));
+    const highPrice = pkgPrices.length > 0 ? Math.max(...pkgPrices) : lowPrice;
+
+    const schemaGraph: Record<string, unknown>[] = [
+        {
+            '@type': 'Service',
+            name: gig.title,
+            description: metaDescription,
+            category: gig.category?.name ?? 'Freelance Service',
+            provider: {
+                '@type': 'Person',
+                name: seller.name,
+                ...(sellerUrl ? { url: sellerUrl } : {}),
+            },
+            offers: {
+                '@type': gig.packages.length > 1 ? 'AggregateOffer' : 'Offer',
+                priceCurrency: 'USD',
+                price: lowPrice.toFixed(2),
+                lowPrice: lowPrice.toFixed(2),
+                highPrice: highPrice.toFixed(2),
+                offerCount: Math.max(1, gig.packages.length),
+                availability: 'https://schema.org/InStock',
+            },
+            ...(seller.rating_avg && seller.reviews_count > 0
+                ? {
+                      aggregateRating: {
+                          '@type': 'AggregateRating',
+                          ratingValue: seller.rating_avg.toFixed(2),
+                          reviewCount: seller.reviews_count,
+                          bestRating: 5,
+                          worstRating: 1,
+                      },
+                  }
+                : {}),
+        },
+        {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Categories', item: route('categories.index') },
+                ...(gig.category
+                    ? [
+                          {
+                              '@type': 'ListItem',
+                              position: 2,
+                              name: gig.category.name,
+                              item: route('categories.show', { category: gig.category.slug }),
+                          },
+                      ]
+                    : []),
+                ...(gig.category && gig.subcategory
+                    ? [
+                          {
+                              '@type': 'ListItem',
+                              position: 3,
+                              name: gig.subcategory.name,
+                              item: route('categories.show', { category: gig.category.slug, subcategory: gig.subcategory.slug }),
+                          },
+                      ]
+                    : []),
+            ],
+        },
+    ];
+
+    if (gig.faqs.length > 0) {
+        schemaGraph.push({
+            '@type': 'FAQPage',
+            mainEntity: gig.faqs.map((f) => ({
+                '@type': 'Question',
+                name: f.question,
+                acceptedAnswer: {
+                    '@type': 'Answer',
+                    text: f.answer,
+                },
+            })),
+        });
+    }
+
     const schemaOrg = {
         '@context': 'https://schema.org',
-        '@type': 'Service',
-        name: gig.title,
-        description: metaDescription,
-        provider: {
-            '@type': 'Person',
-            name: seller.name,
-        },
-        ...(gig.min_price_cents
-            ? {
-                  offers: {
-                      '@type': 'Offer',
-                      priceCurrency: 'USD',
-                      price: (gig.min_price_cents / 100).toFixed(2),
-                  },
-              }
-            : {}),
+        '@graph': schemaGraph,
     };
 
     const toggleExtra = (extraId: number) => {

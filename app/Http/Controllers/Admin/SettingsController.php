@@ -68,12 +68,7 @@ class SettingsController extends Controller
                 'maintenance_mode' => ['required', 'boolean'],
                 'allow_new_registrations' => ['required', 'boolean'],
             ]),
-            'seo_settings' => $request->validate([
-                'default_meta_title' => ['required', 'string', 'min:5', 'max:120'],
-                'default_meta_description' => ['required', 'string', 'min:10', 'max:255'],
-                'robots_index' => ['required', 'boolean'],
-                'og_site_name' => ['required', 'string', 'max:80'],
-            ]),
+            'seo_settings' => $this->validateSeoSettings($request),
             'fee_schedule' => $request->validate([
                 'buyer_fee_percent' => ['required', 'numeric', 'min:0', 'max:25'],
                 'buyer_small_order_fee_cents' => ['required', 'integer', 'min:0', 'max:5000'],
@@ -202,6 +197,61 @@ class SettingsController extends Controller
         );
 
         return back()->with('success', __("Currency {$currency->code} updated."));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateSeoSettings(Request $request): array
+    {
+        $existing = PlatformSetting::seoSettings();
+
+        $googleMeta = PlatformSetting::extractVerificationToken(
+            is_string($request->input('google_site_verification')) ? $request->input('google_site_verification') : null
+        );
+        $googleHtmlFile = PlatformSetting::normalizeGoogleHtmlFile(
+            is_string($request->input('google_html_verification_file')) ? $request->input('google_html_verification_file') : null
+        );
+        $bingMeta = PlatformSetting::extractVerificationToken(
+            is_string($request->input('bing_site_verification')) ? $request->input('bing_site_verification') : null
+        );
+        $yandexMeta = PlatformSetting::extractVerificationToken(
+            is_string($request->input('yandex_site_verification')) ? $request->input('yandex_site_verification') : null
+        );
+
+        $request->merge([
+            'default_meta_keywords' => $request->input('default_meta_keywords', $existing['default_meta_keywords']),
+            'og_default_image' => $request->input('og_default_image', $existing['og_default_image']),
+            'twitter_handle' => $request->input('twitter_handle', $existing['twitter_handle']),
+            'google_site_verification' => $googleMeta,
+            'google_html_verification_file' => $googleHtmlFile,
+            'bing_site_verification' => $bingMeta,
+            'yandex_site_verification' => $yandexMeta,
+            'enable_structured_data' => $request->boolean('enable_structured_data', $existing['enable_structured_data']),
+            'sitemap_include_gigs' => $request->boolean('sitemap_include_gigs', $existing['sitemap_include_gigs']),
+            'sitemap_include_sellers' => $request->boolean('sitemap_include_sellers', $existing['sitemap_include_sellers']),
+            'sitemap_include_jobs' => $request->boolean('sitemap_include_jobs', $existing['sitemap_include_jobs']),
+            'sitemap_include_categories' => $request->boolean('sitemap_include_categories', $existing['sitemap_include_categories']),
+        ]);
+
+        return $request->validate([
+            'default_meta_title' => ['required', 'string', 'min:5', 'max:120'],
+            'default_meta_description' => ['required', 'string', 'min:10', 'max:255'],
+            'default_meta_keywords' => ['nullable', 'string', 'max:300'],
+            'robots_index' => ['required', 'boolean'],
+            'og_site_name' => ['required', 'string', 'max:80'],
+            'og_default_image' => ['nullable', 'string', 'max:255'],
+            'twitter_handle' => ['nullable', 'string', 'max:60'],
+            'google_site_verification' => ['nullable', 'string', 'max:120'],
+            'google_html_verification_file' => ['nullable', 'string', 'max:120'],
+            'bing_site_verification' => ['nullable', 'string', 'max:120'],
+            'yandex_site_verification' => ['nullable', 'string', 'max:120'],
+            'enable_structured_data' => ['required', 'boolean'],
+            'sitemap_include_gigs' => ['required', 'boolean'],
+            'sitemap_include_sellers' => ['required', 'boolean'],
+            'sitemap_include_jobs' => ['required', 'boolean'],
+            'sitemap_include_categories' => ['required', 'boolean'],
+        ]);
     }
 
     /**

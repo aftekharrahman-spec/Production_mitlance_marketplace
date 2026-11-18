@@ -202,18 +202,91 @@ class PlatformSetting extends Model
     }
 
     /**
-     * @return array{default_meta_title: string, default_meta_description: string, robots_index: bool, og_site_name: string}
+     * @return array{
+     *     default_meta_title: string,
+     *     default_meta_description: string,
+     *     default_meta_keywords: string,
+     *     robots_index: bool,
+     *     og_site_name: string,
+     *     og_default_image: string,
+     *     twitter_handle: string|null,
+     *     google_site_verification: string|null,
+     *     google_html_verification_file: string|null,
+     *     bing_site_verification: string|null,
+     *     yandex_site_verification: string|null,
+     *     enable_structured_data: bool,
+     *     sitemap_include_gigs: bool,
+     *     sitemap_include_sellers: bool,
+     *     sitemap_include_jobs: bool,
+     *     sitemap_include_categories: bool
+     * }
      */
     public static function seoSettings(): array
     {
         $configured = self::getValue('seo_settings', []);
+        $cfg = is_array($configured) ? $configured : [];
 
-        return array_merge([
-            'default_meta_title' => 'Mitlance — Connect. Collaborate. Create.',
-            'default_meta_description' => 'Hire vetted global freelancers across Gigs and milestone contracts on Mitlance, backed by double-entry escrow.',
-            'robots_index' => true,
-            'og_site_name' => 'Mitlance',
-        ], is_array($configured) ? $configured : []);
+        return [
+            'default_meta_title' => (string) ($cfg['default_meta_title'] ?? 'Mitlance — Connect. Collaborate. Create.'),
+            'default_meta_description' => (string) ($cfg['default_meta_description'] ?? 'Hire vetted global freelancers across Gigs and milestone contracts on Mitlance, backed by double-entry escrow.'),
+            'default_meta_keywords' => (string) ($cfg['default_meta_keywords'] ?? 'freelance marketplace, hire freelancers, productized gigs, milestone contracts, escrow marketplace, Mitlance'),
+            'robots_index' => (bool) ($cfg['robots_index'] ?? true),
+            'og_site_name' => (string) ($cfg['og_site_name'] ?? 'Mitlance'),
+            'og_default_image' => (string) ($cfg['og_default_image'] ?? '/brand/mitlance-logo.jpg'),
+            'twitter_handle' => isset($cfg['twitter_handle']) && is_string($cfg['twitter_handle']) && trim($cfg['twitter_handle']) !== ''
+                ? trim($cfg['twitter_handle'])
+                : '@mitlance',
+            'google_site_verification' => self::extractVerificationToken(is_string($cfg['google_site_verification'] ?? null) ? $cfg['google_site_verification'] : null),
+            'google_html_verification_file' => self::normalizeGoogleHtmlFile(is_string($cfg['google_html_verification_file'] ?? null) ? $cfg['google_html_verification_file'] : null),
+            'bing_site_verification' => self::extractVerificationToken(is_string($cfg['bing_site_verification'] ?? null) ? $cfg['bing_site_verification'] : null),
+            'yandex_site_verification' => self::extractVerificationToken(is_string($cfg['yandex_site_verification'] ?? null) ? $cfg['yandex_site_verification'] : null),
+            'enable_structured_data' => (bool) ($cfg['enable_structured_data'] ?? true),
+            'sitemap_include_gigs' => (bool) ($cfg['sitemap_include_gigs'] ?? true),
+            'sitemap_include_sellers' => (bool) ($cfg['sitemap_include_sellers'] ?? true),
+            'sitemap_include_jobs' => (bool) ($cfg['sitemap_include_jobs'] ?? true),
+            'sitemap_include_categories' => (bool) ($cfg['sitemap_include_categories'] ?? true),
+        ];
+    }
+
+    /**
+     * Extract a clean verification token whether the admin pasted a raw token or a full <meta ... content="TOKEN"> tag.
+     */
+    public static function extractVerificationToken(?string $raw): ?string
+    {
+        if ($raw === null) {
+            return null;
+        }
+        $trimmed = trim($raw);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (preg_match('/content\s*=\s*["\']([^"\']+)["\']/i', $trimmed, $m)) {
+            $trimmed = trim($m[1]);
+        }
+
+        $sanitized = preg_replace('/[^a-zA-Z0-9_\-\.=]/', '', $trimmed) ?? '';
+
+        return $sanitized !== '' ? $sanitized : null;
+    }
+
+    public static function normalizeGoogleHtmlFile(?string $raw): ?string
+    {
+        if ($raw === null) {
+            return null;
+        }
+        $trimmed = strtolower(trim($raw));
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (preg_match('/(google[a-z0-9_-]+)(?:\.html)?/i', $trimmed, $m)) {
+            return strtolower($m[1]).'.html';
+        }
+
+        $clean = preg_replace('/[^a-z0-9_-]/', '', $trimmed) ?? '';
+
+        return $clean !== '' ? 'google'.$clean.'.html' : null;
     }
 
     /**

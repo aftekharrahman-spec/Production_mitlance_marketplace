@@ -9,6 +9,7 @@ use App\Models\CmsPage;
 use App\Models\CmsPost;
 use App\Models\Gig;
 use App\Models\KbArticle;
+use App\Models\PlatformSetting;
 use App\Models\ProjectJob;
 use App\Models\User;
 use Illuminate\Http\Response;
@@ -17,84 +18,168 @@ class SitemapController extends Controller
 {
     public function __invoke(): Response
     {
-        $urls = [
-            url('/'),
-            route('gigs.index'),
-            route('jobs.index'),
-            route('categories.index'),
-            route('help.index'),
-            route('blog.index'),
+        $seo = PlatformSetting::seoSettings();
+        $today = now()->toAtomString();
+
+        /** @var list<array{loc: string, lastmod: string, changefreq: string, priority: string}> $entries */
+        $entries = [
+            ['loc' => url('/'), 'lastmod' => $today, 'changefreq' => 'daily', 'priority' => '1.0'],
+            ['loc' => route('gigs.index'), 'lastmod' => $today, 'changefreq' => 'hourly', 'priority' => '0.9'],
+            ['loc' => route('jobs.index'), 'lastmod' => $today, 'changefreq' => 'hourly', 'priority' => '0.9'],
+            ['loc' => route('categories.index'), 'lastmod' => $today, 'changefreq' => 'daily', 'priority' => '0.8'],
+            ['loc' => route('help.index'), 'lastmod' => $today, 'changefreq' => 'weekly', 'priority' => '0.7'],
+            ['loc' => route('blog.index'), 'lastmod' => $today, 'changefreq' => 'daily', 'priority' => '0.8'],
         ];
 
-        $categories = Category::query()
-            ->where('is_active', true)
-            ->whereIn('level', [1, 2])
-            ->with('parent:id,slug')
-            ->get();
+        if ($seo['sitemap_include_categories']) {
+            $categories = Category::query()
+                ->where('is_active', true)
+                ->whereIn('level', [1, 2])
+                ->with('parent:id,slug')
+                ->orderBy('level')
+                ->orderBy('sort_order')
+                ->get();
 
-        foreach ($categories as $cat) {
-            if ($cat->level === 1) {
-                $urls[] = route('categories.show', ['category' => $cat->slug]);
-            } elseif ($cat->parent) {
-                $urls[] = route('categories.show', ['category' => $cat->parent->slug, 'subcategory' => $cat->slug]);
+            foreach ($categories as $cat) {
+                $lastmod = ($cat->updated_at ?? now())->toAtomString();
+                if ($cat->level === 1) {
+                    $entries[] = [
+                        'loc' => route('categories.show', ['category' => $cat->slug]),
+                        'lastmod' => $lastmod,
+                        'changefreq' => 'daily',
+                        'priority' => '0.8',
+                    ];
+                } elseif ($cat->parent) {
+                    $entries[] = [
+                        'loc' => route('categories.show', ['category' => $cat->parent->slug, 'subcategory' => $cat->slug]),
+                        'lastmod' => $lastmod,
+                        'changefreq' => 'daily',
+                        'priority' => '0.7',
+                    ];
+                }
             }
         }
 
-        $gigs = Gig::query()
-            ->active()
-            ->with('seller:id,username')
-            ->latest('updated_at')
-            ->limit(1000)
-            ->get();
+        if ($seo['sitemap_include_gigs']) {
+            $gigs = Gig::query()
+                ->active()
+                ->with('seller:id,username')
+                ->orderByDesc('is_featured')
+                ->orderByDesc('ranking_score')
+                ->latest('updated_at')
+                ->limit(1000)
+                ->get();
 
-        foreach ($gigs as $gig) {
-            if ($gig->seller->username) {
-                $urls[] = route('gigs.show', ['username' => $gig->seller->username, 'slug' => $gig->slug]);
+            foreach ($gigs as $gig) {
+                if ($gig->seller->username) {
+                    $priority = ($gig->is_featured || (float) $gig->ranking_score >= 75.0) ? '0.9' : '0.8';
+                    $entries[] = [
+                        'loc' => route('gigs.show', ['username' => $gig->seller->username, 'slug' => $gig->slug]),
+                        'lastmod' => ($gig->updated_at ?? now())->toAtomString(),
+                        'changefreq' => 'daily',
+                        'priority' => $priority,
+                    ];
+                }
             }
         }
 
-        $sellers = User::marketplaceMembers()
-            ->where('status', 'active')
-            ->whereNotNull('username')
-            ->whereHas('roles', fn ($q) => $q->where('name', Role::Seller->value))
-            ->pluck('username');
+        if ($seo['sitemap_include_sellers']) {
+            $sellers = User::marketplaceMembers()
+                ->where('status', 'active')
+                ->whereNotNull('username')
+                ->whereHas('roles', fn ($q) => $q->where('name', Role::Seller->value))
+                ->get(['username', 'updated_at']);
 
-        foreach ($sellers as $username) {
-            $urls[] = route('sellers.show', ['username' => $username]);
+            foreach ($sellers as $seller) {
+                $entries[] = [
+                    'loc' => route('sellers.show', ['username' => $seller->username]),
+                    'lastmod' => ($seller->updated_at ?? now())->toAtomString(),
+                    'changefreq' => 'weekly',
+                    'priority' => '0.7',
+                ];
+            }
         }
 
-        $jobs = ProjectJob::query()
-            ->publiclyBrowseable()
-            ->latest('published_at')
-            ->limit(500)
-            ->pluck('slug');
+        if ($seo['sitemap_include_jobs']) {
+            $jobs = ProjectJob::query()
+                ->publiclyBrowseable()
+                ->latest('published_at')
+                ->limit(500)
+                ->get(['slug', 'updated_at']);
 
-        foreach ($jobs as $slug) {
-            $urls[] = route('jobs.show', ['projectJob' => $slug]);
+            foreach ($jobs as $job) {
+                $entries[] = [
+                    'loc' => route('jobs.show', ['projectJob' => $job->slug]),
+                    'lastmod' => ($job->updated_at ?? now())->toAtomString(),
+                    'changefreq' => 'daily',
+                    'priority' => '0.8',
+                ];
+            }
         }
 
-        foreach (CmsPage::query()->published()->pluck('slug') as $slug) {
-            $urls[] = route('pages.show', ['cmsPage' => $slug]);
+        foreach (CmsPage::query()->published()->get(['slug', 'updated_at']) as $page) {
+            $entries[] = [
+                'loc' => route('pages.show', ['cmsPage' => $page->slug]),
+                'lastmod' => ($page->updated_at ?? now())->toAtomString(),
+                'changefreq' => 'monthly',
+                'priority' => '0.6',
+            ];
         }
 
-        foreach (CmsPost::query()->published()->pluck('slug') as $slug) {
-            $urls[] = route('blog.show', ['cmsPost' => $slug]);
+        foreach (CmsPost::query()->published()->get(['slug', 'updated_at']) as $post) {
+            $entries[] = [
+                'loc' => route('blog.show', ['cmsPost' => $post->slug]),
+                'lastmod' => ($post->updated_at ?? now())->toAtomString(),
+                'changefreq' => 'weekly',
+                'priority' => '0.7',
+            ];
         }
 
-        foreach (KbArticle::query()->published()->pluck('slug') as $slug) {
-            $urls[] = route('help.articles.show', ['article' => $slug]);
+        foreach (KbArticle::query()->published()->get(['slug', 'updated_at']) as $article) {
+            $entries[] = [
+                'loc' => route('help.articles.show', ['article' => $article->slug]),
+                'lastmod' => ($article->updated_at ?? now())->toAtomString(),
+                'changefreq' => 'weekly',
+                'priority' => '0.6',
+            ];
         }
 
+        $seen = [];
         $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
         $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
-        foreach (array_unique($urls) as $loc) {
-            $xml .= '  <url><loc>'.e($loc)."</loc></url>\n";
+        foreach ($entries as $entry) {
+            if (isset($seen[$entry['loc']])) {
+                continue;
+            }
+            $seen[$entry['loc']] = true;
+            $xml .= "  <url>\n";
+            $xml .= '    <loc>'.e($entry['loc'])."</loc>\n";
+            $xml .= '    <lastmod>'.e($entry['lastmod'])."</lastmod>\n";
+            $xml .= '    <changefreq>'.e($entry['changefreq'])."</changefreq>\n";
+            $xml .= '    <priority>'.e($entry['priority'])."</priority>\n";
+            $xml .= "  </url>\n";
         }
         $xml .= '</urlset>';
 
         return response($xml, 200, [
             'Content-Type' => 'application/xml; charset=UTF-8',
             'Cache-Control' => 'public, max-age=1800',
+        ]);
+    }
+
+    /**
+     * Serve Google Search Console HTML file verification (e.g. GET /google1234567890abcdef.html).
+     */
+    public function googleVerificationFile(string $token): Response
+    {
+        $configuredFile = PlatformSetting::seoSettings()['google_html_verification_file'];
+        $requestedFile = 'google'.strtolower($token).'.html';
+
+        abort_if($configuredFile === null || strtolower($configuredFile) !== $requestedFile, 404);
+
+        return response("google-site-verification: {$requestedFile}", 200, [
+            'Content-Type' => 'text/html; charset=UTF-8',
+            'Cache-Control' => 'public, max-age=3600',
         ]);
     }
 }

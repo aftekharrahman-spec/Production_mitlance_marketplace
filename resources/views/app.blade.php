@@ -15,12 +15,73 @@
             $shouldRenderAnalytics = $analytics['enabled']
                 && ($analytics['measurement_id'] !== null || $analytics['gtm_container_id'] !== null)
                 && (! $analytics['exclude_staff_traffic'] || ! ($viewer && $viewer->is_staff));
+            $globalSchema = [
+                '@context' => 'https://schema.org',
+                '@graph' => [
+                    [
+                        '@type' => 'Organization',
+                        '@id' => url('/').'#organization',
+                        'name' => $seo['og_site_name'] ?: 'Mitlance',
+                        'url' => url('/'),
+                        'logo' => [
+                            '@type' => 'ImageObject',
+                            'url' => url('/logo.svg'),
+                        ],
+                    ],
+                    [
+                        '@type' => 'WebSite',
+                        '@id' => url('/').'#website',
+                        'url' => url('/'),
+                        'name' => $seo['og_site_name'] ?: 'Mitlance',
+                        'description' => $seo['default_meta_description'],
+                        'publisher' => ['@id' => url('/').'#organization'],
+                        'potentialAction' => [
+                            '@type' => 'SearchAction',
+                            'target' => [
+                                '@type' => 'EntryPoint',
+                                'urlTemplate' => url('/gigs').'?q={search_term_string}',
+                            ],
+                            'query-input' => 'required name=search_term_string',
+                        ],
+                    ],
+                ],
+            ];
         @endphp
         <meta name="description" content="{{ $seo['default_meta_description'] }}">
-        <meta name="robots" content="{{ $seo['robots_index'] ? 'index,follow' : 'noindex,nofollow' }}">
+        @if(!empty($seo['default_meta_keywords']))
+            <meta name="keywords" content="{{ $seo['default_meta_keywords'] }}">
+        @endif
+        <meta name="robots" content="{{ $seo['robots_index'] ? 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1' : 'noindex,nofollow' }}">
+        <meta name="googlebot" content="{{ $seo['robots_index'] ? 'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1' : 'noindex,nofollow' }}">
+        @if(!empty($seo['google_site_verification']))
+            <meta name="google-site-verification" content="{{ $seo['google_site_verification'] }}">
+        @endif
+        @if(!empty($seo['bing_site_verification']))
+            <meta name="msvalidate.01" content="{{ $seo['bing_site_verification'] }}">
+        @endif
+        @if(!empty($seo['yandex_site_verification']))
+            <meta name="yandex-verification" content="{{ $seo['yandex_site_verification'] }}">
+        @endif
         <meta property="og:site_name" content="{{ $seo['og_site_name'] }}">
         <meta property="og:type" content="website">
+        <meta property="og:title" content="{{ $seo['default_meta_title'] }}">
+        <meta property="og:description" content="{{ $seo['default_meta_description'] }}">
+        <meta property="og:url" content="{{ url()->current() }}">
+        @if(!empty($seo['og_default_image']))
+            <meta property="og:image" content="{{ str_starts_with($seo['og_default_image'], 'http') ? $seo['og_default_image'] : url($seo['og_default_image']) }}">
+        @endif
+        <meta name="twitter:card" content="summary_large_image">
+        @if(!empty($seo['twitter_handle']))
+            <meta name="twitter:site" content="{{ $seo['twitter_handle'] }}">
+        @endif
+        <meta name="twitter:title" content="{{ $seo['default_meta_title'] }}">
+        <meta name="twitter:description" content="{{ $seo['default_meta_description'] }}">
         <link rel="canonical" href="{{ url()->current() }}">
+        <link rel="sitemap" type="application/xml" title="Sitemap" href="{{ url('/sitemap.xml') }}">
+
+        @if(!empty($seo['enable_structured_data']))
+            <script type="application/ld+json">{!! json_encode($globalSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+        @endif
 
         <title inertia>{{ $seo['default_meta_title'] ?: config('app.name', 'Mitlance') }}</title>
 

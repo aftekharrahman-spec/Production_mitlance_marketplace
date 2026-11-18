@@ -106,6 +106,25 @@ export interface AnalyticsSettingsState {
     debug_mode: boolean;
 }
 
+export interface SeoSettingsState {
+    default_meta_title: string;
+    default_meta_description: string;
+    default_meta_keywords?: string;
+    robots_index: boolean;
+    og_site_name: string;
+    og_default_image?: string;
+    twitter_handle?: string | null;
+    google_site_verification?: string | null;
+    google_html_verification_file?: string | null;
+    bing_site_verification?: string | null;
+    yandex_site_verification?: string | null;
+    enable_structured_data?: boolean;
+    sitemap_include_gigs?: boolean;
+    sitemap_include_sellers?: boolean;
+    sitemap_include_jobs?: boolean;
+    sitemap_include_categories?: boolean;
+}
+
 export interface SharedData {
     name: string;
     auth: Auth;
@@ -121,12 +140,7 @@ export interface SharedData {
         maintenance_mode: boolean;
         allow_new_registrations: boolean;
     };
-    seo?: {
-        default_meta_title: string;
-        default_meta_description: string;
-        robots_index: boolean;
-        og_site_name: string;
-    };
+    seo?: SeoSettingsState;
     featureFlags?: FeatureFlagsState;
     analytics?: AnalyticsSettingsState;
     push?: {
