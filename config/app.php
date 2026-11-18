@@ -123,4 +123,6 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'starter_password' => env('MITLANCE_SEED_PASSWORD', 'Mitlance@2026!'),
+
 ];

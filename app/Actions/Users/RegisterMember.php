@@ -4,6 +4,7 @@ namespace App\Actions\Users;
 
 use App\Enums\AccountMode;
 use App\Enums\Role;
+use App\Models\PlatformSetting;
 use App\Models\SellerProfile;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,14 @@ class RegisterMember
             }
 
             $user->assignRole($roles);
-            $user->forceFill(['active_mode' => $intent])->save();
+
+            $updates = ['active_mode' => $intent];
+            if (! PlatformSetting::shouldVerifyEmailOnRegistration()) {
+                // Auto-verify when outbound SMTP is not active so new users aren't trapped waiting for an undelivered email.
+                $updates['email_verified_at'] = now();
+            }
+
+            $user->forceFill($updates)->save();
 
             if ($intent === AccountMode::Seller) {
                 SellerProfile::query()->create([

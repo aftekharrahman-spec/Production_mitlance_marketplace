@@ -67,6 +67,7 @@ class SettingsController extends Controller
                 'footer_tagline' => ['required', 'string', 'max:200'],
                 'maintenance_mode' => ['required', 'boolean'],
                 'allow_new_registrations' => ['required', 'boolean'],
+                'require_email_verification' => ['sometimes', 'boolean'],
             ]),
             'seo_settings' => $this->validateSeoSettings($request),
             'fee_schedule' => $request->validate([

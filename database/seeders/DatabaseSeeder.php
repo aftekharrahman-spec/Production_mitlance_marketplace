@@ -8,15 +8,18 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(ReferenceDataSeeder::class);
+        $this->call([
+            ReferenceDataSeeder::class,
+            CmsSeeder::class,
+            KbSeeder::class,
+            StarterAccountsSeeder::class,
+        ]);
 
         if (! app()->isProduction()) {
             $this->call([
                 DemoUsersSeeder::class,
                 DemoGigsSeeder::class,
                 DemoJobsSeeder::class,
-                KbSeeder::class,
-                CmsSeeder::class,
             ]);
         }
     }

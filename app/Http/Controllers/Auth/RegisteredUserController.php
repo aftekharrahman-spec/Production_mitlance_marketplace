@@ -26,7 +26,9 @@ class RegisteredUserController extends Controller
             intent: AccountMode::from($request->validated('intent')),
         );
 
-        event(new Registered($user));
+        if (! $user->hasVerifiedEmail()) {
+            event(new Registered($user));
+        }
 
         Auth::login($user);
 

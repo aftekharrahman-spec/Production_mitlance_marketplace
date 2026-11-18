@@ -186,7 +186,7 @@ class PlatformSetting extends Model
     }
 
     /**
-     * @return array{site_name: string, support_email: string, footer_tagline: string, maintenance_mode: bool, allow_new_registrations: bool}
+     * @return array{site_name: string, support_email: string, footer_tagline: string, maintenance_mode: bool, allow_new_registrations: bool, require_email_verification: bool}
      */
     public static function siteSettings(): array
     {
@@ -194,11 +194,37 @@ class PlatformSetting extends Model
 
         return array_merge([
             'site_name' => 'Mitlance Marketplace',
-            'support_email' => 'support@hirely.test',
+            'support_email' => 'support@mitlance.com',
             'footer_tagline' => 'Connect. Collaborate. Create. — Escrow-protected global freelance marketplace.',
             'maintenance_mode' => false,
             'allow_new_registrations' => true,
+            'require_email_verification' => true,
         ], is_array($configured) ? $configured : []);
+    }
+
+    /**
+     * Determine whether real outbound email transport (Admin SMTP or external env mailer) is active.
+     */
+    public static function hasLiveEmailDelivery(): bool
+    {
+        $smtp = self::smtpSettings();
+        if ($smtp['enabled'] && $smtp['driver'] !== 'log') {
+            return true;
+        }
+
+        $envMailer = (string) config('mail.default', 'log');
+
+        return ! in_array($envMailer, ['log', 'array'], true);
+    }
+
+    /**
+     * Only require email link verification when both admin policy AND live email delivery are active.
+     */
+    public static function shouldVerifyEmailOnRegistration(): bool
+    {
+        $site = self::siteSettings();
+
+        return $site['require_email_verification'] && self::hasLiveEmailDelivery();
     }
 
     /**

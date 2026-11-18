@@ -64,6 +64,7 @@ jobs:
               --exclude='node_modules' \
               --exclude='vendor' \
               --exclude='.env' \
+              --exclude='bootstrap/cache/*.php' \
               --exclude='database/*.sqlite' \
               --exclude='storage' \
               --exclude='tests' \
@@ -118,6 +119,7 @@ jobs:
              tar -xzf release.tar.gz && \
              rm -f release.tar.gz && \
              mkdir -p storage/framework/views storage/framework/cache/data storage/framework/sessions storage/logs storage/app/public storage/app/private bootstrap/cache && \
+             rm -f bootstrap/cache/*.php && \
              chmod -R 775 storage bootstrap/cache && \
              if [ ! -f .env ]; then \
                cp .env.example .env; \
@@ -155,6 +157,10 @@ jobs:
                rm -rf public/storage && \$PHP_BIN artisan storage:link; \
              fi && \
              \$PHP_BIN artisan migrate --force && \
+             \$PHP_BIN artisan db:seed --class='Database\\Seeders\\ReferenceDataSeeder' --force && \
+             \$PHP_BIN artisan db:seed --class='Database\\Seeders\\CmsSeeder' --force && \
+             \$PHP_BIN artisan db:seed --class='Database\\Seeders\\KbSeeder' --force && \
+             \$PHP_BIN artisan db:seed --class='Database\\Seeders\\StarterAccountsSeeder' --force && \
              \$PHP_BIN artisan deploy:run --source=github_actions --branch=main --commit=\"\$COMMIT_SHA\" --actor=\"\$COMMIT_ACTOR\" && \
              \$PHP_BIN artisan config:cache && \
              \$PHP_BIN artisan route:cache && \

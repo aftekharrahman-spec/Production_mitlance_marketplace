@@ -35,10 +35,14 @@ COMMIT_MSG="$(git log -1 --pretty=%B | head -n 1 || echo 'Hostinger SSH deployme
 
 # 3. Install production Composer dependencies
 echo "==> Installing production Composer packages..."
+rm -f bootstrap/cache/*.php
 ${COMPOSER_BIN} install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 
-# 4. Run database migrations (automatically creates any new tables/columns), clear caches, and verify health
+# 4. Run database migrations (automatically creates any new tables/columns), seed defaults, clear caches, and verify health
 echo "==> Running database migrations & platform health verification..."
+${PHP_BIN} artisan migrate --force
+${PHP_BIN} artisan db:seed --class='Database\Seeders\ReferenceDataSeeder' --force
+${PHP_BIN} artisan db:seed --class='Database\Seeders\StarterAccountsSeeder' --force
 ${PHP_BIN} artisan deploy:run \
     --source="cli" \
     --branch="${BRANCH}" \

@@ -7,7 +7,7 @@ import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import AuthLayout from '@/layouts/auth-layout';
 
-export default function VerifyEmail({ status }: { status?: string }) {
+export default function VerifyEmail({ status, smtpReady = true }: { status?: string; smtpReady?: boolean }) {
     const { post, processing } = useForm({});
 
     const submit: FormEventHandler = (e) => {
@@ -19,6 +19,13 @@ export default function VerifyEmail({ status }: { status?: string }) {
     return (
         <AuthLayout title="Verify email" description="Please verify your email address by clicking on the link we just emailed to you.">
             <Head title="Email verification" />
+
+            {!smtpReady && (
+                <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-center text-xs text-amber-800 dark:text-amber-200">
+                    Outbound SMTP mail delivery is currently disabled by the site administrator. Contact support or configure SMTP in Admin →
+                    Communications to receive verification emails.
+                </div>
+            )}
 
             {status === 'verification-link-sent' && (
                 <div className="mb-4 text-center text-sm font-medium text-green-600">

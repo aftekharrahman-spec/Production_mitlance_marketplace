@@ -47,6 +47,7 @@ interface Props {
             footer_tagline: string;
             maintenance_mode: boolean;
             allow_new_registrations: boolean;
+            require_email_verification?: boolean;
         };
         seo_settings: SeoSettingsState;
         fee_schedule: {
@@ -218,6 +219,13 @@ export default function AdminSettingsIndex({ settings, currencies }: Props) {
                                                 onCheckedChange={(v) => siteForm.setData('allow_new_registrations', Boolean(v))}
                                             />
                                             Allow new public user registrations
+                                        </label>
+                                        <label className="flex items-center gap-2">
+                                            <Checkbox
+                                                checked={siteForm.data.require_email_verification ?? true}
+                                                onCheckedChange={(v) => siteForm.setData('require_email_verification', Boolean(v))}
+                                            />
+                                            Require email verification on signup (auto-bypasses when SMTP is disabled)
                                         </label>
                                         <label className="flex items-center gap-2">
                                             <Checkbox
