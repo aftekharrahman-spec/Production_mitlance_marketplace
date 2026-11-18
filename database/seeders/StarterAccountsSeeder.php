@@ -89,9 +89,13 @@ class StarterAccountsSeeder extends Seeder
             $user = User::query()->where('email', $spec['email'])->first();
 
             if (! $user) {
+                $username = User::query()->where('username', $spec['username'])->exists()
+                    ? $spec['username'].'_mitlance'
+                    : $spec['username'];
+
                 $user = User::query()->create([
                     'name' => $spec['name'],
-                    'username' => $spec['username'],
+                    'username' => $username,
                     'email' => $spec['email'],
                     'password' => Hash::make($defaultPassword),
                     'headline' => $spec['headline'],
