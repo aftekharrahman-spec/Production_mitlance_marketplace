@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     AlertTriangle,
+    ArrowLeft,
     Check,
     CheckCheck,
     Clock,
@@ -109,6 +110,7 @@ export default function InboxIndex({
 }: Props) {
     const getInitials = useInitials();
     const [threadSearch, setThreadSearch] = useState('');
+    const [mobileShowThreads, setMobileShowThreads] = useState<boolean>(!activeConversation);
     const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
     const [counterpartyReadId, setCounterpartyReadId] = useState<number | null>(initialReadId);
     const [otherOnline, setOtherOnline] = useState<boolean>(activeConversation?.other_user.is_online ?? false);
@@ -136,8 +138,9 @@ export default function InboxIndex({
         setMessages(initialMessages);
         setCounterpartyReadId(initialReadId);
         setOtherOnline(activeConversation?.other_user.is_online ?? false);
+        setMobileShowThreads(!activeConversation);
         latestIdRef.current = initialMessages.at(-1)?.id ?? 0;
-    }, [activeConversation?.id, activeConversation?.other_user.is_online, initialMessages, initialReadId]);
+    }, [activeConversation, activeConversation?.id, activeConversation?.other_user.is_online, initialMessages, initialReadId]);
 
     useEffect(() => {
         endRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -268,10 +271,15 @@ export default function InboxIndex({
         <AppLayout breadcrumbs={[{ title: 'Messages', href: route('inbox.index') }]} panel="member">
             <Head title="Inbox — Mitlance Messages" />
 
-            <div className="p-4 sm:p-6">
-                <Card className="grid h-[calc(100vh-8.5rem)] min-h-[540px] overflow-hidden md:grid-cols-12">
+            <div className="p-2.5 sm:p-6">
+                <Card className="grid h-[calc(100dvh-9rem)] min-h-[460px] overflow-hidden md:h-[calc(100vh-8.5rem)] md:min-h-[540px] md:grid-cols-12">
                     {/* Threads Sidebar */}
-                    <div className="flex flex-col border-b md:col-span-4 md:border-e md:border-b-0">
+                    <div
+                        className={cn(
+                            'flex flex-col border-b md:col-span-4 md:flex md:border-e md:border-b-0',
+                            !mobileShowThreads && activeConversation ? 'hidden md:flex' : 'flex',
+                        )}
+                    >
                         <div className="border-b p-3.5">
                             <div className="relative">
                                 <Search className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 size-3.5 -translate-y-1/2" />
@@ -292,6 +300,7 @@ export default function InboxIndex({
                                         <Link
                                             key={conv.id}
                                             href={route('inbox.show', conv.id)}
+                                            onClick={() => setMobileShowThreads(false)}
                                             className={cn(
                                                 'hover:bg-muted/60 flex items-start gap-3 p-3.5 transition-colors',
                                                 isActive && 'bg-brand-600/5 border-l-brand-600 border-l-4',
@@ -332,13 +341,28 @@ export default function InboxIndex({
                     </div>
 
                     {/* Active Thread */}
-                    <div className="flex flex-col overflow-hidden md:col-span-8">
+                    <div
+                        className={cn(
+                            'flex flex-col overflow-hidden md:col-span-8 md:flex',
+                            mobileShowThreads && activeConversation ? 'hidden md:flex' : 'flex',
+                        )}
+                    >
                         {activeConversation ? (
                             <>
                                 {/* Thread Header */}
-                                <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5">
-                                    <div className="flex items-center gap-3">
-                                        <Avatar className="size-9">
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-3 sm:px-5 sm:py-3.5">
+                                    <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            onClick={() => setMobileShowThreads(true)}
+                                            className="size-8 shrink-0 md:hidden"
+                                            aria-label="Back to conversations"
+                                        >
+                                            <ArrowLeft className="size-4 rtl:rotate-180" />
+                                        </Button>
+                                        <Avatar className="size-9 shrink-0">
                                             <AvatarImage src={activeConversation.other_user.avatar ?? undefined} />
                                             <AvatarFallback>{getInitials(activeConversation.other_user.name)}</AvatarFallback>
                                         </Avatar>

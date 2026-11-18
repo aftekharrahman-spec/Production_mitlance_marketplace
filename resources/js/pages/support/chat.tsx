@@ -26,6 +26,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 export default function SupportChatDesk({ chats, activeChat, messages: initialMessages, cannedReplies }: Props) {
     const [chatState, setChatState] = useState<SupportChatSummary | null>(activeChat);
+    const [mobileShowQueue, setMobileShowQueue] = useState<boolean>(!activeChat);
     const [messages, setMessages] = useState<SupportChatMessageItem[]>(initialMessages);
     const [body, setBody] = useState('');
     const [sending, setSending] = useState(false);
@@ -34,6 +35,7 @@ export default function SupportChatDesk({ chats, activeChat, messages: initialMe
 
     useEffect(() => {
         setChatState(activeChat);
+        setMobileShowQueue(!activeChat);
         setMessages(initialMessages);
         latestIdRef.current = initialMessages.at(-1)?.id ?? 0;
     }, [activeChat, initialMessages]);
@@ -106,18 +108,18 @@ export default function SupportChatDesk({ chats, activeChat, messages: initialMe
         <AppLayout breadcrumbs={breadcrumbs} panel="support">
             <Head title="Live Chat Desk · Support" />
 
-            <div className="flex flex-1 flex-col gap-4 p-6">
+            <div className="flex flex-1 flex-col gap-4 p-3 sm:p-6">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h1 className="font-display text-2xl font-bold tracking-tight">Live Support Chat Console</h1>
-                        <p className="text-muted-foreground text-sm">
+                        <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">Live Support Chat Console</h1>
+                        <p className="text-muted-foreground text-xs sm:text-sm">
                             Real-time customer assistance with canned replies and 1-click ticket escalation.
                         </p>
                     </div>
                 </div>
 
-                <div className="grid min-h-[540px] gap-4 lg:grid-cols-12">
-                    <Card className="overflow-hidden lg:col-span-4">
+                <div className="grid min-h-[480px] gap-4 sm:min-h-[540px] lg:grid-cols-12">
+                    <Card className={cn('overflow-hidden lg:col-span-4 lg:block', !mobileShowQueue && chatState ? 'hidden lg:block' : 'block')}>
                         <div className="border-b px-4 py-3 text-xs font-semibold tracking-wider uppercase">Queue ({chats.length})</div>
                         <div className="divide-y overflow-y-auto">
                             {chats.length === 0 ? (
@@ -127,6 +129,7 @@ export default function SupportChatDesk({ chats, activeChat, messages: initialMe
                                     <Link
                                         key={c.id}
                                         href={route('support.chat.show', c.id)}
+                                        onClick={() => setMobileShowQueue(false)}
                                         className={cn(
                                             'hover:bg-muted/40 block p-3.5 text-xs transition-colors',
                                             chatState?.id === c.id && 'bg-brand-500/8 border-l-brand-600 border-l-2',
@@ -145,7 +148,12 @@ export default function SupportChatDesk({ chats, activeChat, messages: initialMe
                         </div>
                     </Card>
 
-                    <Card className="flex flex-col overflow-hidden lg:col-span-8">
+                    <Card
+                        className={cn(
+                            'flex flex-col overflow-hidden lg:col-span-8 lg:flex',
+                            mobileShowQueue && chatState ? 'hidden lg:flex' : 'flex',
+                        )}
+                    >
                         {!chatState ? (
                             <div className="text-muted-foreground flex flex-1 flex-col items-center justify-center gap-2 p-8 text-sm">
                                 <Inbox className="size-8 opacity-60" />
@@ -153,9 +161,18 @@ export default function SupportChatDesk({ chats, activeChat, messages: initialMe
                             </div>
                         ) : (
                             <>
-                                <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
+                                <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
                                     <div className="min-w-0">
-                                        <div className="flex items-center gap-2 text-xs">
+                                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => setMobileShowQueue(true)}
+                                                className="h-7 px-2 text-xs lg:hidden"
+                                            >
+                                                ← Queue ({chats.length})
+                                            </Button>
                                             <span className="font-mono font-semibold">{chatState.chat_number}</span>
                                             <Badge variant="outline">{chatState.status_label}</Badge>
                                         </div>

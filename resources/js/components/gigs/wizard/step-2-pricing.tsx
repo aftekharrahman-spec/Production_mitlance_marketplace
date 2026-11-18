@@ -147,7 +147,7 @@ export function Step2Pricing({
                         </div>
                     )}
 
-                    <div className={`grid gap-4 ${form.data.has_three_packages ? 'lg:grid-cols-3' : 'max-w-lg'}`}>
+                    <div className={`grid gap-4 ${form.data.has_three_packages ? 'md:grid-cols-3' : 'max-w-lg'}`}>
                         {visibleTiers.map((t) => {
                             const pkg = form.data.packages[t.key];
                             const errPrefix = `packages.${t.key}`;

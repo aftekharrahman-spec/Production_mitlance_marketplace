@@ -177,7 +177,7 @@ export default function GigShow({ isPreview = false, isSaved = false, relatedGig
                 </div>
             )}
 
-            <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-7xl px-4 py-6 pb-28 sm:px-6 sm:py-8 lg:px-8 lg:pb-10">
                 {/* Breadcrumb */}
                 <div className="text-muted-foreground mb-4 flex flex-wrap items-center gap-2 text-xs">
                     <Link href={route('categories.index')} className="hover:text-foreground transition-colors">
@@ -478,7 +478,7 @@ export default function GigShow({ isPreview = false, isSaved = false, relatedGig
                     </div>
 
                     {/* Right Sticky Pricing Card */}
-                    <div className="lg:col-span-4">
+                    <div id="gig-packages-card" className="scroll-mt-20 lg:col-span-4">
                         <div className="sticky top-24 space-y-4">
                             {gig.packages.length > 0 ? (
                                 <Card className="border-border/80 shadow-soft overflow-hidden">
@@ -650,6 +650,69 @@ export default function GigShow({ isPreview = false, isSaved = false, relatedGig
                     </section>
                 )}
             </div>
+
+            {/* Sticky Mobile & Tablet Checkout Bar */}
+            {activePkg && (
+                <div className="border-border/80 bg-background/95 fixed inset-x-0 bottom-14 z-30 border-t px-3 py-2.5 shadow-lg backdrop-blur-xl md:bottom-0 lg:hidden">
+                    <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 sm:gap-4">
+                        <div className="min-w-0 flex-1">
+                            {gig.packages.length > 1 && (
+                                <div className="mb-1 flex items-center gap-1">
+                                    {gig.packages.map((pkg) => (
+                                        <button
+                                            key={pkg.tier}
+                                            type="button"
+                                            onClick={() => setSelectedTier(pkg.tier)}
+                                            className={cn(
+                                                'rounded-md px-2 py-0.5 text-[10px] font-bold transition-colors',
+                                                pkg.tier === activePkg.tier
+                                                    ? 'bg-brand-600 text-white'
+                                                    : 'bg-muted text-muted-foreground hover:text-foreground',
+                                            )}
+                                        >
+                                            {pkg.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                            <div className="flex items-baseline gap-2">
+                                <span className="font-display text-lg font-extrabold">${Math.round(totalPriceCents / 100)}</span>
+                                <span className="text-muted-foreground truncate text-xs">
+                                    {activePkg.name} · {totalDeliveryDays}d delivery
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => document.getElementById('gig-packages-card')?.scrollIntoView({ behavior: 'smooth' })}
+                            >
+                                Details
+                            </Button>
+                            {!isPreview &&
+                                !auth.user?.is_staff &&
+                                (!auth.user?.username || auth.user.username !== seller.username) &&
+                                seller.username && (
+                                    <Button size="sm" asChild className="bg-brand-600 hover:bg-brand-700 text-white">
+                                        <Link
+                                            href={route('checkout.show', {
+                                                username: seller.username,
+                                                slug: gig.slug,
+                                                tier: activePkg.tier,
+                                                ...(selectedExtraIds.length > 0 ? { extras: selectedExtraIds } : {}),
+                                            })}
+                                        >
+                                            Continue (${Math.round(totalPriceCents / 100)})
+                                        </Link>
+                                    </Button>
+                                )}
+                        </div>
+                    </div>
+                </div>
+            )}
         </PublicLayout>
     );
 }

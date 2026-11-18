@@ -65,7 +65,7 @@ export default function GigWizard({
         <AppLayout breadcrumbs={breadcrumbs} panel="member">
             <Head title={gig ? `Edit Gig · Step ${activeStep}` : 'Create a Gig'} />
 
-            <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-6">
+            <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 p-3.5 sm:gap-6 sm:p-6">
                 {/* Header */}
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div className="space-y-1">
@@ -98,7 +98,7 @@ export default function GigWizard({
                 )}
 
                 {/* 6-Step Progress Bar */}
-                <div className="border-border/70 bg-card grid grid-cols-2 gap-1.5 rounded-2xl border p-2 sm:grid-cols-3 lg:grid-cols-6">
+                <div className="border-border/70 bg-card grid grid-cols-2 gap-1.5 rounded-2xl border p-1.5 sm:grid-cols-3 sm:p-2 md:grid-cols-6">
                     {steps.map((s) => {
                         const active = activeStep === s.id;
                         const completed = gig?.completed_steps.includes(s.id) ?? false;

@@ -90,7 +90,7 @@ export default function Welcome({
             <Head title="Hire Elite Global Freelancers & Productized Services" />
 
             {/* Hero */}
-            <section className="relative overflow-hidden pt-16 pb-20 sm:pt-24 sm:pb-28">
+            <section className="relative overflow-hidden pt-10 pb-14 sm:pt-20 sm:pb-24 lg:pt-24 lg:pb-28">
                 <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
                     <div className="bg-grid absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_center,black_40%,transparent_75%)]" />
                     <div className="animate-aurora bg-brand-500/20 dark:bg-brand-500/25 absolute -top-32 left-1/2 size-[640px] -translate-x-1/2 rounded-full blur-3xl" />
@@ -100,14 +100,17 @@ export default function Welcome({
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="mx-auto max-w-3xl text-center">
                         <Reveal onView={false}>
-                            <Badge variant="outline" className="glass mb-6 gap-1.5 px-3.5 py-1 text-xs font-semibold">
-                                <Sparkles className="text-brand-500 size-3.5" />
-                                Dual-Model International Marketplace · Escrow Protected
+                            <Badge
+                                variant="outline"
+                                className="glass mb-5 max-w-full gap-1.5 px-3 py-1 text-[11px] font-semibold sm:mb-6 sm:px-3.5 sm:text-xs"
+                            >
+                                <Sparkles className="text-brand-500 size-3.5 shrink-0" />
+                                <span className="truncate">Dual-Model International Marketplace · Escrow Protected</span>
                             </Badge>
                         </Reveal>
 
                         <Reveal onView={false} delay={0.05}>
-                            <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-6xl">
+                            <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
                                 Hire global talent. <span className="text-gradient">Ship faster</span> with zero guesswork.
                             </h1>
                         </Reveal>

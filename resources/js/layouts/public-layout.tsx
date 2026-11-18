@@ -3,6 +3,7 @@ import AppearanceToggleDropdown from '@/components/appearance-dropdown';
 import { CookieConsentBanner } from '@/components/cookie-consent';
 import { CurrencySwitcher } from '@/components/currency-switcher';
 import { LocaleSwitcher } from '@/components/locale-switcher';
+import { MobileBottomNav } from '@/components/mobile-bottom-nav';
 import { NotificationsDropdown } from '@/components/notifications-dropdown';
 import { ImpersonationBanner } from '@/components/support/impersonation-banner';
 import { LiveChatWidget } from '@/components/support/live-chat-widget';
@@ -236,7 +237,7 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
             <main className="flex-1">{children}</main>
 
             {/* Footer */}
-            <footer className="border-border/70 bg-muted/30 border-t">
+            <footer className="border-border/70 bg-muted/30 border-t pb-16 md:pb-0">
                 <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
                     <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
                         <div className="space-y-3">
@@ -350,6 +351,7 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                     </div>
                 </div>
             </footer>
+            <MobileBottomNav />
             <LiveChatWidget />
             <CookieConsentBanner />
         </div>
