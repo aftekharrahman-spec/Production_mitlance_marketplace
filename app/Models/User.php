@@ -7,6 +7,7 @@ use App\Enums\KycStatus;
 use App\Enums\Role;
 use App\Enums\SellerLevel;
 use App\Enums\UserStatus;
+use App\Support\StorageDisks;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -19,7 +20,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -182,17 +182,7 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     protected function avatar(): Attribute
     {
-        return Attribute::get(function (): ?string {
-            if (! $this->avatar_path) {
-                return null;
-            }
-
-            if (str_starts_with($this->avatar_path, 'https://') || str_starts_with($this->avatar_path, 'http://')) {
-                return $this->avatar_path;
-            }
-
-            return Storage::disk('public')->url($this->avatar_path);
-        });
+        return Attribute::get(fn (): ?string => StorageDisks::publicUrl($this->avatar_path));
     }
 
     public function isStaff(): bool

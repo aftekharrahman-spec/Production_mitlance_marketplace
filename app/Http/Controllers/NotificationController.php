@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\Cache\MarketplaceCacheService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,7 +44,7 @@ class NotificationController extends Controller
         ]);
     }
 
-    public function markRead(Request $request, string $notificationId): JsonResponse|RedirectResponse
+    public function markRead(Request $request, string $notificationId, MarketplaceCacheService $cache): JsonResponse|RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
@@ -51,6 +52,7 @@ class NotificationController extends Controller
         /** @var DatabaseNotification $notification */
         $notification = $user->notifications()->findOrFail($notificationId);
         $notification->markAsRead();
+        $cache->bumpUserBadges($user->id);
 
         if ($request->wantsJson()) {
             return response()->json(['unread_notifications' => $user->unreadNotifications()->count()]);
@@ -59,12 +61,13 @@ class NotificationController extends Controller
         return back();
     }
 
-    public function markAllRead(Request $request): JsonResponse|RedirectResponse
+    public function markAllRead(Request $request, MarketplaceCacheService $cache): JsonResponse|RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
 
         $user->unreadNotifications()->update(['read_at' => now()]);
+        $cache->bumpUserBadges($user->id);
 
         if ($request->wantsJson()) {
             return response()->json(['unread_notifications' => 0]);

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\GigMediaType;
 use App\Models\Gig;
 use App\Models\GigMedia;
+use App\Support\StorageDisks;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -47,7 +48,7 @@ class GigMediaService
             ]);
         }
 
-        $disk = 'public';
+        $disk = StorageDisks::publicMedia();
         $dir = "gigs/{$gig->id}/{$type->value}";
         $width = null;
         $height = null;

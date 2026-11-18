@@ -2,23 +2,28 @@
 
 namespace App\Services;
 
+use App\Contracts\GigSearchEngineInterface;
 use App\Enums\GigMediaType;
 use App\Models\Gig;
 use App\Models\PlatformSetting;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
-class GigSearchService
+class GigSearchService implements GigSearchEngineInterface
 {
     /**
      * Search & filter active marketplace gigs.
-     * Uses indexed DB queries for local/v1; structured cleanly for Scout/Meilisearch drop-in.
+     * Implements GigSearchEngineInterface for drop-in Meilisearch / Typesense replacement.
      *
      * @param  array<string, mixed>  $filters
      * @return LengthAwarePaginator<int, Gig>
      */
     public function search(array $filters, int $perPage = 12): LengthAwarePaginator
     {
+        $maxPerPage = max(12, (int) config('mitlance.search.max_per_page', 48));
+        $perPage = max(1, min($maxPerPage, $perPage));
+
         $query = Gig::query()
             ->active()
             ->whereHas('seller', fn (Builder $q) => $q->where('status', 'active')->where('is_staff', false))
@@ -28,16 +33,18 @@ class GigSearchService
                 'category:id,name,slug',
                 'subcategory:id,name,slug',
                 'packages' => fn ($q) => $q->where('is_active', true)->select(['id', 'gig_id', 'tier', 'price_cents', 'delivery_days', 'is_active']),
-                'media' => fn ($q) => $q->where('type', GigMediaType::Image->value)->orderBy('sort_order'),
+                'media' => fn ($q) => $q->where('type', GigMediaType::Image->value)
+                    ->orderBy('sort_order')
+                    ->select(['id', 'gig_id', 'type', 'disk', 'path', 'thumbnail_path', 'sort_order']),
             ]);
 
         if (! empty($filters['q'])) {
-            $term = trim((string) $filters['q']);
+            $term = Str::limit(trim((string) $filters['q']), 120, '');
             $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $term).'%';
 
             $query->where(function (Builder $q) use ($like) {
-                $q->where('title', 'like', $like)
-                    ->orWhere('description_text', 'like', $like)
+                $q->where('gigs.title', 'like', $like)
+                    ->orWhere('gigs.description_text', 'like', $like)
                     ->orWhereHas('tags', fn (Builder $tq) => $tq->where('tag', 'like', $like))
                     ->orWhereHas('seller', fn (Builder $sq) => $sq->where('name', 'like', $like)->orWhere('username', 'like', $like));
             });
@@ -54,11 +61,11 @@ class GigSearchService
         }
 
         if (! empty($filters['min_price']) && is_numeric($filters['min_price'])) {
-            $query->where('min_price_cents', '>=', (int) $filters['min_price'] * 100);
+            $query->where('gigs.min_price_cents', '>=', (int) $filters['min_price'] * 100);
         }
 
         if (! empty($filters['max_price']) && is_numeric($filters['max_price'])) {
-            $query->where('min_price_cents', '<=', (int) $filters['max_price'] * 100);
+            $query->where('gigs.min_price_cents', '<=', (int) $filters['max_price'] * 100);
         }
 
         if (! empty($filters['delivery']) && is_numeric($filters['delivery'])) {
@@ -84,7 +91,8 @@ class GigSearchService
         }
 
         if (! empty($filters['options']) && is_array($filters['options'])) {
-            $optionIds = array_values(array_filter(array_map('intval', $filters['options'])));
+            $maxOptions = max(1, (int) config('mitlance.search.max_option_filters', 10));
+            $optionIds = array_slice(array_values(array_filter(array_map('intval', $filters['options']))), 0, $maxOptions);
             foreach ($optionIds as $optionId) {
                 $query->whereHas('metadataValues', fn (Builder $mq) => $mq->where('option_id', $optionId));
             }
@@ -92,10 +100,10 @@ class GigSearchService
 
         $sort = (string) ($filters['sort'] ?? 'recommended');
         match ($sort) {
-            'price_asc' => $query->orderBy('min_price_cents'),
-            'price_desc' => $query->orderByDesc('min_price_cents'),
-            'newest' => $query->latest('published_at')->latest('id'),
-            'best_selling' => $query->orderByDesc('orders_count')->orderByDesc('impressions_count'),
+            'price_asc' => $query->orderBy('gigs.min_price_cents'),
+            'price_desc' => $query->orderByDesc('gigs.min_price_cents'),
+            'newest' => $query->latest('gigs.published_at')->latest('gigs.id'),
+            'best_selling' => $query->orderByDesc('gigs.orders_count')->orderByDesc('gigs.impressions_count'),
             'trending' => $query
                 ->orderByDesc('gigs.is_featured')
                 ->orderByRaw('(gigs.orders_count * 3 + gigs.clicks_count + gigs.saves_count * 2 + gigs.ranking_score) DESC')
@@ -123,13 +131,15 @@ class GigSearchService
         $onlineBoost = (float) $rules['online_boost'];
         $onlineThreshold = now()->subMinutes(10)->toDateTimeString();
 
-        $query->orderByDesc('gigs.is_featured');
+        $query->leftJoin('users as u_rank', 'u_rank.id', '=', 'gigs.user_id')
+            ->select('gigs.*')
+            ->orderByDesc('gigs.is_featured');
 
         $bindings = [$onlineThreshold, $onlineBoost];
-        $scoreSql = 'COALESCE(gigs.ranking_score, 50.0) + COALESCE((SELECT CASE WHEN u_rank.last_seen_at >= ? THEN ? ELSE 0 END FROM users as u_rank WHERE u_rank.id = gigs.user_id), 0)';
+        $scoreSql = 'COALESCE(gigs.ranking_score, 50.0) + (CASE WHEN u_rank.last_seen_at >= ? THEN ? ELSE 0 END)';
 
         if (! empty($filters['q'])) {
-            $term = trim((string) $filters['q']);
+            $term = Str::limit(trim((string) $filters['q']), 120, '');
             $escaped = str_replace(['%', '_'], ['\\%', '\\_'], $term);
             $scoreSql .= ' + (CASE WHEN gigs.title LIKE ? THEN 25.0 WHEN gigs.title LIKE ? THEN 14.0 ELSE 0 END)';
             $bindings[] = $escaped.'%';

@@ -42,7 +42,7 @@ return [
             'synchronous' => null,
         ],
 
-        'mysql' => [
+        'mysql' => array_merge([
             'driver' => 'mysql',
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
@@ -58,11 +58,20 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
+                PDO::ATTR_TIMEOUT => (int) env('DB_TIMEOUT', 5),
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
-        ],
+        ], env('DB_READ_HOST') ? [
+            'read' => [
+                'host' => array_values(array_filter(array_map('trim', explode(',', (string) env('DB_READ_HOST'))))),
+            ],
+            'write' => [
+                'host' => [env('DB_WRITE_HOST', env('DB_HOST', '127.0.0.1'))],
+            ],
+            'sticky' => filter_var(env('DB_STICKY', true), FILTER_VALIDATE_BOOL),
+        ] : []),
 
-        'mariadb' => [
+        'mariadb' => array_merge([
             'driver' => 'mariadb',
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
@@ -78,9 +87,18 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
+                PDO::ATTR_TIMEOUT => (int) env('DB_TIMEOUT', 5),
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
-        ],
+        ], env('DB_READ_HOST') ? [
+            'read' => [
+                'host' => array_values(array_filter(array_map('trim', explode(',', (string) env('DB_READ_HOST'))))),
+            ],
+            'write' => [
+                'host' => [env('DB_WRITE_HOST', env('DB_HOST', '127.0.0.1'))],
+            ],
+            'sticky' => filter_var(env('DB_STICKY', true), FILTER_VALIDATE_BOOL),
+        ] : []),
 
         'pgsql' => [
             'driver' => 'pgsql',

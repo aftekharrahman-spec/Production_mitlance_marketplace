@@ -27,14 +27,17 @@ class SettleClearedEarningsAction
 
     public function settleAllMatured(): int
     {
-        $walletIds = Wallet::query()
+        $total = 0;
+        $now = now();
+
+        Wallet::query()
             ->where('owner_type', 'user')
-            ->whereHas('entries', function ($q) {
+            ->whereHas('entries', function ($q) use ($now) {
                 $q->where('bucket', LedgerBucket::PendingClearance->value)
                     ->where('direction', LedgerDirection::Credit->value)
                     ->where('entry_type', LedgerEntryType::EscrowRelease->value)
                     ->whereNotNull('available_at')
-                    ->where('available_at', '<=', now())
+                    ->where('available_at', '<=', $now)
                     ->whereNotExists(function ($sub) {
                         $sub->selectRaw('1')
                             ->from('ledger_entries as settled')
@@ -42,16 +45,13 @@ class SettleClearedEarningsAction
                             ->where('settled.entry_type', LedgerEntryType::ClearanceSettled->value);
                     });
             })
-            ->pluck('id');
-
-        $total = 0;
-
-        foreach ($walletIds as $walletId) {
-            $wallet = Wallet::query()->find($walletId);
-            if ($wallet !== null) {
-                $total += $this->handleWallet($wallet);
-            }
-        }
+            ->orderBy('id')
+            ->chunkById(100, function ($wallets) use (&$total): void {
+                /** @var Wallet $wallet */
+                foreach ($wallets as $wallet) {
+                    $total += $this->handleWallet($wallet);
+                }
+            });
 
         return $total;
     }

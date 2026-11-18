@@ -6,7 +6,6 @@ import { LocaleSwitcher } from '@/components/locale-switcher';
 import { MobileBottomNav } from '@/components/mobile-bottom-nav';
 import { NotificationsDropdown } from '@/components/notifications-dropdown';
 import { ImpersonationBanner } from '@/components/support/impersonation-banner';
-import { LiveChatWidget } from '@/components/support/live-chat-widget';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -20,7 +19,13 @@ import { type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
 import { ArrowRight, Menu, Search, ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+
+const LiveChatWidget = lazy(() =>
+    import('@/components/support/live-chat-widget').then((module) => ({
+        default: module.LiveChatWidget,
+    })),
+);
 
 interface PublicLayoutProps {
     children: React.ReactNode;
@@ -346,7 +351,11 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
                 </div>
             </footer>
             <MobileBottomNav />
-            <LiveChatWidget />
+            {user && !user.is_staff ? (
+                <Suspense fallback={null}>
+                    <LiveChatWidget />
+                </Suspense>
+            ) : null}
             <CookieConsentBanner />
         </div>
     );

@@ -2,44 +2,45 @@
 
 namespace App\Http\Controllers\Public;
 
+use App\Contracts\GigSearchEngineInterface;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Gig;
 use App\Presenters\GigCardPresenter;
-use App\Services\GigSearchService;
+use App\Services\Cache\MarketplaceCacheService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class CategoryController extends Controller
 {
-    public function index(): Response
+    public function index(MarketplaceCacheService $cache): Response
     {
-        $categories = Category::query()
-            ->where('level', 1)
-            ->where('is_active', true)
-            ->with([
-                'children' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')->with([
-                    'children' => fn ($sq) => $sq->where('is_active', true)->orderBy('sort_order'),
-                ]),
-            ])
-            ->orderBy('sort_order')
-            ->get();
+        $categoriesPayload = $cache->rememberCatalog('categories.index.v1', function (): array {
+            $categories = Category::query()
+                ->where('level', 1)
+                ->where('is_active', true)
+                ->with([
+                    'children' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')->with([
+                        'children' => fn ($sq) => $sq->where('is_active', true)->orderBy('sort_order'),
+                    ]),
+                ])
+                ->orderBy('sort_order')
+                ->get();
 
-        $catCounts = Gig::query()
-            ->active()
-            ->selectRaw('category_id, COUNT(*) as total')
-            ->groupBy('category_id')
-            ->pluck('total', 'category_id');
+            $catCounts = Gig::query()
+                ->active()
+                ->selectRaw('category_id, COUNT(*) as total')
+                ->groupBy('category_id')
+                ->pluck('total', 'category_id');
 
-        $subCounts = Gig::query()
-            ->active()
-            ->selectRaw('subcategory_id, COUNT(*) as total')
-            ->groupBy('subcategory_id')
-            ->pluck('total', 'subcategory_id');
+            $subCounts = Gig::query()
+                ->active()
+                ->selectRaw('subcategory_id, COUNT(*) as total')
+                ->groupBy('subcategory_id')
+                ->pluck('total', 'subcategory_id');
 
-        return Inertia::render('categories/index', [
-            'categories' => $categories->map(fn (Category $cat) => [
+            return $categories->map(fn (Category $cat) => [
                 'id' => $cat->id,
                 'name' => $cat->name,
                 'slug' => $cat->slug,
@@ -55,14 +56,22 @@ class CategoryController extends Controller
                         'id' => $srv->id,
                         'name' => $srv->name,
                         'slug' => $srv->slug,
-                    ])->values(),
-                ])->values(),
-            ])->values(),
+                    ])->values()->all(),
+                ])->values()->all(),
+            ])->values()->all();
+        });
+
+        return Inertia::render('categories/index', [
+            'categories' => $categoriesPayload,
         ]);
     }
 
-    public function show(Request $request, GigSearchService $search, Category $category, ?Category $subcategory = null): Response
-    {
+    public function show(
+        Request $request,
+        GigSearchEngineInterface $search,
+        Category $category,
+        ?Category $subcategory = null,
+    ): Response {
         abort_unless($category->level === 1 && $category->is_active, 404);
 
         if ($subcategory !== null) {

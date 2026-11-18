@@ -12,11 +12,39 @@ use App\Models\KbArticle;
 use App\Models\PlatformSetting;
 use App\Models\ProjectJob;
 use App\Models\User;
+use App\Services\Cache\MarketplaceCacheService;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 
 class SitemapController extends Controller
 {
-    public function __invoke(): Response
+    public function __invoke(MarketplaceCacheService $cache): Response
+    {
+        $xml = $cache->rememberSitemap(fn (): string => $this->compileXml());
+
+        return response($xml, 200, [
+            'Content-Type' => 'application/xml; charset=UTF-8',
+            'Cache-Control' => 'public, max-age=900, stale-while-revalidate=300',
+        ]);
+    }
+
+    /**
+     * Serve Google Search Console HTML file verification (e.g. GET /google1234567890abcdef.html).
+     */
+    public function googleVerificationFile(string $token): Response
+    {
+        $configuredFile = PlatformSetting::seoSettings()['google_html_verification_file'];
+        $requestedFile = 'google'.strtolower($token).'.html';
+
+        abort_if($configuredFile === null || strtolower($configuredFile) !== $requestedFile, 404);
+
+        return response("google-site-verification: {$requestedFile}", 200, [
+            'Content-Type' => 'text/html; charset=UTF-8',
+            'Cache-Control' => 'public, max-age=3600',
+        ]);
+    }
+
+    private function compileXml(): string
     {
         $seo = PlatformSetting::seoSettings();
         $today = now()->toAtomString();
@@ -38,7 +66,7 @@ class SitemapController extends Controller
                 ->with('parent:id,slug')
                 ->orderBy('level')
                 ->orderBy('sort_order')
-                ->get();
+                ->get(['id', 'parent_id', 'level', 'slug', 'updated_at']);
 
             foreach ($categories as $cat) {
                 $lastmod = ($cat->updated_at ?? now())->toAtomString();
@@ -61,60 +89,78 @@ class SitemapController extends Controller
         }
 
         if ($seo['sitemap_include_gigs']) {
-            $gigs = Gig::query()
+            $gigsCount = 0;
+            Gig::query()
                 ->active()
                 ->with('seller:id,username')
                 ->orderByDesc('is_featured')
                 ->orderByDesc('ranking_score')
-                ->latest('updated_at')
-                ->limit(1000)
-                ->get();
+                ->orderBy('id')
+                ->select(['id', 'user_id', 'slug', 'is_featured', 'ranking_score', 'updated_at'])
+                ->chunkById(250, function (Collection $gigs) use (&$entries, &$gigsCount): bool {
+                    /** @var Gig $gig */
+                    foreach ($gigs as $gig) {
+                        if ($gigsCount >= 2000) {
+                            return false;
+                        }
 
-            foreach ($gigs as $gig) {
-                if ($gig->seller->username) {
-                    $priority = ($gig->is_featured || (float) $gig->ranking_score >= 75.0) ? '0.9' : '0.8';
-                    $entries[] = [
-                        'loc' => route('gigs.show', ['username' => $gig->seller->username, 'slug' => $gig->slug]),
-                        'lastmod' => ($gig->updated_at ?? now())->toAtomString(),
-                        'changefreq' => 'daily',
-                        'priority' => $priority,
-                    ];
-                }
-            }
+                        if ($gig->seller->username) {
+                            $priority = ($gig->is_featured || (float) $gig->ranking_score >= 75.0) ? '0.9' : '0.8';
+                            $entries[] = [
+                                'loc' => route('gigs.show', ['username' => $gig->seller->username, 'slug' => $gig->slug]),
+                                'lastmod' => ($gig->updated_at ?? now())->toAtomString(),
+                                'changefreq' => 'daily',
+                                'priority' => $priority,
+                            ];
+                            $gigsCount++;
+                        }
+                    }
+
+                    return true;
+                });
         }
 
         if ($seo['sitemap_include_sellers']) {
-            $sellers = User::marketplaceMembers()
+            $sellerCount = 0;
+            User::marketplaceMembers()
                 ->where('status', 'active')
                 ->whereNotNull('username')
                 ->whereHas('roles', fn ($q) => $q->where('name', Role::Seller->value))
-                ->get(['username', 'updated_at']);
+                ->select(['id', 'username', 'updated_at'])
+                ->chunkById(250, function (Collection $sellers) use (&$entries, &$sellerCount): bool {
+                    /** @var User $seller */
+                    foreach ($sellers as $seller) {
+                        if ($sellerCount >= 2000) {
+                            return false;
+                        }
 
-            foreach ($sellers as $seller) {
-                $entries[] = [
-                    'loc' => route('sellers.show', ['username' => $seller->username]),
-                    'lastmod' => ($seller->updated_at ?? now())->toAtomString(),
-                    'changefreq' => 'weekly',
-                    'priority' => '0.7',
-                ];
-            }
+                        $entries[] = [
+                            'loc' => route('sellers.show', ['username' => $seller->username]),
+                            'lastmod' => ($seller->updated_at ?? now())->toAtomString(),
+                            'changefreq' => 'weekly',
+                            'priority' => '0.7',
+                        ];
+                        $sellerCount++;
+                    }
+
+                    return true;
+                });
         }
 
         if ($seo['sitemap_include_jobs']) {
-            $jobs = ProjectJob::query()
+            ProjectJob::query()
                 ->publiclyBrowseable()
                 ->latest('published_at')
-                ->limit(500)
-                ->get(['slug', 'updated_at']);
-
-            foreach ($jobs as $job) {
-                $entries[] = [
-                    'loc' => route('jobs.show', ['projectJob' => $job->slug]),
-                    'lastmod' => ($job->updated_at ?? now())->toAtomString(),
-                    'changefreq' => 'daily',
-                    'priority' => '0.8',
-                ];
-            }
+                ->limit(1000)
+                ->get(['id', 'slug', 'updated_at'])
+                ->each(function (ProjectJob $job) use (&$entries): void {
+                    $entries[] = [
+                        'loc' => route('jobs.show', ['projectJob' => $job->slug]),
+                        'lastmod' => ($job->updated_at ?? now())->toAtomString(),
+                        'changefreq' => 'daily',
+                        'priority' => '0.8',
+                    ];
+                });
         }
 
         foreach (CmsPage::query()->published()->get(['slug', 'updated_at']) as $page) {
@@ -161,25 +207,6 @@ class SitemapController extends Controller
         }
         $xml .= '</urlset>';
 
-        return response($xml, 200, [
-            'Content-Type' => 'application/xml; charset=UTF-8',
-            'Cache-Control' => 'public, max-age=1800',
-        ]);
-    }
-
-    /**
-     * Serve Google Search Console HTML file verification (e.g. GET /google1234567890abcdef.html).
-     */
-    public function googleVerificationFile(string $token): Response
-    {
-        $configuredFile = PlatformSetting::seoSettings()['google_html_verification_file'];
-        $requestedFile = 'google'.strtolower($token).'.html';
-
-        abort_if($configuredFile === null || strtolower($configuredFile) !== $requestedFile, 404);
-
-        return response("google-site-verification: {$requestedFile}", 200, [
-            'Content-Type' => 'text/html; charset=UTF-8',
-            'Cache-Control' => 'public, max-age=3600',
-        ]);
+        return $xml;
     }
 }

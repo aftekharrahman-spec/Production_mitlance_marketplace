@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Actions\Support\ImpersonateUserAction;
 use App\Models\PlatformSetting;
 use App\Models\User;
+use App\Services\Cache\MarketplaceCacheService;
 use App\Services\CurrencyService;
 use App\Services\LocaleService;
 use Illuminate\Http\Request;
@@ -27,6 +28,36 @@ class HandleInertiaRequests extends Middleware
     {
         /** @var User|null $user */
         $user = $request->user();
+        $cache = app(MarketplaceCacheService::class);
+        $navBadges = fn (): array => $user === null
+            ? ['unreadCounts' => ['messages' => 0, 'notifications' => 0], 'recentNotifications' => []]
+            : $cache->rememberUserBadges($user->id, function () use ($user): array {
+                return [
+                    'unreadCounts' => [
+                        'messages' => $user->unreadMessagesCount(),
+                        'notifications' => $user->unreadNotifications()->count(),
+                    ],
+                    'recentNotifications' => $user->notifications()
+                        ->latest()
+                        ->limit(10)
+                        ->get()
+                        ->map(function (DatabaseNotification $notification): array {
+                            /** @var array<string, mixed> $data */
+                            $data = $notification->data;
+
+                            return [
+                                'id' => $notification->id,
+                                'category' => (string) ($data['category'] ?? 'orders'),
+                                'title' => (string) ($data['title'] ?? 'Notification'),
+                                'body' => (string) ($data['body'] ?? ''),
+                                'action_url' => (string) ($data['action_url'] ?? '/dashboard'),
+                                'action_label' => (string) ($data['action_label'] ?? 'View'),
+                                'read_at' => $notification->read_at?->toIso8601String(),
+                                'created_at' => $notification->created_at?->toIso8601String(),
+                            ];
+                        })->values()->all(),
+                ];
+            });
 
         return [
             ...parent::share($request),
@@ -50,29 +81,8 @@ class HandleInertiaRequests extends Middleware
                 'roles' => fn () => $user?->getRoleNames()->values()->all() ?? [],
                 'permissions' => fn () => $user?->getAllPermissions()->pluck('name')->values()->all() ?? [],
             ],
-            'unreadCounts' => fn () => $user ? [
-                'messages' => $user->unreadMessagesCount(),
-                'notifications' => $user->unreadNotifications()->count(),
-            ] : ['messages' => 0, 'notifications' => 0],
-            'recentNotifications' => fn () => $user ? $user->notifications()
-                ->latest()
-                ->limit(10)
-                ->get()
-                ->map(function (DatabaseNotification $notification) {
-                    /** @var array<string, mixed> $data */
-                    $data = $notification->data;
-
-                    return [
-                        'id' => $notification->id,
-                        'category' => (string) ($data['category'] ?? 'orders'),
-                        'title' => (string) ($data['title'] ?? 'Notification'),
-                        'body' => (string) ($data['body'] ?? ''),
-                        'action_url' => (string) ($data['action_url'] ?? '/dashboard'),
-                        'action_label' => (string) ($data['action_label'] ?? 'View'),
-                        'read_at' => $notification->read_at?->toIso8601String(),
-                        'created_at' => $notification->created_at?->toIso8601String(),
-                    ];
-                })->values()->all() : [],
+            'unreadCounts' => fn () => $navBadges()['unreadCounts'],
+            'recentNotifications' => fn () => $navBadges()['recentNotifications'],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
@@ -83,10 +93,14 @@ class HandleInertiaRequests extends Middleware
             'seo' => fn () => PlatformSetting::seoSettings(),
             'featureFlags' => fn () => PlatformSetting::featureFlags(),
             'analytics' => fn () => PlatformSetting::analyticsSettings(),
-            'push' => fn () => [
-                'enabled' => PlatformSetting::pushSettings()['enabled'] && PlatformSetting::pushSettings()['vapid_public_key'] !== null,
-                'vapid_public_key' => PlatformSetting::pushSettings()['vapid_public_key'],
-            ],
+            'push' => function (): array {
+                $push = PlatformSetting::pushSettings();
+
+                return [
+                    'enabled' => $push['enabled'] && $push['vapid_public_key'] !== null,
+                    'vapid_public_key' => $push['vapid_public_key'],
+                ];
+            },
             'impersonating' => fn () => $request->session()->has(ImpersonateUserAction::SESSION_IMPERSONATOR_ID) && $user ? [
                 'active' => true,
                 'impersonator_id' => (int) $request->session()->get(ImpersonateUserAction::SESSION_IMPERSONATOR_ID),

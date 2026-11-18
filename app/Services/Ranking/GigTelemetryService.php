@@ -3,6 +3,7 @@
 namespace App\Services\Ranking;
 
 use App\Enums\OrderStatus;
+use App\Jobs\RecordGigTelemetryJob;
 use App\Models\Gig;
 use App\Models\GigDailyStat;
 use App\Models\GigPackage;
@@ -13,14 +14,51 @@ use Illuminate\Support\Collection;
 
 class GigTelemetryService
 {
+    public function recordViewTelemetry(Gig $gig, bool $recordImpression = true, bool $recordClick = false, ?CarbonInterface $date = null): void
+    {
+        if (! $recordImpression && ! $recordClick) {
+            return;
+        }
+
+        if ((bool) config('mitlance.telemetry.async', false) && config('queue.default') !== 'sync') {
+            $queue = (string) config('mitlance.telemetry.queue', 'default');
+            RecordGigTelemetryJob::dispatch(
+                $gig->id,
+                $recordImpression,
+                $recordClick,
+                $date?->toDateString(),
+            )->onQueue($queue);
+
+            return;
+        }
+
+        $this->persistViewTelemetry($gig, $recordImpression, $recordClick, $date);
+    }
+
+    public function persistViewTelemetry(Gig $gig, bool $recordImpression = true, bool $recordClick = false, ?CarbonInterface $date = null): void
+    {
+        if ($recordImpression) {
+            Gig::query()->whereKey($gig->id)->increment('impressions_count');
+            $this->recordImpression($gig, 1, $date);
+        }
+
+        if ($recordClick) {
+            Gig::query()->whereKey($gig->id)->increment('clicks_count');
+            $this->recordClick($gig, 1, $date);
+        }
+    }
+
     public function recordImpression(Gig $gig, int $count = 1, ?CarbonInterface $date = null): void
     {
         if ($count <= 0) {
             return;
         }
 
-        $stat = $this->findOrCreateDailyStat($gig->id, $date);
-        $stat->increment('impressions_count', $count);
+        $this->ensureDailyStatRow($gig->id, $date);
+        GigDailyStat::query()
+            ->where('gig_id', $gig->id)
+            ->where('stat_date', $this->resolveDateString($date))
+            ->increment('impressions_count', $count);
     }
 
     public function recordClick(Gig $gig, int $count = 1, ?CarbonInterface $date = null): void
@@ -29,8 +67,11 @@ class GigTelemetryService
             return;
         }
 
-        $stat = $this->findOrCreateDailyStat($gig->id, $date);
-        $stat->increment('clicks_count', $count);
+        $this->ensureDailyStatRow($gig->id, $date);
+        GigDailyStat::query()
+            ->where('gig_id', $gig->id)
+            ->where('stat_date', $this->resolveDateString($date))
+            ->increment('clicks_count', $count);
     }
 
     public function recordSaveChange(Gig $gig, bool $saved, ?CarbonInterface $date = null): void
@@ -46,17 +87,26 @@ class GigTelemetryService
 
     public function recordOrderPlaced(Gig $gig, int $sellerNetCents, ?CarbonInterface $date = null): void
     {
-        $stat = $this->findOrCreateDailyStat($gig->id, $date);
-        $stat->increment('orders_count');
+        $dateStr = $this->resolveDateString($date);
+        $this->ensureDailyStatRow($gig->id, $date);
+
+        $query = GigDailyStat::query()
+            ->where('gig_id', $gig->id)
+            ->where('stat_date', $dateStr);
+
+        $query->increment('orders_count');
         if ($sellerNetCents > 0) {
-            $stat->increment('revenue_cents', $sellerNetCents);
+            $query->increment('revenue_cents', $sellerNetCents);
         }
     }
 
     public function recordOrderCancelled(Gig $gig, ?CarbonInterface $date = null): void
     {
-        $stat = $this->findOrCreateDailyStat($gig->id, $date);
-        $stat->increment('cancelled_orders_count');
+        $this->ensureDailyStatRow($gig->id, $date);
+        GigDailyStat::query()
+            ->where('gig_id', $gig->id)
+            ->where('stat_date', $this->resolveDateString($date))
+            ->increment('cancelled_orders_count');
     }
 
     /**
@@ -453,22 +503,40 @@ class GigTelemetryService
         return $items;
     }
 
+    private function resolveDateString(?CarbonInterface $date = null): string
+    {
+        return ($date ? CarbonImmutable::instance($date) : CarbonImmutable::today())->toDateString();
+    }
+
+    private function ensureDailyStatRow(int $gigId, ?CarbonInterface $date = null): void
+    {
+        $dateStr = $this->resolveDateString($date);
+        $now = CarbonImmutable::now();
+
+        GigDailyStat::query()->insertOrIgnore([
+            'gig_id' => $gigId,
+            'stat_date' => $dateStr,
+            'impressions_count' => 0,
+            'clicks_count' => 0,
+            'orders_count' => 0,
+            'cancelled_orders_count' => 0,
+            'saves_count' => 0,
+            'revenue_cents' => 0,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+    }
+
     private function findOrCreateDailyStat(int $gigId, ?CarbonInterface $date = null): GigDailyStat
     {
-        $dateStr = ($date ? CarbonImmutable::instance($date) : CarbonImmutable::today())->toDateString();
+        $dateStr = $this->resolveDateString($date);
+        $this->ensureDailyStatRow($gigId, $date);
 
         /** @var GigDailyStat $stat */
-        $stat = GigDailyStat::query()->firstOrCreate(
-            ['gig_id' => $gigId, 'stat_date' => $dateStr],
-            [
-                'impressions_count' => 0,
-                'clicks_count' => 0,
-                'orders_count' => 0,
-                'cancelled_orders_count' => 0,
-                'saves_count' => 0,
-                'revenue_cents' => 0,
-            ],
-        );
+        $stat = GigDailyStat::query()
+            ->where('gig_id', $gigId)
+            ->where('stat_date', $dateStr)
+            ->firstOrFail();
 
         return $stat;
     }

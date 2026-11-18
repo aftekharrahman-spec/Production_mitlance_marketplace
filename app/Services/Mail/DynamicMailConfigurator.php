@@ -6,7 +6,6 @@ use App\Mail\SmtpTestMail;
 use App\Models\MailDeliveryLog;
 use App\Models\PlatformSetting;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Testing\Fakes\MailFake;
 use Throwable;
 
@@ -31,9 +30,6 @@ class DynamicMailConfigurator
 
         if ($overrideSettings === null) {
             try {
-                if (! Schema::hasTable('platform_settings')) {
-                    return;
-                }
                 $cfg = PlatformSetting::smtpSettings();
             } catch (Throwable) {
                 return;
@@ -43,6 +39,14 @@ class DynamicMailConfigurator
         }
 
         if (! $force && ! (bool) ($cfg['enabled'] ?? false)) {
+            if ($this->appliedSignature !== null && ! $this->isMailFaked()) {
+                $defaultDriver = $this->initialDefaultDriver;
+                config(['mail.default' => $defaultDriver]);
+                Mail::forgetMailers();
+                Mail::setDefaultDriver($defaultDriver);
+                $this->appliedSignature = null;
+            }
+
             return;
         }
 
@@ -114,9 +118,6 @@ class DynamicMailConfigurator
     public function isEmailCategoryAllowed(string $category): bool
     {
         try {
-            if (! Schema::hasTable('platform_settings')) {
-                return true;
-            }
             $cfg = PlatformSetting::smtpSettings();
 
             if (! $cfg['global_email_enabled']) {
@@ -212,10 +213,6 @@ class DynamicMailConfigurator
         array $meta = [],
     ): void {
         try {
-            if (! Schema::hasTable('mail_delivery_logs')) {
-                return;
-            }
-
             MailDeliveryLog::query()->create([
                 'mailer' => mb_substr($mailer, 0, 32),
                 'recipient_email' => mb_substr($recipientEmail, 0, 160),

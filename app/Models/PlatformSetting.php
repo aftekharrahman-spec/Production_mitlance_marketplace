@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Cache\MarketplaceCacheService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
@@ -44,6 +45,7 @@ class PlatformSetting extends Model
     {
         self::query()->updateOrCreate(['key' => $key], ['value' => $value]);
         Cache::forget('platform_settings.all');
+        app(MarketplaceCacheService::class)->bumpMarketplaceCatalog();
     }
 
     /**

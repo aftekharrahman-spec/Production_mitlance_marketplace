@@ -2,19 +2,23 @@
 
 namespace App\Http\Controllers\Public;
 
+use App\Contracts\GigSearchEngineInterface;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\User;
 use App\Presenters\GigCardPresenter;
-use App\Services\GigSearchService;
+use App\Services\Cache\MarketplaceCacheService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class GigCatalogController extends Controller
 {
-    public function index(Request $request, GigSearchService $search): Response
-    {
+    public function index(
+        Request $request,
+        GigSearchEngineInterface $search,
+        MarketplaceCacheService $cache,
+    ): Response {
         $filters = [
             'q' => $request->string('q')->toString(),
             'category' => $request->string('category')->toString(),
@@ -31,29 +35,57 @@ class GigCatalogController extends Controller
 
         $paginator = $search->search($filters, 12);
 
-        $categories = Category::query()
-            ->where('level', 1)
-            ->where('is_active', true)
-            ->with(['children' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')])
-            ->orderBy('sort_order')
-            ->get();
+        $taxonomy = $cache->rememberTaxonomy('catalog.tree.v1', function (): array {
+            return Category::query()
+                ->where('level', 1)
+                ->where('is_active', true)
+                ->with(['children' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order')])
+                ->orderBy('sort_order')
+                ->get()
+                ->map(fn (Category $c) => [
+                    'id' => $c->id,
+                    'name' => $c->name,
+                    'slug' => $c->slug,
+                    'subcategories' => $c->children->map(fn (Category $s) => [
+                        'id' => $s->id,
+                        'name' => $s->name,
+                        'slug' => $s->slug,
+                    ])->values()->all(),
+                ])->values()->all();
+        });
 
-        $activeSubcategory = null;
+        $metadataFilters = [];
         if ($filters['subcategory'] !== '') {
-            $activeSubcategory = Category::query()
-                ->where('slug', $filters['subcategory'])
-                ->where('level', 2)
-                ->with('metadataAttributes.options')
-                ->first();
+            $subSlug = $filters['subcategory'];
+            $metadataFilters = $cache->rememberTaxonomy('subcat.meta.'.sha1($subSlug), function () use ($subSlug): array {
+                $activeSubcategory = Category::query()
+                    ->where('slug', $subSlug)
+                    ->where('level', 2)
+                    ->with('metadataAttributes.options')
+                    ->first();
+
+                if (! $activeSubcategory) {
+                    return [];
+                }
+
+                return $activeSubcategory->metadataAttributes->map(fn ($attr) => [
+                    'id' => $attr->id,
+                    'name' => $attr->name,
+                    'options' => $attr->options->map(fn ($o) => ['id' => $o->id, 'label' => $o->label])->values()->all(),
+                ])->values()->all();
+            });
         }
 
-        $countries = User::marketplaceMembers()
-            ->whereHas('gigs', fn ($q) => $q->active())
-            ->whereNotNull('country_code')
-            ->distinct()
-            ->orderBy('country_code')
-            ->pluck('country_code')
-            ->values();
+        $countries = $cache->rememberCatalog('active.seller.countries.v1', function (): array {
+            return User::marketplaceMembers()
+                ->whereHas('gigs', fn ($q) => $q->active())
+                ->whereNotNull('country_code')
+                ->distinct()
+                ->orderBy('country_code')
+                ->pluck('country_code')
+                ->values()
+                ->all();
+        });
 
         return Inertia::render('gigs/index', [
             'gigs' => GigCardPresenter::collection($paginator->items(), $request->user()),
@@ -64,21 +96,8 @@ class GigCatalogController extends Controller
                 'prev_url' => $paginator->previousPageUrl(),
                 'next_url' => $paginator->nextPageUrl(),
             ],
-            'taxonomy' => $categories->map(fn (Category $c) => [
-                'id' => $c->id,
-                'name' => $c->name,
-                'slug' => $c->slug,
-                'subcategories' => $c->children->map(fn (Category $s) => [
-                    'id' => $s->id,
-                    'name' => $s->name,
-                    'slug' => $s->slug,
-                ])->values(),
-            ])->values(),
-            'metadataFilters' => $activeSubcategory ? $activeSubcategory->metadataAttributes->map(fn ($attr) => [
-                'id' => $attr->id,
-                'name' => $attr->name,
-                'options' => $attr->options->map(fn ($o) => ['id' => $o->id, 'label' => $o->label])->values(),
-            ])->values() : [],
+            'taxonomy' => $taxonomy,
+            'metadataFilters' => $metadataFilters,
             'countries' => $countries,
             'filters' => [
                 'q' => $filters['q'],

@@ -65,18 +65,20 @@ class SellerLevelEngine
 
     public function evaluateAll(bool $notifyOnUpgrade = true): int
     {
-        $sellers = User::marketplaceMembers()
-            ->whereHas('roles', fn ($q) => $q->where('name', Role::Seller->value))
-            ->whereHas('sellerProfile')
-            ->get();
-
         $updated = 0;
 
-        foreach ($sellers as $seller) {
-            if ($this->evaluateSeller($seller, $notifyOnUpgrade) !== null) {
-                $updated++;
-            }
-        }
+        User::marketplaceMembers()
+            ->whereHas('roles', fn ($q) => $q->where('name', Role::Seller->value))
+            ->whereHas('sellerProfile')
+            ->orderBy('id')
+            ->chunkById(100, function ($sellers) use ($notifyOnUpgrade, &$updated): void {
+                /** @var User $seller */
+                foreach ($sellers as $seller) {
+                    if ($this->evaluateSeller($seller, $notifyOnUpgrade) !== null) {
+                        $updated++;
+                    }
+                }
+            });
 
         return $updated;
     }
@@ -93,57 +95,49 @@ class SellerLevelEngine
      */
     public function computeMetrics(int $sellerId): array
     {
-        $completedOrders = Order::query()
+        $orderStats = Order::query()
             ->where('seller_id', $sellerId)
-            ->where('status', OrderStatus::Completed->value)
-            ->get(['id', 'is_late', 'delivered_at', 'due_at']);
+            ->whereIn('status', [OrderStatus::Completed->value, OrderStatus::Cancelled->value])
+            ->selectRaw(
+                'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as completed_orders, '.
+                'SUM(CASE WHEN status = ? AND (is_late = 1 OR (delivered_at IS NOT NULL AND due_at IS NOT NULL AND delivered_at > due_at)) THEN 1 ELSE 0 END) as late_orders, '.
+                'SUM(CASE WHEN status = ? AND paid_at IS NOT NULL THEN 1 ELSE 0 END) as cancelled_paid',
+                [OrderStatus::Completed->value, OrderStatus::Completed->value, OrderStatus::Cancelled->value],
+            )
+            ->toBase()
+            ->first();
 
-        $cancelledPaidOrders = Order::query()
-            ->where('seller_id', $sellerId)
-            ->where('status', OrderStatus::Cancelled->value)
-            ->whereNotNull('paid_at')
-            ->count();
+        $ordersTotal = (int) ($orderStats->completed_orders ?? 0);
+        $lateOrders = (int) ($orderStats->late_orders ?? 0);
+        $cancelledPaidOrders = (int) ($orderStats->cancelled_paid ?? 0);
 
         $completedContractsCount = Contract::query()
             ->where('seller_id', $sellerId)
             ->whereIn('status', [ContractStatus::Completed->value, ContractStatus::Ended->value])
             ->count();
 
-        $completedCount = $completedOrders->count() + $completedContractsCount;
+        $completedCount = $ordersTotal + $completedContractsCount;
         $totalTerminated = $completedCount + $cancelledPaidOrders;
 
         $completionRate = $totalTerminated > 0
             ? round(($completedCount / $totalTerminated) * 100, 2)
             : 100.0;
 
-        $ordersTotal = $completedOrders->count();
-        if ($ordersTotal > 0) {
-            $onTimeOrders = $completedOrders->filter(function (Order $o): bool {
-                if ($o->is_late) {
-                    return false;
-                }
-                if ($o->delivered_at !== null && $o->due_at !== null) {
-                    return $o->delivered_at->lessThanOrEqualTo($o->due_at);
-                }
+        $onTimeOrders = max(0, $ordersTotal - $lateOrders);
+        $onTimeRate = $ordersTotal > 0
+            ? round(($onTimeOrders / $ordersTotal) * 100, 2)
+            : 100.0;
 
-                return true;
-            })->count();
-
-            $onTimeRate = round(($onTimeOrders / $ordersTotal) * 100, 2);
-        } else {
-            $onTimeRate = 100.0;
-        }
-
-        $reviewsCount = Review::query()
+        $reviewStats = Review::query()
             ->where('reviewee_id', $sellerId)
             ->where('is_public', true)
-            ->count();
+            ->selectRaw('COUNT(*) as cnt, AVG(overall_rating) as avg_rating')
+            ->toBase()
+            ->first();
 
-        $ratingAvg = $reviewsCount > 0
-            ? round((float) Review::query()
-                ->where('reviewee_id', $sellerId)
-                ->where('is_public', true)
-                ->avg('overall_rating'), 2)
+        $reviewsCount = (int) ($reviewStats->cnt ?? 0);
+        $ratingAvg = $reviewsCount > 0 && $reviewStats->avg_rating !== null
+            ? round((float) $reviewStats->avg_rating, 2)
             : null;
 
         $lifetimeNetCents = $this->ledger->sellerBalances($sellerId)['lifetime_net_cents'];

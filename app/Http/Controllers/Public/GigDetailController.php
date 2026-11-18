@@ -51,18 +51,22 @@ class GigDetailController extends Controller
         }
 
         // Track impression and click-through once per session per gig to avoid refresh inflation.
+        $trackImpression = false;
+        $trackClick = false;
         $sessionKey = "viewed_gig_{$gig->id}";
         if ($gig->status->isPubliclyVisible() && ! $request->session()->has($sessionKey)) {
-            $gig->increment('impressions_count');
-            $telemetry->recordImpression($gig);
+            $trackImpression = true;
             $request->session()->put($sessionKey, true);
         }
 
         $clickSessionKey = "clicked_gig_{$gig->id}";
         if ($gig->status->isPubliclyVisible() && ! $request->session()->has($clickSessionKey)) {
-            $gig->increment('clicks_count');
-            $telemetry->recordClick($gig);
+            $trackClick = true;
             $request->session()->put($clickSessionKey, true);
+        }
+
+        if ($trackImpression || $trackClick) {
+            $telemetry->recordViewTelemetry($gig, $trackImpression, $trackClick);
         }
 
         $featureLabels = $gig->subcategory

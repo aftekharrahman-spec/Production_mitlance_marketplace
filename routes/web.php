@@ -74,10 +74,18 @@ use Inertia\Inertia;
 |--------------------------------------------------------------------------
 */
 Route::get('/', HomeController::class)->name('home');
-Route::get('/gigs', [GigCatalogController::class, 'index'])->name('gigs.index');
-Route::get('/jobs', [JobController::class, 'index'])->name('jobs.index');
-Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
-Route::get('/categories/{category:slug}/{subcategory:slug?}', [CategoryController::class, 'show'])->name('categories.show');
+Route::get('/gigs', [GigCatalogController::class, 'index'])
+    ->middleware('throttle:marketplace-browse')
+    ->name('gigs.index');
+Route::get('/jobs', [JobController::class, 'index'])
+    ->middleware('throttle:marketplace-browse')
+    ->name('jobs.index');
+Route::get('/categories', [CategoryController::class, 'index'])
+    ->middleware('throttle:marketplace-browse')
+    ->name('categories.index');
+Route::get('/categories/{category:slug}/{subcategory:slug?}', [CategoryController::class, 'show'])
+    ->middleware('throttle:marketplace-browse')
+    ->name('categories.show');
 Route::get('/help', [HelpCenterController::class, 'index'])->name('help.index');
 Route::get('/help/articles/{article:slug}', [HelpCenterController::class, 'show'])->name('help.articles.show');
 Route::post('/help/articles/{article}/feedback', [HelpCenterController::class, 'feedback'])

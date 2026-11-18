@@ -15,20 +15,23 @@ class AutoCompleteDeliveredOrders extends Command
 
     public function handle(CompleteOrderAction $completeOrder): int
     {
-        $dueOrders = Order::query()
-            ->where('status', OrderStatus::Delivered->value)
-            ->whereNotNull('auto_complete_at')
-            ->where('auto_complete_at', '<=', now())
-            ->get();
-
+        $cutoff = now();
         $completedCount = 0;
 
-        foreach ($dueOrders as $order) {
-            $result = $completeOrder->execute($order, actorId: null, autoCompleted: true);
-            if ($result->status === OrderStatus::Completed) {
-                $completedCount++;
-            }
-        }
+        Order::query()
+            ->where('status', OrderStatus::Delivered->value)
+            ->whereNotNull('auto_complete_at')
+            ->where('auto_complete_at', '<=', $cutoff)
+            ->orderBy('id')
+            ->chunkById(50, function ($dueOrders) use ($completeOrder, &$completedCount): void {
+                /** @var Order $order */
+                foreach ($dueOrders as $order) {
+                    $result = $completeOrder->execute($order, actorId: null, autoCompleted: true);
+                    if ($result->status === OrderStatus::Completed) {
+                        $completedCount++;
+                    }
+                }
+            });
 
         $this->info("Auto-completed {$completedCount} delivered order(s).");
 
