@@ -42,10 +42,10 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Setup PHP 8.4
+      - name: Setup PHP 8.3
         uses: shivammathur/setup-php@v2
         with:
-          php-version: 8.4
+          php-version: 8.3
           extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, gd
           tools: composer:v2
 
@@ -55,11 +55,19 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
-      - name: Install NPM Dependencies & Build Production Assets
+      - name: Install NPM Dependencies & Build Production Release Package
         run: |
           npm ci
           npm run build
-          tar -czf build-assets.tar.gz public/build
+          tar --exclude='.git' \
+              --exclude='.github' \
+              --exclude='node_modules' \
+              --exclude='vendor' \
+              --exclude='.env' \
+              --exclude='database/*.sqlite' \
+              --exclude='storage' \
+              --exclude='tests' \
+              -czf release.tar.gz .
 
       - name: Check Hostinger SSH Credentials Readiness
         id: check_secrets
@@ -81,44 +89,40 @@ jobs:
           chmod 600 ~/.ssh/id_hostinger
           ssh-keyscan -p "$SSH_PORT" -H "$HOSTINGER_SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
 
-      - name: Sync Code, Compiled Assets & Run Database Migrations on Hostinger
+      - name: Upload Release Package, Install Composer & Auto-Migrate Database on Hostinger
         if: steps.check_secrets.outputs.configured == 'true'
         env:
           COMMIT_SHA: ${{ github.sha }}
           COMMIT_ACTOR: ${{ github.actor }}
-          REPO_URL: https://github.com/${{ github.repository }}.git
         run: |
           SSH_PORT="${HOSTINGER_SSH_PORT:-65002}"
           PHP_BIN="${HOSTINGER_PHP_BIN:-php}"
-          COMPOSER_BIN="${HOSTINGER_COMPOSER_BIN:-composer}"
+          COMPOSER_BIN="${HOSTINGER_COMPOSER_BIN:-/usr/local/bin/composer}"
           DB_NAME="${HOSTINGER_DB_DATABASE:-u388444897_production}"
           DB_USER="${HOSTINGER_DB_USERNAME:-u388444897_production}"
           DB_PASS_B64="$(printf '%s' "${HOSTINGER_DB_PASSWORD}" | base64 -w 0)"
 
-          # 1. Ensure target directory exists on Hostinger and upload compiled Vite build archive
+          # 1. Prepare target directory and upload complete release tarball (works for private repos!)
           ssh -p "$SSH_PORT" -i ~/.ssh/id_hostinger -o StrictHostKeyChecking=no \
             "${HOSTINGER_SSH_USER}@${HOSTINGER_SSH_HOST}" \
             "mkdir -p '${HOSTINGER_TARGET_DIR}'"
 
           scp -P "$SSH_PORT" -i ~/.ssh/id_hostinger -o StrictHostKeyChecking=no \
-            build-assets.tar.gz "${HOSTINGER_SSH_USER}@${HOSTINGER_SSH_HOST}:${HOSTINGER_TARGET_DIR}/build-assets.tar.gz"
+            release.tar.gz "${HOSTINGER_SSH_USER}@${HOSTINGER_SSH_HOST}:${HOSTINGER_TARGET_DIR}/release.tar.gz"
 
-          # 2. Execute atomic update, .env provisioning, Composer install, and database migrations over SSH
+          # 2. Extract release, safeguard runtime dirs/.env, install composer deps, and auto-migrate DB
           ssh -p "$SSH_PORT" -i ~/.ssh/id_hostinger -o StrictHostKeyChecking=no \
             "${HOSTINGER_SSH_USER}@${HOSTINGER_SSH_HOST}" \
-            "export TARGET_DIR='${HOSTINGER_TARGET_DIR}' PHP_BIN='${PHP_BIN}' COMPOSER_BIN='${COMPOSER_BIN}' COMMIT_SHA='${COMMIT_SHA}' COMMIT_ACTOR='${COMMIT_ACTOR}' REPO_URL='${REPO_URL}' DB_NAME='${DB_NAME}' DB_USER='${DB_USER}' DB_PASS_B64='${DB_PASS_B64}' APP_URL_VAL='${HOSTINGER_APP_URL}'; \
+            "export TARGET_DIR='${HOSTINGER_TARGET_DIR}' PHP_BIN='${PHP_BIN}' COMPOSER_BIN='${COMPOSER_BIN}' COMMIT_SHA='${COMMIT_SHA}' COMMIT_ACTOR='${COMMIT_ACTOR}' DB_NAME='${DB_NAME}' DB_USER='${DB_USER}' DB_PASS_B64='${DB_PASS_B64}' APP_URL_VAL='${HOSTINGER_APP_URL}'; \
              cd \"\$TARGET_DIR\" && \
-             if [ ! -d .git ]; then \
-               git init && git remote add origin \"\$REPO_URL\"; \
-             fi && \
-             git fetch origin main && \
-             git reset --hard origin/main && \
-             tar -xzf build-assets.tar.gz && \
-             rm -f build-assets.tar.gz && \
+             tar -xzf release.tar.gz && \
+             rm -f release.tar.gz && \
+             mkdir -p storage/framework/views storage/framework/cache/data storage/framework/sessions storage/logs storage/app/public storage/app/private bootstrap/cache && \
+             chmod -R 775 storage bootstrap/cache && \
              if [ ! -f .env ]; then \
                cp .env.example .env; \
              fi && \
-             \$COMPOSER_BIN install --no-dev --prefer-dist --optimize-autoloader --no-interaction && \
+             \$PHP_BIN \$COMPOSER_BIN install --no-dev --prefer-dist --optimize-autoloader --no-interaction && \
              if ! grep -q '^APP_KEY=base64:' .env; then \
                \$PHP_BIN artisan key:generate --force; \
              fi && \
@@ -138,19 +142,20 @@ jobs:
                  ]; \
                  if (getenv(\"APP_URL_VAL\")) { \$updates[\"APP_URL\"] = getenv(\"APP_URL_VAL\"); } \
                  foreach (\$updates as \$k => \$v) { \
-                   if (preg_match(\"/^\{\$k\}=/m\", \$env)) { \
-                     \$env = preg_replace(\"/^\{\$k\}=.*/m\", \$k . \"=\" . \$v, \$env); \
+                   if (preg_match(\"/^#?\\s*\" . preg_quote(\$k, \"/\") . \"=/m\", \$env)) { \
+                     \$env = preg_replace(\"/^#?\\s*\" . preg_quote(\$k, \"/\") . \"=.*/m\", \$k . \"=\" . \$v, \$env, 1); \
                    } else { \
-                     \$env .= \"\n\{\$k\}=\{\$v}\"; \
+                     \$env .= \"\n\" . \$k . \"=\" . \$v; \
                    } \
                  } \
                  file_put_contents(\".env\", \$env); \
                '; \
              fi && \
+             if [ ! -L public/storage ]; then \
+               rm -rf public/storage && \$PHP_BIN artisan storage:link; \
+             fi && \
              \$PHP_BIN artisan migrate --force && \
-             \$PHP_BIN artisan db:seed --class='Database\\Seeders\\ReferenceDataSeeder' --force && \
              \$PHP_BIN artisan deploy:run --source=github_actions --branch=main --commit=\"\$COMMIT_SHA\" --actor=\"\$COMMIT_ACTOR\" && \
              \$PHP_BIN artisan config:cache && \
              \$PHP_BIN artisan route:cache && \
-             \$PHP_BIN artisan view:cache && \
-             \$PHP_BIN artisan storage:link --force || true"
+             \$PHP_BIN artisan view:cache"

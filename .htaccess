@@ -2,10 +2,10 @@
     Options -Indexes
     RewriteEngine On
 
-    # Block direct access to sensitive files and directories
-    RewriteRule ^(^\.env|^\.git|artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|phpstan\.neon|database/|storage/logs/|tests/|scripts/) - [F,L]
+    # Block direct web access to sensitive environment, VCS, config, logs, scripts, and backend directories
+    RewriteRule ^(\.env|\.git|artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|phpstan\.neon|database/|storage/(app|framework|logs)/|tests/|scripts/|app/|bootstrap/|config/|resources/|routes/|vendor/|.*\.sh$) - [F,L]
 
-    # Forward all requests to the public/ directory (Hostinger public_html support)
+    # Forward all requests to the Laravel public/ directory (Hostinger public_html support)
     RewriteCond %{REQUEST_URI} !^/public/
     RewriteRule ^(.*)$ public/$1 [L,QSA]
 </IfModule>
