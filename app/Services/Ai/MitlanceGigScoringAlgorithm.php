@@ -163,7 +163,7 @@ class MitlanceGigScoringAlgorithm
      * Evaluate any Gig blueprint with our deterministic 7-pillar mathematical model.
      *
      * @param  array<string, mixed>  $blueprint
-     * @param  array{has_image: bool, width: int|null, height: int|null, prompt: string|null}  $mediaMeta
+     * @param  array{has_image: bool, width: int|null, height: int|null, prompt: string|null, image_provider?: string|null}  $mediaMeta
      * @return array{
      *     total: float,
      *     grade: string,
@@ -433,18 +433,20 @@ class MitlanceGigScoringAlgorithm
         $highRes = $hasImage && $imgW !== null && $imgH !== null && $imgW >= 1200 && $imgH >= 700;
         $minRes = $hasImage && $imgW !== null && $imgH !== null && $imgW >= 712 && $imgH >= 430;
         $hasPrompt = is_string($mediaMeta['prompt'] ?? null) && mb_strlen(trim($mediaMeta['prompt'])) >= 20;
+        $imageProvider = is_string($mediaMeta['image_provider'] ?? null) ? $mediaMeta['image_provider'] : null;
+        $isRealAiImage = $imageProvider === 'openrouter_ai';
 
         $mediaRaw = 0.0;
         if ($hasImage) {
             $mediaRaw += 55.0;
             $mediaRaw += $highRes ? 30.0 : ($minRes ? 20.0 : 5.0);
-            $mediaRaw += $hasPrompt ? 15.0 : 10.0;
+            $mediaRaw += $isRealAiImage ? 15.0 : ($hasPrompt ? 12.0 : 8.0);
         } else {
             $improvements[] = [
                 'pillar' => 'media',
                 'impact_points' => 8.5,
-                'title' => 'Generate or Attach a 1280×769 Cover Image',
-                'action' => 'Visual covers drive 60%+ of marketplace CTR. Regenerate an AI Cover Image before saving as Draft.',
+                'title' => 'Generate or Attach a 1280×769 AI Thumbnail',
+                'action' => 'Visual thumbnails drive 60%+ of marketplace CTR. Use the Voice AI Thumbnail Studio to generate a custom 1280×769 cover.',
             ];
         }
 
@@ -556,6 +558,7 @@ class MitlanceGigScoringAlgorithm
                     'width' => $imgW,
                     'height' => $imgH,
                     'high_res_verified' => $highRes,
+                    'image_provider' => $imageProvider,
                 ],
             ],
             'ranking_fit' => [

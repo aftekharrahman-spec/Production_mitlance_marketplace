@@ -293,6 +293,11 @@ Route::middleware(['auth', 'verified', 'member'])->group(function () {
             Route::post('ai-gigs/{generation}/cover', [AiGigArchitectController::class, 'regenerateCover'])
                 ->middleware('throttle:marketplace-write')
                 ->name('ai-gigs.cover');
+            Route::post('ai-gigs/{generation}/voice-thumbnail', [AiGigArchitectController::class, 'voiceThumbnail'])
+                ->middleware('throttle:marketplace-write')
+                ->name('ai-gigs.voice-thumbnail');
+            Route::post('ai-gigs/{generation}/cover/select', [AiGigArchitectController::class, 'selectCover'])
+                ->name('ai-gigs.cover.select');
             Route::post('ai-gigs/{generation}/convert', [AiGigArchitectController::class, 'convertToDraft'])
                 ->middleware('throttle:marketplace-write')
                 ->name('ai-gigs.convert');
@@ -535,6 +540,7 @@ Route::middleware(['auth', 'verified', 'permission:'.Permission::AccessAdmin->va
             Route::get('ai-agent', [AiAgentController::class, 'index'])->name('ai-agent.index');
             Route::put('ai-agent', [AiAgentController::class, 'update'])->name('ai-agent.update');
             Route::post('ai-agent/test', [AiAgentController::class, 'testConnection'])->name('ai-agent.test');
+            Route::post('ai-agent/test-image', [AiAgentController::class, 'testImageModel'])->name('ai-agent.test-image');
 
             Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
             Route::put('settings/{group}', [SettingsController::class, 'updateGroup'])->name('settings.update');

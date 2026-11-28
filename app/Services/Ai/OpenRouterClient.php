@@ -10,6 +10,7 @@ class OpenRouterClient
 {
     /**
      * Send a structured JSON chat completion request via OpenRouter with automatic fallback model failover.
+     * Uses autonomous model sampling by default (no rigid hardcoded temperature).
      *
      * @return array{
      *     data: array<string, mixed>,
@@ -49,10 +50,14 @@ class OpenRouterClient
                     ['role' => 'system', 'content' => $systemPrompt],
                     ['role' => 'user', 'content' => $userPrompt],
                 ],
-                'temperature' => $temperature ?? $settings['temperature'],
                 'max_tokens' => $maxTokens ?? $settings['max_tokens'],
                 'response_format' => ['type' => 'json_object'],
             ];
+
+            // Autonomous AI sampling: only attach temperature if an explicit caller override was passed
+            if ($temperature !== null) {
+                $payload['temperature'] = $temperature;
+            }
 
             $response = Http::withToken($apiKey)
                 ->timeout(45)
@@ -80,7 +85,6 @@ class OpenRouterClient
             $usage = is_array($body['usage'] ?? null) ? $body['usage'] : [];
             $promptTokens = max(0, (int) ($usage['prompt_tokens'] ?? 0));
             $completionTokens = max(0, (int) ($usage['completion_tokens'] ?? 0));
-            // OpenRouter sometimes returns exact cost in USD under usage.cost; fallback estimate ~$0.60/1M blended
             $exactCostUsd = is_numeric($usage['cost'] ?? null) ? (float) $usage['cost'] : null;
             $estimatedCostMicros = $exactCostUsd !== null
                 ? max(0, (int) round($exactCostUsd * 1_000_000))
@@ -100,73 +104,134 @@ class OpenRouterClient
     }
 
     /**
-     * Request a cover image from an OpenRouter multimodal image-capable model.
-     * Returns null cleanly when built_in_studio is selected or if the model does not yield image bytes.
+     * Request a real AI cover thumbnail from OpenRouter with:
+     *  - Smart dual-modality detection (['image'] for FLUX/diffusion vs ['image', 'text'] for Gemini/GPT-Image)
+     *  - Automatic alternate-modality retry on HTTP 400/422 modality mismatch
+     *  - Automatic failover from primary image model to fallback image model
      *
-     * @return array{source: string, model: string}|null
+     * Returns null ONLY when Super Admin explicitly chose 'built_in_studio'.
+     * Throws RuntimeException with clear diagnostics when an AI image model is configured but fails.
+     *
+     * @return array{source: string, model: string, estimated_cost_micros: int, latency_ms: int}|null
      */
-    public function generateImage(string $prompt, ?string $imageModel = null): ?array
-    {
+    public function generateImage(
+        string $prompt,
+        ?string $imageModel = null,
+        ?string $fallbackImageModel = null,
+        bool $useFallback = true,
+    ): ?array {
         $settings = PlatformSetting::aiAgentSettings();
-        $model = $imageModel !== null && trim($imageModel) !== '' ? trim($imageModel) : $settings['image_model'];
-        if ($model === 'built_in_studio' || $model === '') {
+        $primary = $imageModel !== null && trim($imageModel) !== '' ? trim($imageModel) : $settings['image_model'];
+        if ($primary === 'built_in_studio' || $primary === '') {
             return null;
         }
 
         $apiKey = PlatformSetting::decryptedOpenRouterApiKey();
         if ($apiKey === null || $apiKey === '') {
-            return null;
+            throw new RuntimeException('OpenRouter API key is not configured for AI thumbnail generation.');
         }
 
-        $response = Http::withToken($apiKey)
-            ->timeout(45)
-            ->withHeaders($this->headers())
-            ->post("{$settings['base_url']}/chat/completions", [
-                'model' => $model,
-                'modalities' => ['image', 'text'],
-                'messages' => [
-                    [
-                        'role' => 'user',
-                        'content' => $prompt,
+        $fallback = $useFallback
+            ? trim((string) ($fallbackImageModel ?? $settings['fallback_image_model']))
+            : '';
+
+        $modelsToTry = array_values(array_unique(array_filter(
+            [$primary, $fallback],
+            fn (string $m): bool => $m !== '' && $m !== 'built_in_studio',
+        )));
+
+        $startedAt = microtime(true);
+        $lastError = 'OpenRouter image model did not return image data.';
+
+        foreach ($modelsToTry as $candidateModel) {
+            $modalityStrategies = $this->modalityStrategiesFor($candidateModel);
+
+            foreach ($modalityStrategies as $modalities) {
+                $payload = [
+                    'model' => $candidateModel,
+                    'modalities' => $modalities,
+                    'messages' => [
+                        [
+                            'role' => 'user',
+                            'content' => $prompt,
+                        ],
                     ],
-                ],
-                'image_config' => [
-                    'aspect_ratio' => '16:9',
-                ],
-            ]);
+                    'image_config' => [
+                        'aspect_ratio' => '16:9',
+                    ],
+                ];
 
-        if ($response->failed()) {
-            return null;
-        }
+                $response = Http::withToken($apiKey)
+                    ->timeout(60)
+                    ->withHeaders($this->headers())
+                    ->post("{$settings['base_url']}/chat/completions", $payload);
 
-        /** @var array<string, mixed> $body */
-        $body = $response->json();
-        $message = is_array($body['choices'][0]['message'] ?? null) ? $body['choices'][0]['message'] : [];
+                if ($response->failed()) {
+                    $status = $response->status();
+                    $msg = (string) ($response->json('error.message') ?? 'HTTP '.$status);
+                    $lastError = "Image model [{$candidateModel}] failed ({$status}): {$msg}";
 
-        // OpenRouter standard image field: choices[0].message.images[0].image_url.url
-        $images = is_array($message['images'] ?? null) ? $message['images'] : [];
-        foreach ($images as $img) {
-            if (is_array($img)) {
-                $url = $img['image_url']['url'] ?? $img['url'] ?? null;
-                if (is_string($url) && trim($url) !== '') {
-                    return ['source' => trim($url), 'model' => (string) ($body['model'] ?? $model)];
-                }
-            }
-        }
-
-        // Multimodal content array fallback
-        if (is_array($message['content'] ?? null)) {
-            foreach ($message['content'] as $part) {
-                if (is_array($part) && ($part['type'] ?? null) === 'image_url') {
-                    $url = $part['image_url']['url'] ?? null;
-                    if (is_string($url) && trim($url) !== '') {
-                        return ['source' => trim($url), 'model' => (string) ($body['model'] ?? $model)];
+                    // Retry with alternate modalities only on client schema/modality errors (400/422)
+                    if (in_array($status, [400, 422], true)) {
+                        continue;
                     }
+
+                    // For auth/quota/rate-limit/5xx, skip directly to next fallback model
+                    break;
                 }
+
+                /** @var array<string, mixed> $body */
+                $body = $response->json() ?? [];
+                $source = $this->extractImageSource($body);
+
+                if ($source !== null) {
+                    $usage = is_array($body['usage'] ?? null) ? $body['usage'] : [];
+                    $exactCostUsd = is_numeric($usage['cost'] ?? null) ? (float) $usage['cost'] : null;
+                    $resolvedModel = (string) ($body['model'] ?? $candidateModel);
+                    $costMicros = $exactCostUsd !== null
+                        ? max(0, (int) round($exactCostUsd * 1_000_000))
+                        : $this->defaultImageCostMicros($resolvedModel);
+
+                    return [
+                        'source' => $source,
+                        'model' => $resolvedModel,
+                        'estimated_cost_micros' => $costMicros,
+                        'latency_ms' => max(1, (int) round((microtime(true) - $startedAt) * 1000)),
+                    ];
+                }
+
+                $lastError = "Image model [{$candidateModel}] responded without an image attachment.";
             }
         }
 
-        return null;
+        throw new RuntimeException($lastError);
+    }
+
+    /**
+     * Run a live verification probe against Super Admin's selected OpenRouter AI image model.
+     *
+     * @return array{source: string, model: string, estimated_cost_usd: float, latency_ms: int}
+     */
+    public function testImageModel(?string $imageModel = null): array
+    {
+        $settings = PlatformSetting::aiAgentSettings();
+        $target = $imageModel !== null && trim($imageModel) !== '' ? trim($imageModel) : $settings['image_model'];
+        if ($target === '' || $target === 'built_in_studio') {
+            throw new RuntimeException('Select a real OpenRouter AI image model (e.g. black-forest-labs/flux.2-klein-4b) before testing.');
+        }
+
+        $probePrompt = 'Clean minimalist 16:9 commercial studio banner for a modern global technology service, sleek glass geometric lighting accents on dark obsidian backdrop, soft studio rim light, photorealistic editorial quality, zero text, zero watermark.';
+        $result = $this->generateImage($probePrompt, $target, '', false);
+        if ($result === null) {
+            throw new RuntimeException("Model [{$target}] returned empty image output.");
+        }
+
+        return [
+            'source' => $result['source'],
+            'model' => $result['model'],
+            'estimated_cost_usd' => round($result['estimated_cost_micros'] / 1_000_000, 5),
+            'latency_ms' => $result['latency_ms'],
+        ];
     }
 
     /**
@@ -224,6 +289,105 @@ class OpenRouterClient
     }
 
     /**
+     * Pure diffusion families on OpenRouter expect ['image'] first; multimodal LLMs expect ['image', 'text'] first.
+     *
+     * @return list<list<string>>
+     */
+    private function modalityStrategiesFor(string $model): array
+    {
+        $lower = strtolower($model);
+        $pureDiffusionHints = ['flux', 'riverflow', 'seedream', 'recraft', 'stable-diffusion', 'sdxl', 'ideogram', 'imagen', 'playground'];
+
+        foreach ($pureDiffusionHints as $hint) {
+            if (str_contains($lower, $hint)) {
+                return [['image'], ['image', 'text']];
+            }
+        }
+
+        return [['image', 'text'], ['image']];
+    }
+
+    /**
+     * Extract an image URL or base64 data URI from any OpenRouter / OpenAI-compatible image response shape.
+     *
+     * @param  array<string, mixed>  $body
+     */
+    private function extractImageSource(array $body): ?string
+    {
+        $message = is_array($body['choices'][0]['message'] ?? null) ? $body['choices'][0]['message'] : [];
+
+        // 1. OpenRouter canonical field: choices[0].message.images[i]
+        $images = is_array($message['images'] ?? null) ? $message['images'] : [];
+        foreach ($images as $img) {
+            if (is_string($img) && trim($img) !== '') {
+                return trim($img);
+            }
+            if (is_array($img)) {
+                $url = $img['image_url']['url'] ?? $img['url'] ?? null;
+                if (is_string($url) && trim($url) !== '') {
+                    return trim($url);
+                }
+                $b64 = $img['b64_json'] ?? null;
+                if (is_string($b64) && trim($b64) !== '') {
+                    return 'data:image/png;base64,'.trim($b64);
+                }
+            }
+        }
+
+        // 2. Multimodal content blocks: choices[0].message.content[i]
+        $content = $message['content'] ?? null;
+        if (is_array($content)) {
+            foreach ($content as $part) {
+                if (! is_array($part)) {
+                    continue;
+                }
+                if (($part['type'] ?? null) === 'image_url') {
+                    $url = $part['image_url']['url'] ?? null;
+                    if (is_string($url) && trim($url) !== '') {
+                        return trim($url);
+                    }
+                }
+                if (is_string($part['b64_json'] ?? null) && trim($part['b64_json']) !== '') {
+                    return 'data:image/png;base64,'.trim($part['b64_json']);
+                }
+            }
+        } elseif (is_string($content) && preg_match('#(data:image/(?:png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+)#i', $content, $m)) {
+            return $m[1];
+        }
+
+        // 3. Dedicated OpenAI /images shape fallback: data[0].url or data[0].b64_json
+        $dataItems = is_array($body['data'] ?? null) ? $body['data'] : [];
+        foreach ($dataItems as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            if (is_string($item['url'] ?? null) && trim($item['url']) !== '') {
+                return trim($item['url']);
+            }
+            if (is_string($item['b64_json'] ?? null) && trim($item['b64_json']) !== '') {
+                return 'data:image/png;base64,'.trim($item['b64_json']);
+            }
+        }
+
+        return null;
+    }
+
+    private function defaultImageCostMicros(string $model): int
+    {
+        $lower = strtolower($model);
+
+        return match (true) {
+            str_contains($lower, 'gpt-image-2') => 10_000,
+            str_contains($lower, 'flux.2-klein') => 14_000,
+            str_contains($lower, 'gpt-5-image-mini') => 18_000,
+            str_contains($lower, 'gemini-2.5-flash-image') => 39_000,
+            str_contains($lower, 'flux.2-flex') => 40_000,
+            str_contains($lower, 'flux.2-pro') => 55_000,
+            default => 20_000,
+        };
+    }
+
+    /**
      * @return array<string, string>
      */
     private function headers(): array
@@ -268,7 +432,6 @@ class OpenRouterClient
             return null;
         }
 
-        // Strip markdown ```json ... ``` wrappers if returned by a model
         $cleaned = preg_replace('/^\s*```(?:json)?\s*/i', '', $raw) ?? $raw;
         $cleaned = preg_replace('/\s*```\s*$/', '', $cleaned) ?? $cleaned;
         $cleaned = trim($cleaned);
@@ -278,7 +441,6 @@ class OpenRouterClient
             return $decoded;
         }
 
-        // Fallback: extract first balanced JSON object
         $start = strpos($cleaned, '{');
         $end = strrpos($cleaned, '}');
         if ($start !== false && $end !== false && $end > $start) {

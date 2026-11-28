@@ -8,6 +8,7 @@ use App\Actions\Gigs\SaveGigStep3Description;
 use App\Actions\Gigs\SaveGigStep4Requirements;
 use App\Enums\GigMediaType;
 use App\Models\AiGigGeneration;
+use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Gig;
 use App\Models\PlatformSetting;
@@ -21,19 +22,21 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Mitlance AI Gig Architect Agent orchestrator:
- *  - Enforces Super Admin governance, daily seller quotas, and strict ownership
- *  - Calls OpenRouter API (with primary/fallback failover) or Mitlance Built-in Studio fallback
- *  - Generates real 1280×769 cover images
+ * Mitlance AI Gig Architect & Voice-Guided AI Thumbnail Orchestrator:
+ *  - Enforces Super Admin governance, daily seller blueprint & image quotas, and strict ownership
+ *  - Calls OpenRouter API (with autonomous sampling + primary/fallback failover)
+ *  - Generates real 1280×769 OpenRouter AI thumbnails guided by bilingual voice art direction
  *  - Runs the deterministic 7-pillar Mathematical Scoring Algorithm against live Mitlance market data
- *  - Supports Recreate lineage, targeted section AI refinement, inline 1-click edit re-scoring,
- *    and Draft Gig conversion (NEVER auto-publishes!)
+ *  - Preserves up to 6 switchable AI thumbnail variants per draft & converts strictly to Draft Gig (NEVER auto-publishes!)
  */
 class MitlanceAiGigArchitectService
 {
+    private const MAX_COVER_HISTORY = 6;
+
     public function __construct(
         private readonly OpenRouterClient $openRouter,
         private readonly GigBlueprintSanitizer $sanitizer,
+        private readonly ThumbnailArtDirectorService $artDirector,
         private readonly GigCoverImageGenerator $coverGenerator,
         private readonly MitlanceGigScoringAlgorithm $scorer,
         private readonly SaveGigStep1Overview $step1,
@@ -44,32 +47,63 @@ class MitlanceAiGigArchitectService
     ) {}
 
     /**
-     * @return array{used_today: int, daily_limit: int, remaining_today: int, enabled: bool, is_ready: bool, is_openrouter_configured: bool, primary_model: string}
+     * @return array{
+     *     used_today: int,
+     *     daily_limit: int,
+     *     remaining_today: int,
+     *     image_used_today: int,
+     *     daily_image_limit: int,
+     *     image_remaining_today: int,
+     *     enabled: bool,
+     *     is_ready: bool,
+     *     is_openrouter_configured: bool,
+     *     is_ai_image_active: bool,
+     *     primary_model: string,
+     *     image_model: string,
+     *     fallback_image_model: string
+     * }
      */
     public function quotaSummaryFor(User $seller): array
     {
         $settings = PlatformSetting::aiAgentSettings();
         $hasKey = PlatformSetting::decryptedOpenRouterApiKey() !== null;
+        $startOfDay = now()->startOfDay();
+
         $usedToday = AiGigGeneration::query()
             ->where('user_id', $seller->id)
-            ->where('created_at', '>=', now()->startOfDay())
+            ->where('created_at', '>=', $startOfDay)
             ->count();
 
+        $voiceImageRunsToday = AuditLog::query()
+            ->where('actor_id', $seller->id)
+            ->where('action', 'ai_gig.voice_thumbnail_generated')
+            ->where('created_at', '>=', $startOfDay)
+            ->count();
+
+        $imageUsedToday = $usedToday + $voiceImageRunsToday;
         $limit = $settings['daily_limit_per_seller'];
+        $imageLimit = $settings['daily_image_limit_per_seller'];
 
         return [
             'used_today' => $usedToday,
             'daily_limit' => $limit,
             'remaining_today' => max(0, $limit - $usedToday),
+            'image_used_today' => $imageUsedToday,
+            'daily_image_limit' => $imageLimit,
+            'image_remaining_today' => max(0, $imageLimit - $imageUsedToday),
             'enabled' => $settings['enabled'],
             'is_ready' => $settings['enabled'] && ($hasKey || $settings['allow_builtin_fallback']),
             'is_openrouter_configured' => $hasKey,
+            'is_ai_image_active' => $hasKey && $settings['image_model'] !== 'built_in_studio',
             'primary_model' => $settings['primary_model'],
+            'image_model' => $settings['image_model'],
+            'fallback_image_model' => $settings['fallback_image_model'],
         ];
     }
 
     /**
-     * Generate a brand-new Gig Blueprint (or Recreate from a previous generation / Upgrade an existing Gig).
+     * Generate a brand-new Gig Blueprint (or Recreate from a previous generation / Upgrade an existing Gig)
+     * plus a real autonomous AI thumbnail (optionally guided by seller voice input).
      *
      * @param  array<string, mixed>  $preferences
      *
@@ -84,6 +118,15 @@ class MitlanceAiGigArchitectService
     ): AiGigGeneration {
         $settings = $this->assertCanGenerate($seller);
         $hasKey = PlatformSetting::decryptedOpenRouterApiKey() !== null;
+
+        $rawVoice = is_string($preferences['voice_transcript'] ?? null) ? trim($preferences['voice_transcript']) : '';
+        $cleanVoice = $rawVoice !== '' ? $this->artDirector->sanitizeVoiceInput($rawVoice) : null;
+        $voiceLocale = is_string($preferences['voice_locale'] ?? null) && trim($preferences['voice_locale']) !== ''
+            ? Str::limit(trim($preferences['voice_locale']), 16, '')
+            : null;
+        if ($cleanVoice !== null) {
+            $preferences['voice_transcript'] = $cleanVoice;
+        }
 
         $categoryId = is_numeric($preferences['category_id'] ?? null) ? (int) $preferences['category_id'] : null;
         $subcategoryId = is_numeric($preferences['subcategory_id'] ?? null) ? (int) $preferences['subcategory_id'] : null;
@@ -132,7 +175,10 @@ class MitlanceAiGigArchitectService
                         'mode' => $mode,
                         'provider' => 'openrouter',
                         'model_used' => $settings['primary_model'],
+                        'image_provider' => 'studio_fallback',
                         'preferences' => $preferences,
+                        'voice_transcript' => $cleanVoice,
+                        'voice_locale' => $voiceLocale,
                         'error_message' => $e->getMessage(),
                         'latency_ms' => max(1, (int) round((microtime(true) - $started) * 1000)),
                     ]);
@@ -154,17 +200,31 @@ class MitlanceAiGigArchitectService
         }
 
         $sanitized = $this->sanitizer->sanitize($rawBlueprint, $preferences);
-        $cover = $this->coverGenerator->generate($seller->id, $sanitized);
+        $artDirection = $this->extractOrSynthesizeArtDirection($rawBlueprint, $sanitized, $cleanVoice);
+
+        $cover = $this->coverGenerator->generate(
+            userId: $seller->id,
+            blueprint: $sanitized,
+            customPrompt: $artDirection['image_prompt'],
+            artDirection: $artDirection,
+        );
+        $estimatedCostMicros += $cover['estimated_cost_micros'];
+
         $evaluation = $this->scorer->evaluate($sanitized, [
             'has_image' => true,
             'width' => $cover['width'],
             'height' => $cover['height'],
             'prompt' => $cover['prompt'],
+            'image_provider' => $cover['image_provider'],
         ]);
 
         $versionNumber = $parent !== null
             ? ($parent->version_number + 1)
             : (AiGigGeneration::query()->where('user_id', $seller->id)->count() + 1);
+
+        $initialHistory = [
+            $this->makeCoverHistoryEntry($cover, $cleanVoice, $artDirection),
+        ];
 
         /** @var AiGigGeneration $generation */
         $generation = AiGigGeneration::query()->create([
@@ -177,13 +237,18 @@ class MitlanceAiGigArchitectService
             'provider' => $provider,
             'model_used' => $modelUsed,
             'image_model_used' => $cover['model_used'],
+            'image_provider' => $cover['image_provider'],
             'preferences' => $preferences,
+            'voice_transcript' => $cleanVoice,
+            'voice_locale' => $voiceLocale,
             'blueprint' => $sanitized,
             'cover_image_path' => $cover['path'],
             'cover_image_disk' => $cover['disk'],
             'cover_image_width' => $cover['width'],
             'cover_image_height' => $cover['height'],
             'cover_prompt' => $cover['prompt'],
+            'art_direction' => $artDirection,
+            'cover_history' => $initialHistory,
             'score_total' => $evaluation['total'],
             'score_grade' => $evaluation['grade'],
             'score_breakdown' => $evaluation,
@@ -191,17 +256,21 @@ class MitlanceAiGigArchitectService
             'completion_tokens' => $completionTokens,
             'estimated_cost_micros' => $estimatedCostMicros,
             'latency_ms' => max(1, (int) round((microtime(true) - $started) * 1000)),
+            'image_error' => $cover['image_error'],
         ]);
 
         $this->audit->log(
             action: 'ai_gig.generated',
-            summary: "Generated AI Gig blueprint v{$generation->version_number} (Score {$generation->score_total}/100, Grade {$generation->score_grade}) via {$provider}:{$modelUsed}",
+            summary: "Generated AI Gig blueprint v{$generation->version_number} (Score {$generation->score_total}/100, Grade {$generation->score_grade}) via {$provider}:{$modelUsed} [Image: {$cover['image_provider']}:{$cover['model_used']}]",
             actor: $seller,
             auditable: $generation,
             metadata: [
                 'mode' => $mode,
                 'provider' => $provider,
                 'model_used' => $modelUsed,
+                'image_provider' => $cover['image_provider'],
+                'image_model_used' => $cover['model_used'],
+                'has_voice_brief' => $cleanVoice !== null,
                 'score_total' => $generation->score_total,
                 'parent_generation_id' => $parent?->id,
                 'source_gig_id' => $sourceGig?->id,
@@ -209,6 +278,229 @@ class MitlanceAiGigArchitectService
         );
 
         return $generation;
+    }
+
+    /**
+     * Dedicated 2-Stage Voice-Guided AI Thumbnail Pipeline:
+     *  Stage 1: Bilingual (Bengali / English) Voice -> Autonomous AI Art Director brief (+ optional polished gig title)
+     *  Stage 2: Lowest-cost OpenRouter AI Image Model -> Verified 1280×769 PNG persisted & added to cover_history
+     *
+     * @throws ValidationException
+     */
+    public function generateVoiceThumbnail(
+        User $seller,
+        AiGigGeneration $generation,
+        string $voiceTranscript,
+        ?string $voiceLocale = null,
+        ?string $preferredTitle = null,
+        ?string $categoryHint = null,
+        bool $applySuggestedTitle = false,
+    ): AiGigGeneration {
+        $this->assertCanGenerateImage($seller);
+
+        $blueprint = is_array($generation->blueprint) ? $generation->blueprint : [];
+        $currentTitle = $preferredTitle !== null && trim($preferredTitle) !== ''
+            ? trim($preferredTitle)
+            : (string) ($blueprint['title'] ?? 'Professional Marketplace Service');
+        $categoryName = $categoryHint !== null && trim($categoryHint) !== ''
+            ? trim($categoryHint)
+            : (string) ($blueprint['category_name'] ?? 'Digital Services');
+        $subcategoryName = is_string($blueprint['subcategory_name'] ?? null) ? $blueprint['subcategory_name'] : null;
+
+        // Stage 1: Autonomous AI Art Director processes voice transcript
+        $direction = $this->artDirector->direct(
+            gigTitle: $currentTitle,
+            categoryName: $categoryName,
+            subcategoryName: $subcategoryName,
+            voiceTranscript: $voiceTranscript,
+            voiceLocale: $voiceLocale,
+            context: [
+                'tags' => array_slice(is_array($blueprint['tags'] ?? null) ? $blueprint['tags'] : [], 0, 5),
+                'starting_price_usd' => $blueprint['packages']['basic']['price_dollars'] ?? null,
+            ],
+        );
+
+        if ($applySuggestedTitle && $direction['suggested_gig_title'] !== null) {
+            $blueprint['title'] = $direction['suggested_gig_title'];
+            $blueprint = $this->sanitizer->sanitize($blueprint, is_array($generation->preferences) ? $generation->preferences : []);
+        } elseif ($preferredTitle !== null && trim($preferredTitle) !== '' && $applySuggestedTitle) {
+            $blueprint['title'] = trim($preferredTitle);
+            $blueprint = $this->sanitizer->sanitize($blueprint, is_array($generation->preferences) ? $generation->preferences : []);
+        }
+
+        $artDirectionMeta = [
+            'image_prompt' => $direction['image_prompt'],
+            'visual_concept' => $direction['visual_concept'],
+            'focal_subject' => $direction['focal_subject'],
+            'lighting_mood' => $direction['lighting_mood'],
+            'color_palette' => $direction['color_palette'],
+            'composition_style' => $direction['composition_style'],
+            'suggested_gig_title' => $direction['suggested_gig_title'],
+            'director_model' => $direction['director_model'],
+        ];
+
+        $blueprint['cover_prompt'] = Str::limit($direction['image_prompt'], 420, '');
+
+        // Stage 2: OpenRouter AI Image Model renders real 1280×769 commercial thumbnail
+        $cover = $this->coverGenerator->generate(
+            userId: $seller->id,
+            blueprint: $blueprint,
+            customPrompt: $direction['image_prompt'],
+            artDirection: $artDirectionMeta,
+        );
+
+        $evaluation = $this->scorer->evaluate($blueprint, [
+            'has_image' => true,
+            'width' => $cover['width'],
+            'height' => $cover['height'],
+            'prompt' => $cover['prompt'],
+            'image_provider' => $cover['image_provider'],
+        ]);
+
+        // Preserve thumbnail version history (max 6 variants) so sellers can switch in 1 click
+        $history = is_array($generation->cover_history) ? $generation->cover_history : [];
+        if ($history === [] && $generation->cover_image_path !== null) {
+            $history[] = [
+                'path' => $generation->cover_image_path,
+                'disk' => $generation->cover_image_disk,
+                'width' => $generation->cover_image_width ?? GigCoverImageGenerator::WIDTH,
+                'height' => $generation->cover_image_height ?? GigCoverImageGenerator::HEIGHT,
+                'model_used' => $generation->image_model_used ?? 'built_in_studio',
+                'image_provider' => $generation->image_provider,
+                'prompt' => $generation->cover_prompt,
+                'voice_transcript' => $generation->voice_transcript,
+                'art_direction' => $generation->art_direction,
+                'created_at' => $generation->updated_at?->toIso8601String() ?? now()->toIso8601String(),
+            ];
+        }
+
+        array_unshift($history, $this->makeCoverHistoryEntry($cover, $direction['clean_voice_transcript'], $artDirectionMeta));
+
+        // Deduplicate by path & evict beyond MAX_COVER_HISTORY cleanly from disk
+        $kept = [];
+        $seenPaths = [];
+        /** @var list<array{path: string, disk: string}> $evicted */
+        $evicted = [];
+        foreach ($history as $item) {
+            $p = is_string($item['path'] ?? null) ? $item['path'] : '';
+            if ($p === '' || isset($seenPaths[$p])) {
+                continue;
+            }
+            $seenPaths[$p] = true;
+            if (count($kept) < self::MAX_COVER_HISTORY) {
+                $kept[] = $item;
+            } else {
+                $d = is_string($item['disk'] ?? null) && $item['disk'] !== '' ? $item['disk'] : $generation->cover_image_disk;
+                $evicted[] = ['path' => $p, 'disk' => $d];
+            }
+        }
+
+        foreach ($evicted as $old) {
+            if ($old['path'] !== $cover['path']) {
+                Storage::disk($old['disk'])->delete($old['path']);
+            }
+        }
+
+        $generation->forceFill([
+            'blueprint' => $blueprint,
+            'voice_transcript' => $direction['clean_voice_transcript'],
+            'voice_locale' => $voiceLocale !== null && trim($voiceLocale) !== '' ? Str::limit(trim($voiceLocale), 16, '') : $generation->voice_locale,
+            'image_model_used' => $cover['model_used'],
+            'image_provider' => $cover['image_provider'],
+            'cover_image_path' => $cover['path'],
+            'cover_image_disk' => $cover['disk'],
+            'cover_image_width' => $cover['width'],
+            'cover_image_height' => $cover['height'],
+            'cover_prompt' => $cover['prompt'],
+            'art_direction' => $artDirectionMeta,
+            'cover_history' => $kept,
+            'image_error' => $cover['image_error'],
+            'prompt_tokens' => $generation->prompt_tokens + $direction['prompt_tokens'],
+            'completion_tokens' => $generation->completion_tokens + $direction['completion_tokens'],
+            'estimated_cost_micros' => $generation->estimated_cost_micros + $direction['estimated_cost_micros'] + $cover['estimated_cost_micros'],
+            'score_total' => $evaluation['total'],
+            'score_grade' => $evaluation['grade'],
+            'score_breakdown' => $evaluation,
+        ])->save();
+
+        $this->audit->log(
+            action: 'ai_gig.voice_thumbnail_generated',
+            summary: "Generated voice-guided AI thumbnail for draft #{$generation->id} via {$cover['image_provider']}:{$cover['model_used']}",
+            actor: $seller,
+            auditable: $generation,
+            metadata: [
+                'voice_locale' => $voiceLocale,
+                'image_provider' => $cover['image_provider'],
+                'image_model_used' => $cover['model_used'],
+                'director_model' => $direction['director_model'],
+                'applied_suggested_title' => $applySuggestedTitle && $direction['suggested_gig_title'] !== null,
+            ],
+        );
+
+        return $generation->fresh() ?? $generation;
+    }
+
+    /**
+     * Switch the active cover image to a previously generated thumbnail stored in this draft's cover_history.
+     *
+     * @throws ValidationException
+     */
+    public function selectCoverFromHistory(AiGigGeneration $generation, string $coverPath): AiGigGeneration
+    {
+        $history = is_array($generation->cover_history) ? $generation->cover_history : [];
+        $matched = null;
+        foreach ($history as $entry) {
+            if (is_string($entry['path'] ?? null) && $entry['path'] === $coverPath) {
+                $matched = $entry;
+                break;
+            }
+        }
+
+        if ($matched === null) {
+            throw ValidationException::withMessages([
+                'cover_path' => __('The selected thumbnail variant does not belong to this draft.'),
+            ]);
+        }
+
+        $disk = is_string($matched['disk'] ?? null) && $matched['disk'] !== ''
+            ? $matched['disk']
+            : $generation->cover_image_disk;
+
+        if (! Storage::disk($disk)->exists($coverPath)) {
+            throw ValidationException::withMessages([
+                'cover_path' => __('The selected thumbnail file is no longer available on storage.'),
+            ]);
+        }
+
+        $blueprint = is_array($generation->blueprint) ? $generation->blueprint : [];
+        $provider = is_string($matched['image_provider'] ?? null) ? $matched['image_provider'] : 'openrouter_ai';
+        $width = (int) ($matched['width'] ?? GigCoverImageGenerator::WIDTH);
+        $height = (int) ($matched['height'] ?? GigCoverImageGenerator::HEIGHT);
+        $prompt = is_string($matched['prompt'] ?? null) ? $matched['prompt'] : $generation->cover_prompt;
+
+        $evaluation = $this->scorer->evaluate($blueprint, [
+            'has_image' => true,
+            'width' => $width,
+            'height' => $height,
+            'prompt' => $prompt,
+            'image_provider' => $provider,
+        ]);
+
+        $generation->forceFill([
+            'cover_image_path' => $coverPath,
+            'cover_image_disk' => $disk,
+            'cover_image_width' => $width,
+            'cover_image_height' => $height,
+            'image_model_used' => is_string($matched['model_used'] ?? null) ? $matched['model_used'] : $generation->image_model_used,
+            'image_provider' => $provider,
+            'cover_prompt' => $prompt,
+            'art_direction' => is_array($matched['art_direction'] ?? null) ? $matched['art_direction'] : $generation->art_direction,
+            'score_total' => $evaluation['total'],
+            'score_grade' => $evaluation['grade'],
+            'score_breakdown' => $evaluation,
+        ])->save();
+
+        return $generation->fresh() ?? $generation;
     }
 
     /**
@@ -247,6 +539,7 @@ class MitlanceAiGigArchitectService
             'width' => $generation->cover_image_width,
             'height' => $generation->cover_image_height,
             'prompt' => $generation->cover_prompt,
+            'image_provider' => $generation->image_provider,
         ]);
 
         $generation->forceFill([
@@ -281,16 +574,29 @@ class MitlanceAiGigArchitectService
             'width' => $cover['width'],
             'height' => $cover['height'],
             'prompt' => $cover['prompt'],
+            'image_provider' => $cover['image_provider'],
         ]);
+
+        // Keep cover_history synchronized (replacing old entry so deleted file is never referenced)
+        $history = array_values(array_filter(
+            is_array($generation->cover_history) ? $generation->cover_history : [],
+            fn (array $item): bool => ($item['path'] ?? null) !== $oldPath,
+        ));
+        array_unshift($history, $this->makeCoverHistoryEntry($cover, $generation->voice_transcript, $generation->art_direction));
+        $history = array_slice($history, 0, self::MAX_COVER_HISTORY);
 
         $generation->forceFill([
             'blueprint' => $blueprint,
             'image_model_used' => $cover['model_used'],
+            'image_provider' => $cover['image_provider'],
             'cover_image_path' => $cover['path'],
             'cover_image_disk' => $cover['disk'],
             'cover_image_width' => $cover['width'],
             'cover_image_height' => $cover['height'],
             'cover_prompt' => $cover['prompt'],
+            'cover_history' => $history,
+            'image_error' => $cover['image_error'],
+            'estimated_cost_micros' => $generation->estimated_cost_micros + $cover['estimated_cost_micros'],
             'score_total' => $evaluation['total'],
             'score_grade' => $evaluation['grade'],
             'score_breakdown' => $evaluation,
@@ -339,7 +645,6 @@ class MitlanceAiGigArchitectService
                 'requirements' => $sanitized['requirements'],
             ]);
 
-            // Attach the verified cover image as real GigMedia
             if ($generation->cover_image_path && Storage::disk($generation->cover_image_disk)->exists($generation->cover_image_path)) {
                 $targetDisk = StorageDisks::publicMedia();
                 $bytes = Storage::disk($generation->cover_image_disk)->get($generation->cover_image_path);
@@ -362,7 +667,6 @@ class MitlanceAiGigArchitectService
                 }
             }
 
-            // Explicitly remain Draft at Step 1 or Step 5 — NEVER auto-publish!
             $gig->forceFill(['current_step' => 5])->save();
 
             $generation->forceFill([
@@ -378,10 +682,72 @@ class MitlanceAiGigArchitectService
             summary: "Converted AI Gig blueprint #{$generation->id} into Draft Gig #{$gig->id} ({$gig->title})",
             actor: $seller,
             auditable: $gig,
-            metadata: ['generation_id' => $generation->id, 'score_total' => $generation->score_total],
+            metadata: [
+                'generation_id' => $generation->id,
+                'score_total' => $generation->score_total,
+                'image_provider' => $generation->image_provider,
+                'image_model_used' => $generation->image_model_used,
+            ],
         );
 
         return $gig;
+    }
+
+    /**
+     * @param  array<string, mixed>  $rawBlueprint
+     * @param  array<string, mixed>  $sanitized
+     * @return array<string, mixed>
+     */
+    private function extractOrSynthesizeArtDirection(array $rawBlueprint, array $sanitized, ?string $cleanVoice): array
+    {
+        $rawDir = is_array($rawBlueprint['art_direction'] ?? null) ? $rawBlueprint['art_direction'] : null;
+
+        if ($rawDir !== null && is_string($rawDir['image_prompt'] ?? null) && mb_strlen(trim($rawDir['image_prompt'])) >= 30) {
+            return [
+                'image_prompt' => Str::limit($this->sanitizer->scrubContacts(trim($rawDir['image_prompt'])), 900, ''),
+                'visual_concept' => Str::limit($this->sanitizer->scrubContacts((string) ($rawDir['visual_concept'] ?? 'Autonomous AI commercial thumbnail concept')), 220, ''),
+                'focal_subject' => Str::limit($this->sanitizer->scrubContacts((string) ($rawDir['focal_subject'] ?? $sanitized['title'])), 160, ''),
+                'lighting_mood' => Str::limit($this->sanitizer->scrubContacts((string) ($rawDir['lighting_mood'] ?? 'Studio rim lighting with crisp depth')), 140, ''),
+                'color_palette' => Str::limit($this->sanitizer->scrubContacts((string) ($rawDir['color_palette'] ?? 'Autonomous category-matched palette')), 140, ''),
+                'composition_style' => Str::limit($this->sanitizer->scrubContacts((string) ($rawDir['composition_style'] ?? '16:9 rule-of-thirds commercial hero showcase')), 140, ''),
+            ];
+        }
+
+        // Synthesize structured art direction cleanly without making a redundant 2nd OpenRouter text call during generate()
+        $prompt = (string) ($sanitized['cover_prompt'] ?? '');
+        if ($cleanVoice !== null && $cleanVoice !== '') {
+            $prompt = "Award-winning 16:9 commercial marketplace thumbnail for {$sanitized['category_name']} ({$sanitized['subcategory_name']}): {$sanitized['title']}. Seller voice visual brief: {$cleanVoice}. Autonomous lighting, harmonious bespoke palette, ultra-clean commercial hero visual, zero text clutter, zero watermarks.";
+        }
+
+        return [
+            'image_prompt' => Str::limit($prompt, 900, ''),
+            'visual_concept' => Str::limit('Autonomous commercial visual for '.($sanitized['subcategory_name'] ?: $sanitized['category_name']), 220, ''),
+            'focal_subject' => Str::limit((string) ($sanitized['cover_headline'] ?? $sanitized['title']), 160, ''),
+            'lighting_mood' => 'Crisp commercial studio lighting with controlled depth',
+            'color_palette' => 'Autonomous niche-calibrated editorial palette',
+            'composition_style' => '16:9 widescreen hero composition with rule-of-thirds balance',
+        ];
+    }
+
+    /**
+     * @param  array{path: string, disk: string, width: int, height: int, model_used: string, image_provider: string, prompt: string}  $cover
+     * @param  array<string, mixed>|null  $artDirection
+     * @return array<string, mixed>
+     */
+    private function makeCoverHistoryEntry(array $cover, ?string $voiceTranscript, ?array $artDirection): array
+    {
+        return [
+            'path' => $cover['path'],
+            'disk' => $cover['disk'],
+            'width' => $cover['width'],
+            'height' => $cover['height'],
+            'model_used' => $cover['model_used'],
+            'image_provider' => $cover['image_provider'],
+            'prompt' => $cover['prompt'],
+            'voice_transcript' => $voiceTranscript,
+            'art_direction' => $artDirection,
+            'created_at' => now()->toIso8601String(),
+        ];
     }
 
     /**
@@ -416,6 +782,28 @@ class MitlanceAiGigArchitectService
     }
 
     /**
+     * @throws ValidationException
+     */
+    private function assertCanGenerateImage(User $seller): void
+    {
+        $summary = $this->quotaSummaryFor($seller);
+
+        if (! $summary['enabled']) {
+            throw ValidationException::withMessages([
+                'cover' => __('The Mitlance AI Thumbnail Studio is currently paused by the platform administrator.'),
+            ]);
+        }
+
+        if ($summary['image_remaining_today'] <= 0) {
+            throw ValidationException::withMessages([
+                'cover' => __('You have reached your daily limit of :limit AI thumbnail generations. You can still switch between previously generated thumbnails or try again tomorrow.', [
+                    'limit' => $summary['daily_image_limit'],
+                ]),
+            ]);
+        }
+    }
+
+    /**
      * @param  array<string, mixed>  $preferences
      * @param  array<string, mixed>  $market
      * @return array{string, string}
@@ -430,7 +818,8 @@ class MitlanceAiGigArchitectService
         string $guardrails,
     ): array {
         $system = <<<PROMPT
-You are the official Mitlance AI Gig Architect, a senior freelance marketplace strategist helping vetted sellers craft high-converting, mathematically optimal service listings for Mitlance.com.
+You are the official Mitlance AI Gig Architect & Commercial Thumbnail Art Director, helping vetted sellers craft high-converting, mathematically optimal service listings for Mitlance.com.
+You understand English, Bengali (বাংলা), and Banglish seller voice briefs seamlessly.
 
 STRICT RULES:
 1. Return ONLY a single valid JSON object matching the exact schema below. Do not output prose outside JSON.
@@ -440,7 +829,7 @@ STRICT RULES:
 5. Provide all 3 pricing tiers (basic, standard, premium) with strict monotonic pricing (basic < standard < premium) calibrated to the live Mitlance market median provided below.
 6. description_html may ONLY use <p>, <h3>, <h4>, <ul>, <li>, <strong>, <em> tags and MUST be 180–340 words long, crisp, scannable, and conversion-focused.
 7. Include 2–3 profitable Gig Extras, 4–5 substantive FAQs, and 2–4 structured Buyer Intake Requirements.
-8. Include cover_headline (max 50 chars), cover_subheadline (max 68 chars), visual_theme (indigo|emerald|violet|amber|slate), and cover_prompt (for 16:9 image generation).
+8. Act as an autonomous Commercial Art Director for "cover_prompt" and "art_direction": translate any seller voice_transcript into a vivid, bespoke 16:9 visual prompt (hero subject, lighting, depth of field, autonomous color harmony, modern commercial aesthetics, zero garbled text, zero watermarks). Never use generic templates!
 9. Additional Super Admin Guardrails: {$guardrails}
 
 REQUIRED JSON SCHEMA:
@@ -463,8 +852,15 @@ REQUIRED JSON SCHEMA:
   "requirements": [{"question": "...", "type": "free_text", "options": [], "allow_multiple": false, "is_required": true}],
   "cover_headline": "...",
   "cover_subheadline": "...",
-  "visual_theme": "indigo",
-  "cover_prompt": "..."
+  "cover_prompt": "Vivid 70-120 word English 16:9 commercial thumbnail prompt for AI image generator...",
+  "art_direction": {
+    "image_prompt": "Vivid 70-120 word English 16:9 commercial thumbnail prompt...",
+    "visual_concept": "One concise sentence summarizing the autonomous visual design",
+    "focal_subject": "Primary hero visual centerpiece",
+    "lighting_mood": "Lighting setup & atmosphere",
+    "color_palette": "Bespoke autonomous color harmony",
+    "composition_style": "16:9 camera framing & layout"
+  }
 }
 PROMPT;
 
@@ -499,14 +895,13 @@ PROMPT;
             $context['existing_gig_to_upgrade'] = $extracted['blueprint'];
         }
 
-        $userPrompt = "Generate an optimized Mitlance Gig Blueprint using this structured context:\n".json_encode($context, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        $userPrompt = "Generate an optimized Mitlance Gig Blueprint using this structured context:\n".json_encode($context, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
         return [$system, $userPrompt];
     }
 
     /**
-     * Domain-aware structured blueprint synthesizer used when Super Admin allows built-in fallback
-     * (e.g. before adding an OpenRouter key or in offline/sandbox verification).
+     * Domain-aware structured blueprint synthesizer used when Super Admin allows built-in fallback.
      *
      * @param  array<string, mixed>  $preferences
      * @param  array<string, mixed>  $market
@@ -701,7 +1096,7 @@ PROMPT;
             'cover_headline' => Str::limit(ucfirst($shortTopic), 48, ''),
             'cover_subheadline' => ($subcategory !== null ? $subcategory->name : 'Pro Service')." · Starting at \${$basicPrice}",
             'visual_theme' => $visualTheme,
-            'cover_prompt' => "Clean, high-resolution 16:9 commercial marketplace thumbnail for {$shortTopic}, modern editorial SaaS visual aesthetic, crisp studio lighting, zero text watermarks.",
+            'cover_prompt' => "Award-winning 16:9 commercial freelance marketplace thumbnail for {$shortTopic}, modern editorial SaaS visual aesthetic, crisp studio lighting, autonomous color harmony, zero text clutter, zero watermarks.",
         ];
     }
 }

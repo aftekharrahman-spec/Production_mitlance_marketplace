@@ -1,3 +1,4 @@
+import VoiceThumbnailStudio, { type VoiceThumbnailPayload } from '@/components/gigs/voice-thumbnail-studio';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,6 +10,7 @@ import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import axios from 'axios';
 import {
+    AlertTriangle,
     ArrowLeftRight,
     ArrowRight,
     Award,
@@ -21,7 +23,7 @@ import {
     History,
     Image as ImageIcon,
     Layers,
-    Palette,
+    Mic,
     Plus,
     RefreshCw,
     Save,
@@ -125,6 +127,31 @@ interface ScoreBreakdown {
     improvements: { pillar: string; impact_points: number; title: string; action: string }[];
 }
 
+interface ArtDirectionMeta {
+    image_prompt?: string;
+    visual_concept?: string;
+    focal_subject?: string;
+    lighting_mood?: string;
+    color_palette?: string;
+    composition_style?: string;
+    suggested_gig_title?: string | null;
+    director_model?: string;
+}
+
+interface CoverHistoryVariant {
+    path: string;
+    url: string;
+    width: number;
+    height: number;
+    model_used: string;
+    image_provider: string;
+    prompt: string | null;
+    voice_transcript: string | null;
+    art_direction: ArtDirectionMeta | null;
+    created_at: string | null;
+    is_active: boolean;
+}
+
 interface AiGenerationItem {
     id: number;
     parent_generation_id: number | null;
@@ -137,12 +164,18 @@ interface AiGenerationItem {
     provider: string;
     model_used: string;
     image_model_used: string | null;
+    image_provider: string;
     preferences: Record<string, unknown>;
+    voice_transcript: string | null;
+    voice_locale: string | null;
     blueprint: GigBlueprint;
     cover_image_url: string | null;
     cover_image_width: number | null;
     cover_image_height: number | null;
     cover_prompt: string | null;
+    art_direction: ArtDirectionMeta | null;
+    cover_history: CoverHistoryVariant[];
+    image_error: string | null;
     score_total: number;
     score_grade: string;
     score_breakdown: ScoreBreakdown;
@@ -171,10 +204,16 @@ interface QuotaSummary {
     used_today: number;
     daily_limit: number;
     remaining_today: number;
+    image_used_today: number;
+    daily_image_limit: number;
+    image_remaining_today: number;
     enabled: boolean;
     is_ready: boolean;
     is_openrouter_configured: boolean;
+    is_ai_image_active: boolean;
     primary_model: string;
+    image_model: string;
+    fallback_image_model: string;
 }
 
 interface ComparisonPayload {
@@ -225,14 +264,6 @@ const breadcrumbs: BreadcrumbItem[] = [
     { title: 'AI Gig Architect Studio', href: '/seller/gigs/ai-studio' },
 ];
 
-const VISUAL_THEMES = [
-    { id: 'indigo', label: 'Indigo Executive', swatch: 'from-slate-900 to-indigo-700' },
-    { id: 'emerald', label: 'Emerald Growth', swatch: 'from-slate-900 to-emerald-700' },
-    { id: 'violet', label: 'Violet Creative', swatch: 'from-slate-950 to-violet-700' },
-    { id: 'amber', label: 'Amber Luxury', swatch: 'from-stone-900 to-amber-700' },
-    { id: 'slate', label: 'Slate Minimal', swatch: 'from-slate-900 to-sky-700' },
-];
-
 function gradeTone(grade: string): string {
     if (grade.startsWith('A')) return 'bg-emerald-600 text-white';
     if (grade.startsWith('B')) return 'bg-indigo-600 text-white';
@@ -275,22 +306,24 @@ export default function SellerAiGigStudio({
     const [pricingStrategy, setPricingStrategy] = useState<'competitive' | 'balanced' | 'premium'>('balanced');
     const [turnaroundSpeed, setTurnaroundSpeed] = useState<'express' | 'standard' | 'thorough'>('standard');
     const [brandTone, setBrandTone] = useState<'executive' | 'friendly' | 'technical'>('executive');
-    const [visualTheme, setVisualTheme] = useState('indigo');
+    const [voiceTranscript, setVoiceTranscript] = useState('');
+    const [voiceLocale, setVoiceLocale] = useState('bn-BD');
     const [differentiator, setDifferentiator] = useState('Senior execution, transparent milestones, zero guesswork, and clean commercial rights');
     const [refinementInstruction, setRefinementInstruction] = useState('');
     const [market, setMarket] = useState<MarketSnapshot>(initialMarket);
     const [generating, setGenerating] = useState(false);
 
-    // One-Click Inline Edit State
+    // One-Click Inline Edit & Voice Thumbnail State
     const [editingSection, setEditingSection] = useState<string | null>(null);
     const [editDraft, setEditDraft] = useState<GigBlueprint | null>(null);
     const [savingEdit, setSavingEdit] = useState(false);
     const [converting, setConverting] = useState(false);
     const [refining, setRefining] = useState(false);
     const [customRefinePrompt, setCustomRefinePrompt] = useState('');
-    const [regenCoverLoading, setRegenCoverLoading] = useState(false);
-    const [coverThemePick, setCoverThemePick] = useState('indigo');
-    const [coverPromptDraft, setCoverPromptDraft] = useState('');
+    const [voiceThumbLoading, setVoiceThumbLoading] = useState(false);
+    const [overviewVoiceTranscript, setOverviewVoiceTranscript] = useState('');
+    const [overviewVoiceLocale, setOverviewVoiceLocale] = useState('bn-BD');
+    const [selectingCoverPath, setSelectingCoverPath] = useState<string | null>(null);
 
     // Comparison State
     const [compareLeft, setCompareLeft] = useState<string>(
@@ -307,8 +340,8 @@ export default function SellerAiGigStudio({
     useEffect(() => {
         if (activeGen) {
             setEditDraft(structuredClone(activeGen.blueprint));
-            setCoverThemePick(activeGen.blueprint.visual_theme ?? 'indigo');
-            setCoverPromptDraft(activeGen.cover_prompt ?? activeGen.blueprint.cover_prompt ?? '');
+            setOverviewVoiceTranscript(activeGen.voice_transcript ?? '');
+            setOverviewVoiceLocale(activeGen.voice_locale ?? 'bn-BD');
             setEditingSection(null);
         }
     }, [activeGen]);
@@ -356,7 +389,8 @@ export default function SellerAiGigStudio({
         setServiceSummary((gen.preferences?.service_summary as string) || gen.blueprint.title.replace(/^I will\s+/i, ''));
         setTargetAudience((gen.preferences?.target_audience as string) || targetAudience);
         setKeyDeliverables((gen.preferences?.key_deliverables as string) || keyDeliverables);
-        setVisualTheme(gen.blueprint.visual_theme || 'indigo');
+        setVoiceTranscript(gen.voice_transcript ?? '');
+        setVoiceLocale(gen.voice_locale ?? 'bn-BD');
         setRefinementInstruction('');
         setQaStep(5);
         setBannerMsg(null);
@@ -394,7 +428,8 @@ export default function SellerAiGigStudio({
                 pricing_strategy: pricingStrategy,
                 turnaround_speed: turnaroundSpeed,
                 brand_tone: brandTone,
-                visual_theme: visualTheme,
+                voice_transcript: voiceTranscript.trim() || null,
+                voice_locale: voiceLocale,
                 differentiator: differentiator.trim(),
                 refinement_instruction: refinementInstruction.trim() || null,
                 parent_generation_id: parentGenId,
@@ -485,23 +520,60 @@ export default function SellerAiGigStudio({
         }
     };
 
-    const regenerateCover = async () => {
-        if (!activeGen || regenCoverLoading) return;
-        setRegenCoverLoading(true);
+    const generateVoiceThumbnail = async (payload: VoiceThumbnailPayload) => {
+        if (!activeGen || voiceThumbLoading) return;
+        setVoiceThumbLoading(true);
         setBannerMsg(null);
         try {
-            const resp = await axios.post<{ generation: AiGenerationItem }>(route('seller.ai-gigs.cover', activeGen.id), {
-                visual_theme: coverThemePick,
-                cover_prompt: coverPromptDraft.trim() || null,
-            });
+            const resp = await axios.post<{ generation: AiGenerationItem; quota: QuotaSummary }>(
+                route('seller.ai-gigs.voice-thumbnail', activeGen.id),
+                {
+                    voice_transcript: payload.voice_transcript,
+                    voice_locale: payload.voice_locale,
+                    preferred_title: payload.preferred_title || null,
+                    category_hint: activeGen.blueprint.subcategory_name || activeGen.blueprint.category_name || null,
+                    apply_suggested_title: payload.apply_suggested_title,
+                },
+            );
             const updated = resp.data.generation;
             setGenerations((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
-            setBannerMsg({ type: 'success', text: `Cover image regenerated (${updated.cover_image_width}×${updated.cover_image_height}px).` });
+            setQuota(resp.data.quota);
+            setBannerMsg({
+                type: 'success',
+                text:
+                    updated.image_provider === 'openrouter_ai'
+                        ? `Generated professional AI thumbnail via ${updated.image_model_used} (${updated.cover_image_width}×${updated.cover_image_height}px)!`
+                        : `Rendered fallback studio thumbnail (${updated.image_error ?? 'OpenRouter AI image model not configured'}).`,
+            });
         } catch (err) {
-            const msg = axios.isAxiosError(err) ? (err.response?.data?.message as string) || 'Cover regeneration failed.' : 'Cover regeneration failed.';
+            const msg = axios.isAxiosError(err)
+                ? ((err.response?.data?.message as string) ||
+                      (Object.values((err.response?.data?.errors as Record<string, string[]>) ?? {}).flat()[0] as string) ||
+                      'AI thumbnail generation failed.')
+                : 'AI thumbnail generation failed.';
             setBannerMsg({ type: 'error', text: msg });
         } finally {
-            setRegenCoverLoading(false);
+            setVoiceThumbLoading(false);
+        }
+    };
+
+    const selectCoverFromHistory = async (coverPath: string) => {
+        if (!activeGen || selectingCoverPath !== null) return;
+        setSelectingCoverPath(coverPath);
+        setBannerMsg(null);
+        try {
+            const resp = await axios.post<{ generation: AiGenerationItem }>(
+                route('seller.ai-gigs.cover.select', activeGen.id),
+                { cover_path: coverPath },
+            );
+            const updated = resp.data.generation;
+            setGenerations((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
+            setBannerMsg({ type: 'success', text: 'Switched active Gig thumbnail cleanly.' });
+        } catch (err) {
+            const msg = axios.isAxiosError(err) ? (err.response?.data?.message as string) || 'Unable to switch thumbnail.' : 'Unable to switch thumbnail.';
+            setBannerMsg({ type: 'error', text: msg });
+        } finally {
+            setSelectingCoverPath(null);
         }
     };
 
@@ -821,7 +893,7 @@ export default function SellerAiGigStudio({
                                             { n: 1, label: '1. Niche' },
                                             { n: 2, label: '2. Deliverables' },
                                             { n: 3, label: '3. Pricing' },
-                                            { n: 4, label: '4. Style & Cover' },
+                                            { n: 4, label: '4. Voice & Thumbnail' },
                                             { n: 5, label: '5. Generate' },
                                         ].map((s) => (
                                             <button
@@ -1030,24 +1102,18 @@ export default function SellerAiGigStudio({
                                                 </div>
                                             </div>
 
-                                            <div className="space-y-2">
-                                                <Label>1280×769 Cover Image Visual Theme</Label>
-                                                <div className="grid gap-2.5 sm:grid-cols-5">
-                                                    {VISUAL_THEMES.map((t) => (
-                                                        <button
-                                                            key={t.id}
-                                                            type="button"
-                                                            onClick={() => setVisualTheme(t.id)}
-                                                            className={`rounded-xl border p-2.5 text-left transition-all ${
-                                                                visualTheme === t.id ? 'border-indigo-600 ring-2 ring-indigo-500/30' : 'hover:bg-muted/40'
-                                                            }`}
-                                                        >
-                                                            <div className={`h-8 w-full rounded-lg bg-gradient-to-br ${t.swatch}`} />
-                                                            <p className="mt-1.5 text-[11px] font-semibold">{t.label}</p>
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            </div>
+                                            <VoiceThumbnailStudio
+                                                mode="capture"
+                                                transcript={voiceTranscript}
+                                                locale={voiceLocale}
+                                                onTranscriptChange={setVoiceTranscript}
+                                                onLocaleChange={setVoiceLocale}
+                                                categoryLabel={market.subcategory_name || market.category_name}
+                                                aiImageModel={quota.image_model}
+                                                isAiImageActive={quota.is_ai_image_active}
+                                                imageRemainingToday={quota.image_remaining_today}
+                                                dailyImageLimit={quota.daily_image_limit}
+                                            />
                                         </div>
                                     )}
 
@@ -1314,17 +1380,29 @@ export default function SellerAiGigStudio({
                                     </CardContent>
                                 </Card>
 
-                                {/* Generated 1280x769 Cover Image Studio */}
+                                {/* AI Voice-Guided 1280x769 Thumbnail Studio */}
                                 <Card>
-                                    <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+                                    <CardHeader className="flex flex-col justify-between gap-2 pb-3 sm:flex-row sm:items-center">
                                         <div>
-                                            <CardTitle className="flex items-center gap-2 text-base">
-                                                <ImageIcon className="size-4 text-indigo-500" />
-                                                Generated Marketplace Cover Image ({activeGen.cover_image_width ?? 1280}×
-                                                {activeGen.cover_image_height ?? 769})
-                                            </CardTitle>
-                                            <CardDescription className="text-xs">
-                                                Automatically attached to Step 5 Gallery when you save as Draft Gig.
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <CardTitle className="flex items-center gap-2 text-base">
+                                                    <ImageIcon className="size-4 text-indigo-500" />
+                                                    AI Marketplace Thumbnail ({activeGen.cover_image_width ?? 1280}×
+                                                    {activeGen.cover_image_height ?? 769})
+                                                </CardTitle>
+                                                {activeGen.image_provider === 'openrouter_ai' ? (
+                                                    <Badge className="bg-emerald-600 text-[10px] text-white">
+                                                        AI Generated · {activeGen.image_model_used}
+                                                    </Badge>
+                                                ) : (
+                                                    <Badge variant="secondary" className="text-[10px]">
+                                                        Offline Studio Fallback
+                                                    </Badge>
+                                                )}
+                                            </div>
+                                            <CardDescription className="mt-1 text-xs">
+                                                Automatically attached to Step 5 Gallery when you save as Draft Gig. Use Voice below to design a
+                                                brand-new AI thumbnail anytime.
                                             </CardDescription>
                                         </div>
                                         <Button
@@ -1333,53 +1411,135 @@ export default function SellerAiGigStudio({
                                             variant="outline"
                                             onClick={() => setEditingSection(editingSection === 'cover' ? null : 'cover')}
                                         >
-                                            <Palette className="size-3.5" />
-                                            Customize / Regenerate
+                                            <Mic className="size-3.5 text-indigo-500" />
+                                            {editingSection === 'cover' ? 'Hide Voice Designer' : 'Voice Thumbnail Designer'}
                                         </Button>
                                     </CardHeader>
                                     <CardContent className="space-y-4">
-                                        {activeGen.cover_image_url && (
-                                            <img
-                                                src={activeGen.cover_image_url}
-                                                alt={activeGen.blueprint.title}
-                                                className="aspect-[1280/769] w-full max-w-2xl rounded-xl border object-cover shadow-sm"
-                                            />
+                                        {activeGen.image_error && activeGen.image_provider !== 'openrouter_ai' && (
+                                            <div className="flex items-start gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-200">
+                                                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-500" />
+                                                <span>
+                                                    <strong>AI Image Fallback Notice:</strong> {activeGen.image_error}
+                                                </span>
+                                            </div>
                                         )}
 
-                                        {editingSection === 'cover' && (
-                                            <div className="bg-muted/30 space-y-3 rounded-xl border p-4 text-xs">
-                                                <div className="grid gap-2 sm:grid-cols-5">
-                                                    {VISUAL_THEMES.map((t) => (
-                                                        <button
-                                                            key={t.id}
-                                                            type="button"
-                                                            onClick={() => setCoverThemePick(t.id)}
-                                                            className={`rounded-lg border p-2 text-left ${
-                                                                coverThemePick === t.id ? 'border-indigo-600 ring-1 ring-indigo-500' : ''
-                                                            }`}
-                                                        >
-                                                            <div className={`h-5 w-full rounded bg-gradient-to-r ${t.swatch}`} />
-                                                            <span className="mt-1 block text-[10px] font-semibold">{t.label}</span>
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                                <Input
-                                                    value={coverPromptDraft}
-                                                    onChange={(e) => setCoverPromptDraft(e.target.value)}
-                                                    placeholder="Visual art direction prompt..."
-                                                    className="text-xs"
-                                                />
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    disabled={regenCoverLoading}
-                                                    onClick={regenerateCover}
-                                                    className="bg-indigo-600 text-white"
-                                                >
-                                                    <RefreshCw className={`size-3.5 ${regenCoverLoading ? 'animate-spin' : ''}`} />
-                                                    {regenCoverLoading ? 'Rendering 1280×769 Cover...' : 'Regenerate Cover Image'}
-                                                </Button>
+                                        <div className="grid gap-4 lg:grid-cols-12">
+                                            <div className="space-y-3 lg:col-span-7">
+                                                {activeGen.cover_image_url && (
+                                                    <img
+                                                        src={activeGen.cover_image_url}
+                                                        alt={activeGen.blueprint.title}
+                                                        className="aspect-[1280/769] w-full rounded-xl border object-cover shadow-sm"
+                                                    />
+                                                )}
+
+                                                {/* Switchable AI Thumbnail History Strip */}
+                                                {activeGen.cover_history && activeGen.cover_history.length > 1 && (
+                                                    <div className="space-y-1.5">
+                                                        <p className="text-muted-foreground text-[11px] font-semibold">
+                                                            Generated Thumbnail Variants ({activeGen.cover_history.length}) — click to switch:
+                                                        </p>
+                                                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                                                            {activeGen.cover_history.map((variant) => (
+                                                                <button
+                                                                    key={variant.path}
+                                                                    type="button"
+                                                                    disabled={selectingCoverPath !== null}
+                                                                    onClick={() => selectCoverFromHistory(variant.path)}
+                                                                    className={`group relative overflow-hidden rounded-lg border transition-all ${
+                                                                        variant.is_active
+                                                                            ? 'border-indigo-600 ring-2 ring-indigo-500/40'
+                                                                            : 'opacity-75 hover:opacity-100'
+                                                                    }`}
+                                                                >
+                                                                    <img
+                                                                        src={variant.url}
+                                                                        alt="Thumbnail variant"
+                                                                        className="aspect-[1280/769] w-full object-cover"
+                                                                    />
+                                                                    {variant.is_active && (
+                                                                        <span className="absolute right-1 bottom-1 rounded bg-indigo-600 px-1 py-0.5 text-[9px] font-bold text-white">
+                                                                            Active
+                                                                        </span>
+                                                                    )}
+                                                                </button>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
                                             </div>
+
+                                            {/* Autonomous AI Art Direction Summary */}
+                                            <div className="bg-muted/25 space-y-2.5 rounded-xl border p-3.5 text-xs lg:col-span-5">
+                                                <p className="flex items-center gap-1.5 font-bold">
+                                                    <Sparkles className="size-3.5 text-indigo-500" />
+                                                    Autonomous AI Art Direction
+                                                </p>
+                                                {activeGen.art_direction ? (
+                                                    <div className="space-y-2 text-[11px]">
+                                                        {activeGen.art_direction.visual_concept && (
+                                                            <div>
+                                                                <p className="text-muted-foreground font-semibold uppercase">Concept</p>
+                                                                <p className="mt-0.5 leading-relaxed">{activeGen.art_direction.visual_concept}</p>
+                                                            </div>
+                                                        )}
+                                                        {activeGen.art_direction.focal_subject && (
+                                                            <div>
+                                                                <p className="text-muted-foreground font-semibold uppercase">Focal Subject</p>
+                                                                <p className="mt-0.5">{activeGen.art_direction.focal_subject}</p>
+                                                            </div>
+                                                        )}
+                                                        {activeGen.art_direction.lighting_mood && (
+                                                            <div>
+                                                                <p className="text-muted-foreground font-semibold uppercase">Lighting &amp; Mood</p>
+                                                                <p className="mt-0.5">{activeGen.art_direction.lighting_mood}</p>
+                                                            </div>
+                                                        )}
+                                                        {activeGen.art_direction.color_palette && (
+                                                            <div>
+                                                                <p className="text-muted-foreground font-semibold uppercase">Autonomous Palette</p>
+                                                                <p className="mt-0.5">{activeGen.art_direction.color_palette}</p>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                ) : (
+                                                    <p className="text-muted-foreground text-[11px]">
+                                                        Speak your gig title &amp; visual idea below to receive a custom AI Art Director brief and
+                                                        commercial 16:9 thumbnail.
+                                                    </p>
+                                                )}
+                                                {activeGen.voice_transcript && (
+                                                    <div className="rounded-lg border bg-background/80 p-2 text-[11px]">
+                                                        <p className="text-muted-foreground flex items-center gap-1 font-semibold">
+                                                            <Mic className="size-3 text-indigo-500" /> Seller Voice Brief
+                                                        </p>
+                                                        <p className="mt-0.5 italic">&ldquo;{activeGen.voice_transcript}&rdquo;</p>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {/* Voice Thumbnail Designer (Always accessible with 1 click or open by default when fallback/editing) */}
+                                        {(editingSection === 'cover' || activeGen.image_provider !== 'openrouter_ai') && (
+                                            <VoiceThumbnailStudio
+                                                mode="generate"
+                                                transcript={overviewVoiceTranscript}
+                                                locale={overviewVoiceLocale}
+                                                onTranscriptChange={setOverviewVoiceTranscript}
+                                                onLocaleChange={setOverviewVoiceLocale}
+                                                defaultTitle={activeGen.blueprint.title}
+                                                categoryLabel={
+                                                    activeGen.blueprint.subcategory_name || activeGen.blueprint.category_name
+                                                }
+                                                aiImageModel={quota.image_model}
+                                                isAiImageActive={quota.is_ai_image_active}
+                                                imageRemainingToday={quota.image_remaining_today}
+                                                dailyImageLimit={quota.daily_image_limit}
+                                                loading={voiceThumbLoading}
+                                                onGenerate={generateVoiceThumbnail}
+                                            />
                                         )}
                                     </CardContent>
                                 </Card>

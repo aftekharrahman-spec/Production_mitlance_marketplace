@@ -126,6 +126,8 @@ class AiGigArchitectController extends Controller
             'turnaround_speed' => ['nullable', 'string', Rule::in(['express', 'standard', 'thorough'])],
             'brand_tone' => ['nullable', 'string', Rule::in(['executive', 'friendly', 'technical'])],
             'visual_theme' => ['nullable', 'string', Rule::in(['indigo', 'emerald', 'violet', 'amber', 'slate'])],
+            'voice_transcript' => ['nullable', 'string', 'max:600'],
+            'voice_locale' => ['nullable', 'string', 'max:16'],
             'differentiator' => ['nullable', 'string', 'max:320'],
             'refinement_instruction' => ['nullable', 'string', 'max:400'],
             'parent_generation_id' => ['nullable', 'integer', 'exists:ai_gig_generations,id'],
@@ -244,6 +246,69 @@ class AiGigArchitectController extends Controller
 
         return response()->json([
             'generation' => $this->serializeGeneration($updated),
+            'quota' => $architect->quotaSummaryFor($seller),
+        ]);
+    }
+
+    /**
+     * 2-Stage Voice-to-AI-Thumbnail endpoint:
+     * Processes seller Bengali/English voice input -> Autonomous AI Art Director -> OpenRouter AI Image Model.
+     */
+    public function voiceThumbnail(
+        Request $request,
+        AiGigGeneration $generation,
+        MitlanceAiGigArchitectService $architect,
+    ): JsonResponse {
+        /** @var User $seller */
+        $seller = $request->user();
+        abort_unless($generation->user_id === $seller->id, 403);
+
+        $data = $request->validate([
+            'voice_transcript' => ['required', 'string', 'min:4', 'max:600'],
+            'voice_locale' => ['nullable', 'string', 'max:16'],
+            'preferred_title' => ['nullable', 'string', 'max:120'],
+            'category_hint' => ['nullable', 'string', 'max:80'],
+            'apply_suggested_title' => ['sometimes', 'boolean'],
+        ]);
+
+        $updated = $architect->generateVoiceThumbnail(
+            seller: $seller,
+            generation: $generation,
+            voiceTranscript: (string) $data['voice_transcript'],
+            voiceLocale: isset($data['voice_locale']) ? (string) $data['voice_locale'] : null,
+            preferredTitle: isset($data['preferred_title']) ? (string) $data['preferred_title'] : null,
+            categoryHint: isset($data['category_hint']) ? (string) $data['category_hint'] : null,
+            applySuggestedTitle: (bool) ($data['apply_suggested_title'] ?? false),
+        );
+        $updated->load(['convertedGig:id,title,status,slug', 'sourceGig:id,title,status']);
+
+        return response()->json([
+            'generation' => $this->serializeGeneration($updated),
+            'quota' => $architect->quotaSummaryFor($seller),
+        ]);
+    }
+
+    /**
+     * One-click switcher between previously generated AI thumbnails saved in cover_history.
+     */
+    public function selectCover(
+        Request $request,
+        AiGigGeneration $generation,
+        MitlanceAiGigArchitectService $architect,
+    ): JsonResponse {
+        /** @var User $seller */
+        $seller = $request->user();
+        abort_unless($generation->user_id === $seller->id, 403);
+
+        $data = $request->validate([
+            'cover_path' => ['required', 'string', 'max:255'],
+        ]);
+
+        $updated = $architect->selectCoverFromHistory($generation, (string) $data['cover_path']);
+        $updated->load(['convertedGig:id,title,status,slug', 'sourceGig:id,title,status']);
+
+        return response()->json([
+            'generation' => $this->serializeGeneration($updated),
         ]);
     }
 
@@ -299,8 +364,20 @@ class AiGigArchitectController extends Controller
         $seller = $request->user();
         abort_unless($generation->user_id === $seller->id, 403);
 
+        // Clean up active cover AND all historical thumbnail variants so zero orphaned files stay on disk
+        $pathsToDelete = [];
         if ($generation->cover_image_path !== null) {
-            Storage::disk($generation->cover_image_disk)->delete($generation->cover_image_path);
+            $pathsToDelete[$generation->cover_image_path] = $generation->cover_image_disk;
+        }
+        foreach (is_array($generation->cover_history) ? $generation->cover_history : [] as $entry) {
+            $p = is_string($entry['path'] ?? null) ? $entry['path'] : '';
+            $d = is_string($entry['disk'] ?? null) && $entry['disk'] !== '' ? $entry['disk'] : $generation->cover_image_disk;
+            if ($p !== '') {
+                $pathsToDelete[$p] = $d;
+            }
+        }
+        foreach ($pathsToDelete as $path => $disk) {
+            Storage::disk($disk)->delete($path);
         }
 
         $generation->delete();
@@ -328,6 +405,7 @@ class AiGigArchitectController extends Controller
                     'width' => $gen->cover_image_width,
                     'height' => $gen->cover_image_height,
                     'prompt' => $gen->cover_prompt,
+                    'image_provider' => $gen->image_provider,
                 ]);
 
             return [
@@ -397,12 +475,18 @@ class AiGigArchitectController extends Controller
             'provider' => $gen->provider,
             'model_used' => $gen->model_used,
             'image_model_used' => $gen->image_model_used,
+            'image_provider' => $gen->image_provider,
             'preferences' => $gen->preferences ?? [],
+            'voice_transcript' => $gen->voice_transcript,
+            'voice_locale' => $gen->voice_locale,
             'blueprint' => $gen->blueprint ?? [],
             'cover_image_url' => $gen->cover_image_url,
             'cover_image_width' => $gen->cover_image_width,
             'cover_image_height' => $gen->cover_image_height,
             'cover_prompt' => $gen->cover_prompt,
+            'art_direction' => $gen->art_direction,
+            'cover_history' => $gen->coverHistoryWithUrls(),
+            'image_error' => $gen->image_error,
             'score_total' => (float) $gen->score_total,
             'score_grade' => $gen->score_grade,
             'score_breakdown' => $gen->score_breakdown ?? [],

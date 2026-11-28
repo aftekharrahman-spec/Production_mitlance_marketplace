@@ -2,16 +2,20 @@
 
 namespace App\Services\Ai;
 
+use App\Models\PlatformSetting;
 use App\Support\StorageDisks;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
  * Generates and safely stores 1280×769 marketplace-grade Gig Cover Images:
- *  1) Uses OpenRouter multimodal image generation when configured by Super Admin (with strict SSRF & magic-byte validation).
- *  2) Falls back cleanly to Mitlance's built-in 1280×769 GD Editorial Cover Studio so EVERY AI Gig has a crisp real cover image.
+ *  1) Calls OpenRouter's lowest-cost AI image model (with dual-modality auto-routing + automatic fallback image model)
+ *     using strict SSRF public-IP validation & raster magic-byte verification.
+ *  2) Respects Super Admin's allow_builtin_fallback setting — falling back to Mitlance GD Studio ONLY when permitted
+ *     and ALWAYS surfacing exact image_provider & image_error telemetry.
  */
 class GigCoverImageGenerator
 {
@@ -19,7 +23,7 @@ class GigCoverImageGenerator
 
     public const HEIGHT = 769;
 
-    private const MAX_REMOTE_BYTES = 5_242_880; // 5 MB
+    private const MAX_REMOTE_BYTES = 8_388_608; // 8 MB for high-DPI AI PNGs
 
     public function __construct(
         private readonly OpenRouterClient $openRouter,
@@ -27,43 +31,89 @@ class GigCoverImageGenerator
 
     /**
      * @param  array<string, mixed>  $blueprint
-     * @return array{path: string, disk: string, width: int, height: int, model_used: string, prompt: string}
+     * @param  array<string, mixed>|null  $artDirection
+     * @return array{
+     *     path: string,
+     *     disk: string,
+     *     width: int,
+     *     height: int,
+     *     model_used: string,
+     *     image_provider: 'openrouter_ai'|'studio_fallback',
+     *     prompt: string,
+     *     estimated_cost_micros: int,
+     *     image_error: string|null
+     * }
+     *
+     * @throws ValidationException
      */
-    public function generate(int $userId, array $blueprint, ?string $customPrompt = null): array
-    {
+    public function generate(
+        int $userId,
+        array $blueprint,
+        ?string $customPrompt = null,
+        ?array $artDirection = null,
+    ): array {
+        $settings = PlatformSetting::aiAgentSettings();
         $disk = StorageDisks::publicMedia();
-        $prompt = trim((string) ($customPrompt ?: ($blueprint['cover_prompt'] ?? '')));
+
+        $prompt = trim((string) (
+            $customPrompt
+            ?: ($artDirection['image_prompt'] ?? null)
+            ?: ($blueprint['cover_prompt'] ?? '')
+        ));
+
         if ($prompt === '') {
-            $prompt = 'Modern editorial service cover for '.((string) ($blueprint['title'] ?? 'Mitlance Service'));
+            $title = (string) ($blueprint['title'] ?? 'Professional Marketplace Service');
+            $niche = (string) ($blueprint['subcategory_name'] ?? $blueprint['category_name'] ?? 'Digital Services');
+            $prompt = "Award-winning 16:9 commercial freelance marketplace thumbnail for {$niche}: {$title}. Crisp studio lighting, sleek modern hero visual, harmonious autonomous palette, photorealistic editorial polish, zero watermarks, zero contact details.";
         }
 
-        // 1. Try OpenRouter multimodal image model if configured by Super Admin
-        try {
-            $aiResult = $this->openRouter->generateImage($prompt);
-            if ($aiResult !== null) {
-                $bytes = $this->resolveSafeImageBytes($aiResult['source']);
-                if ($bytes !== null) {
-                    $normalized = $this->normalizeImageBytes($bytes);
-                    if ($normalized !== null) {
-                        $path = "ai-gigs/{$userId}/".Str::uuid().'.png';
-                        Storage::disk($disk)->put($path, $normalized['bytes']);
+        $imageError = null;
+        $wantsAiImage = $settings['image_model'] !== 'built_in_studio' && $settings['image_model'] !== '';
 
-                        return [
-                            'path' => $path,
-                            'disk' => $disk,
-                            'width' => $normalized['width'],
-                            'height' => $normalized['height'],
-                            'model_used' => $aiResult['model'],
-                            'prompt' => $prompt,
-                        ];
+        // 1. Real OpenRouter AI Image Generation (Primary + Fallback Image Model)
+        if ($wantsAiImage) {
+            try {
+                $aiResult = $this->openRouter->generateImage($prompt);
+                if ($aiResult !== null) {
+                    $bytes = $this->resolveSafeImageBytes($aiResult['source']);
+                    if ($bytes === null) {
+                        $imageError = 'OpenRouter image asset was blocked by SSRF or size validation.';
+                    } else {
+                        $normalized = $this->normalizeImageBytes($bytes);
+                        if ($normalized === null) {
+                            $imageError = 'OpenRouter returned unreadable or unsupported image format.';
+                        } else {
+                            $path = "ai-gigs/{$userId}/".Str::uuid().'.png';
+                            Storage::disk($disk)->put($path, $normalized['bytes']);
+
+                            return [
+                                'path' => $path,
+                                'disk' => $disk,
+                                'width' => $normalized['width'],
+                                'height' => $normalized['height'],
+                                'model_used' => $aiResult['model'],
+                                'image_provider' => 'openrouter_ai',
+                                'prompt' => $prompt,
+                                'estimated_cost_micros' => $aiResult['estimated_cost_micros'],
+                                'image_error' => null,
+                            ];
+                        }
                     }
                 }
+            } catch (Throwable $e) {
+                $imageError = $e->getMessage();
             }
-        } catch (Throwable) {
-            // Gracefully fall back to Mitlance Editorial Cover Studio
+
+            if (! $settings['allow_builtin_fallback']) {
+                throw ValidationException::withMessages([
+                    'cover' => __('OpenRouter AI thumbnail generation failed: :msg', [
+                        'msg' => $imageError ?? 'Unknown upstream error.',
+                    ]),
+                ]);
+            }
         }
 
-        // 2. Built-in high-DPI 1280×769 Editorial Cover Studio (GD)
+        // 2. Emergency / Offline 1280×769 Editorial Cover Studio (GD)
         $studioBytes = $this->renderEditorialStudioCover($blueprint);
         $path = "ai-gigs/{$userId}/".Str::uuid().'.png';
         Storage::disk($disk)->put($path, $studioBytes);
@@ -74,8 +124,29 @@ class GigCoverImageGenerator
             'width' => self::WIDTH,
             'height' => self::HEIGHT,
             'model_used' => 'built_in_studio',
+            'image_provider' => 'studio_fallback',
             'prompt' => $prompt,
+            'estimated_cost_micros' => 0,
+            'image_error' => $imageError,
         ];
+    }
+
+    /**
+     * Validate & convert an OpenRouter test image source into a safe PNG data URI for Super Admin live preview.
+     */
+    public function verifyAndBuildPreviewDataUri(string $source): ?string
+    {
+        $bytes = $this->resolveSafeImageBytes($source);
+        if ($bytes === null) {
+            return null;
+        }
+
+        $normalized = $this->normalizeImageBytes($bytes, 640, 384);
+        if ($normalized === null) {
+            return null;
+        }
+
+        return 'data:image/png;base64,'.base64_encode($normalized['bytes']);
     }
 
     /**
@@ -116,7 +187,7 @@ class GigCoverImageGenerator
             }
         }
 
-        $resp = Http::timeout(20)->withOptions(['allow_redirects' => false])->get($source);
+        $resp = Http::timeout(25)->withOptions(['allow_redirects' => false])->get($source);
         if ($resp->failed()) {
             return null;
         }
@@ -130,11 +201,11 @@ class GigCoverImageGenerator
     }
 
     /**
-     * Verify real raster image magic bytes and normalize to at least 1280×769 PNG.
+     * Verify real raster image magic bytes and aspect-preserving center-crop/resize to target PNG dimensions.
      *
      * @return array{bytes: string, width: int, height: int}|null
      */
-    private function normalizeImageBytes(string $rawBytes): ?array
+    private function normalizeImageBytes(string $rawBytes, int $targetW = self::WIDTH, int $targetH = self::HEIGHT): ?array
     {
         $info = @getimagesizefromstring($rawBytes);
         if ($info === false) {
@@ -157,14 +228,32 @@ class GigCoverImageGenerator
 
         $srcW = imagesx($src);
         $srcH = imagesy($src);
-        $dst = imagecreatetruecolor(self::WIDTH, self::HEIGHT);
+
+        // Aspect-preserving cover crop so AI artwork is NEVER stretched or squished
+        $targetRatio = $targetW / $targetH;
+        $srcRatio = $srcW / $srcH;
+
+        $cropX = 0;
+        $cropY = 0;
+        $cropW = $srcW;
+        $cropH = $srcH;
+
+        if ($srcRatio > $targetRatio + 0.01) {
+            $cropW = max(1, (int) round($srcH * $targetRatio));
+            $cropX = (int) floor(($srcW - $cropW) / 2);
+        } elseif ($srcRatio < $targetRatio - 0.01) {
+            $cropH = max(1, (int) round($srcW / $targetRatio));
+            $cropY = (int) floor(($srcH - $cropH) / 2);
+        }
+
+        $dst = imagecreatetruecolor($targetW, $targetH);
         if (! $dst) {
             imagedestroy($src);
 
             return null;
         }
 
-        imagecopyresampled($dst, $src, 0, 0, 0, 0, self::WIDTH, self::HEIGHT, $srcW, $srcH);
+        imagecopyresampled($dst, $src, 0, 0, $cropX, $cropY, $targetW, $targetH, $cropW, $cropH);
         ob_start();
         imagepng($dst, null, 6);
         $png = ob_get_clean();
@@ -175,11 +264,11 @@ class GigCoverImageGenerator
             return null;
         }
 
-        return ['bytes' => $png, 'width' => self::WIDTH, 'height' => self::HEIGHT];
+        return ['bytes' => $png, 'width' => $targetW, 'height' => $targetH];
     }
 
     /**
-     * Render a crisp 1280×769 editorial marketplace cover PNG using PHP GD.
+     * Render a crisp 1280×769 emergency offline marketplace cover PNG using PHP GD.
      *
      * @param  array<string, mixed>  $blueprint
      */
@@ -199,7 +288,6 @@ class GigCoverImageGenerator
         imagealphablending($im, true);
         imagesavealpha($im, true);
 
-        // Smooth vertical gradient backdrop
         for ($y = 0; $y < self::HEIGHT; $y++) {
             $t = $y / max(1, self::HEIGHT - 1);
             $r = (int) round($pal['top'][0] + ($pal['bot'][0] - $pal['top'][0]) * $t);
@@ -209,7 +297,6 @@ class GigCoverImageGenerator
             imageline($im, 0, $y, self::WIDTH, $y, $col);
         }
 
-        // Subtle architectural grid lines
         $gridCol = imagecolorallocatealpha($im, 255, 255, 255, 118);
         for ($gx = 80; $gx < self::WIDTH; $gx += 80) {
             imageline($im, $gx, 0, $gx, self::HEIGHT, $gridCol);
@@ -218,19 +305,16 @@ class GigCoverImageGenerator
             imageline($im, 0, $gy, self::WIDTH, $gy, $gridCol);
         }
 
-        // Ambient glowing orbs on right half
         $orb1 = imagecolorallocatealpha($im, $pal['acc1'][0], $pal['acc1'][1], $pal['acc1'][2], 95);
         $orb2 = imagecolorallocatealpha($im, $pal['acc2'][0], $pal['acc2'][1], $pal['acc2'][2], 102);
         imagefilledellipse($im, 1020, 220, 520, 520, $orb1);
         imagefilledellipse($im, 1120, 580, 420, 420, $orb2);
 
-        // Right-side stylized SaaS / deliverable preview card
         $cardBg = imagecolorallocatealpha($im, 15, 23, 42, 32);
         $cardBorder = imagecolorallocatealpha($im, 255, 255, 255, 92);
         imagefilledrectangle($im, 820, 120, 1200, 645, $cardBg);
         imagerectangle($im, 820, 120, 1200, 645, $cardBorder);
 
-        // Accent bar inside preview card
         $accentSolid = imagecolorallocate($im, $pal['acc1'][0], $pal['acc1'][1], $pal['acc1'][2]);
         $accent2Solid = imagecolorallocate($im, $pal['acc2'][0], $pal['acc2'][1], $pal['acc2'][2]);
         $white = imagecolorallocate($im, 248, 250, 252);
@@ -239,7 +323,6 @@ class GigCoverImageGenerator
 
         imagefilledrectangle($im, 850, 156, 1170, 166, $accentSolid);
 
-        // 3 Tier indicator bars inside right showcase card
         $packages = is_array($blueprint['packages'] ?? null) ? $blueprint['packages'] : [];
         $tiers = [
             ['BASIC', '$'.((int) ($packages['basic']['price_dollars'] ?? 45)), 215],
@@ -255,13 +338,11 @@ class GigCoverImageGenerator
             imagefilledellipse($im, 1134, $ry + 48, 28, 28, $accent2Solid);
         }
 
-        // Left-side Category Pill
         $catText = strtoupper(Str::limit((string) ($blueprint['subcategory_name'] ?? $blueprint['category_name'] ?? 'MITLANCE PRO'), 32, ''));
         $pillW = max(200, min(520, strlen($catText) * 10 + 48));
         imagefilledrectangle($im, 76, 120, 76 + $pillW, 164, $pillBg);
         imagestring($im, 4, 98, 134, $catText, $white);
 
-        // Left-side Bold Scaled Headline (rendered onto temp canvas & upscaled cleanly 2.6x for crisp readability with zero external TTF dependency)
         $headline = (string) ($blueprint['cover_headline'] ?? preg_replace('/^I will\s+/i', '', (string) ($blueprint['title'] ?? 'Professional Marketplace Service')));
         $wrapped = wordwrap(Str::limit($headline, 72, ''), 24, "\n", true);
         $lines = array_slice(explode("\n", $wrapped), 0, 3);
@@ -272,11 +353,9 @@ class GigCoverImageGenerator
             $textY += 74;
         }
 
-        // Subheadline
         $sub = (string) ($blueprint['cover_subheadline'] ?? 'Verified 3-Tier Delivery · Escrow Protected on Mitlance');
         $this->drawScaledText($im, Str::limit($sub, 52, ''), 76, 470, 2, $muted);
 
-        // Tags strip at bottom-left
         $tags = is_array($blueprint['tags'] ?? null) ? array_slice($blueprint['tags'], 0, 3) : [];
         $tx = 76;
         foreach ($tags as $tag) {
@@ -291,7 +370,6 @@ class GigCoverImageGenerator
             $tx += $tw + 14;
         }
 
-        // Bottom brand bar
         imagefilledrectangle($im, 0, self::HEIGHT - 64, self::WIDTH, self::HEIGHT, imagecolorallocatealpha($im, 2, 6, 23, 30));
         imagestring($im, 5, 76, self::HEIGHT - 41, 'MITLANCE STUDIO  |  ESCROW PROTECTED  |  3-TIER SERVICE BLUEPRINT', $muted);
 
