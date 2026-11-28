@@ -2,6 +2,7 @@
 
 use App\Enums\Permission;
 use App\Enums\Role;
+use App\Http\Controllers\Admin\AiAgentController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BidcoinEconomyController;
 use App\Http\Controllers\Admin\CommunicationsController;
@@ -57,6 +58,7 @@ use App\Http\Controllers\Public\LocaleController;
 use App\Http\Controllers\Public\SellerProfileController;
 use App\Http\Controllers\Public\SitemapController;
 use App\Http\Controllers\PushSubscriptionController;
+use App\Http\Controllers\Seller\AiGigArchitectController;
 use App\Http\Controllers\Seller\AnalyticsController;
 use App\Http\Controllers\Seller\EarningsController;
 use App\Http\Controllers\Seller\GigController;
@@ -278,6 +280,24 @@ Route::middleware(['auth', 'verified', 'member'])->group(function () {
             Route::post('verifications/tax', [VerificationController::class, 'saveTax'])->name('verifications.tax');
 
             Route::get('gigs', [GigController::class, 'index'])->name('gigs.index');
+            Route::get('gigs/ai-studio', [AiGigArchitectController::class, 'index'])->name('ai-gigs.index');
+            Route::get('ai-gigs/market-intel', [AiGigArchitectController::class, 'marketIntel'])->name('ai-gigs.market-intel');
+            Route::get('ai-gigs/compare', [AiGigArchitectController::class, 'compare'])->name('ai-gigs.compare');
+            Route::post('ai-gigs/generate', [AiGigArchitectController::class, 'generate'])
+                ->middleware('throttle:marketplace-write')
+                ->name('ai-gigs.generate');
+            Route::put('ai-gigs/{generation}', [AiGigArchitectController::class, 'updateBlueprint'])->name('ai-gigs.update');
+            Route::post('ai-gigs/{generation}/refine', [AiGigArchitectController::class, 'refine'])
+                ->middleware('throttle:marketplace-write')
+                ->name('ai-gigs.refine');
+            Route::post('ai-gigs/{generation}/cover', [AiGigArchitectController::class, 'regenerateCover'])
+                ->middleware('throttle:marketplace-write')
+                ->name('ai-gigs.cover');
+            Route::post('ai-gigs/{generation}/convert', [AiGigArchitectController::class, 'convertToDraft'])
+                ->middleware('throttle:marketplace-write')
+                ->name('ai-gigs.convert');
+            Route::delete('ai-gigs/{generation}', [AiGigArchitectController::class, 'destroy'])->name('ai-gigs.destroy');
+
             Route::get('gigs/create', [GigWizardController::class, 'create'])->name('gigs.create');
             Route::post('gigs/step-1', [GigWizardController::class, 'storeStep1'])->name('gigs.store.step1');
 
@@ -511,6 +531,10 @@ Route::middleware(['auth', 'verified', 'permission:'.Permission::AccessAdmin->va
             Route::get('payments', [StripeGatewayController::class, 'index'])->name('payments.index');
             Route::put('payments/stripe', [StripeGatewayController::class, 'update'])->name('payments.stripe.update');
             Route::post('payments/stripe/test', [StripeGatewayController::class, 'testConnection'])->name('payments.stripe.test');
+
+            Route::get('ai-agent', [AiAgentController::class, 'index'])->name('ai-agent.index');
+            Route::put('ai-agent', [AiAgentController::class, 'update'])->name('ai-agent.update');
+            Route::post('ai-agent/test', [AiAgentController::class, 'testConnection'])->name('ai-agent.test');
 
             Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
             Route::put('settings/{group}', [SettingsController::class, 'updateGroup'])->name('settings.update');

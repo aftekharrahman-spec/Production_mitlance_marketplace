@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { type BreadcrumbItem } from '@/types';
 import type { GigWizardData, TaxonomyCategory, VerificationChecklist } from '@/types/gig';
 import { Head, Link, router } from '@inertiajs/react';
-import { AlertCircle, Check, Eye } from 'lucide-react';
+import { AlertCircle, Bot, Check, Eye, Sparkles } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useMemo } from 'react';
 
@@ -32,6 +32,7 @@ export default function GigWizard({
     popularTags,
     verifications,
     devOtp,
+    aiAgent,
 }: {
     activeStep: number;
     gig: GigWizardData | null;
@@ -39,6 +40,14 @@ export default function GigWizard({
     popularTags: string[];
     verifications: VerificationChecklist;
     devOtp?: string | null;
+    aiAgent?: {
+        enabled: boolean;
+        is_ready: boolean;
+        remaining_today: number;
+        daily_limit: number;
+        history_count: number;
+        primary_model: string;
+    };
 }) {
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'My Gigs', href: '/seller/gigs' },
@@ -78,14 +87,60 @@ export default function GigWizard({
                         </p>
                     </div>
 
-                    {gig && (
-                        <Button variant="outline" size="sm" asChild>
-                            <Link href={route('seller.gigs.preview', gig.id)}>
-                                <Eye className="size-4" /> Preview
+                    <div className="flex flex-wrap items-center gap-2">
+                        {aiAgent?.enabled && (
+                            <Button variant="outline" size="sm" asChild className="border-indigo-500/40 text-indigo-600 hover:bg-indigo-500/10 dark:text-indigo-300">
+                                <Link href={route('seller.ai-gigs.index')}>
+                                    <Bot className="size-4" />
+                                    AI Gig Architect
+                                    {aiAgent.history_count > 0 && (
+                                        <Badge variant="secondary" className="ml-1 px-1.5 py-0 text-[10px]">
+                                            {aiAgent.history_count}
+                                        </Badge>
+                                    )}
+                                </Link>
+                            </Button>
+                        )}
+                        {gig && (
+                            <Button variant="outline" size="sm" asChild>
+                                <Link href={route('seller.gigs.preview', gig.id)}>
+                                    <Eye className="size-4" /> Preview
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
+                </div>
+
+                {/* Mitlance AI Gig Architect Fast-Track Banner on New Gig Creation */}
+                {!gig && aiAgent?.enabled && (
+                    <div className="flex flex-col justify-between gap-4 rounded-2xl border border-indigo-500/30 bg-gradient-to-r from-indigo-500/10 via-brand-500/8 to-emerald-500/8 p-4 sm:flex-row sm:items-center">
+                        <div className="flex items-start gap-3">
+                            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+                                <Sparkles className="size-5" />
+                            </div>
+                            <div className="space-y-0.5">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <p className="font-display text-sm font-bold">
+                                        Build faster with Mitlance AI Gig Architect
+                                    </p>
+                                    <Badge variant="secondary" className="text-[10px]">
+                                        {aiAgent.remaining_today}/{aiAgent.daily_limit} runs left today
+                                    </Badge>
+                                </div>
+                                <p className="text-muted-foreground text-xs leading-relaxed">
+                                    Answer 5 quick preference questions to generate a complete 3-tier Gig Blueprint + 1280×769 cover image, live
+                                    7-pillar Mitlance Score, side-by-side version comparison, and 1-click edit into this wizard — never auto-published.
+                                </p>
+                            </div>
+                        </div>
+                        <Button asChild size="sm" className="shrink-0 bg-indigo-600 text-white hover:bg-indigo-700">
+                            <Link href={route('seller.ai-gigs.index')}>
+                                <Bot className="size-4" />
+                                Launch AI Gig Agent
                             </Link>
                         </Button>
-                    )}
-                </div>
+                    </div>
+                )}
 
                 {gig?.rejection_reason && (
                     <div className="border-destructive/40 bg-destructive/10 text-destructive flex items-start gap-2.5 rounded-xl border p-4 text-sm">

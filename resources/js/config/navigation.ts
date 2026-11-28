@@ -4,6 +4,7 @@ import {
     BarChart3,
     BellRing,
     BookOpen,
+    Bot,
     Briefcase,
     Coins,
     CreditCard,
@@ -77,6 +78,7 @@ export const sellerNav: NavGroup[] = [
         title: 'Selling',
         items: [
             { title: 'My Gigs', url: '/seller/gigs', icon: Package },
+            { title: 'AI Gig Architect', url: '/seller/gigs/ai-studio', icon: Bot },
             { title: 'Onboarding & KYC', url: '/seller/onboarding', icon: ShieldCheck },
             { title: 'Orders', url: '/seller/orders', icon: ShoppingBag },
             { title: 'Find Work', url: '/jobs', icon: FileSearch },
@@ -163,6 +165,7 @@ export const adminNav: NavGroup[] = [
             { title: 'SMTP & Push', url: '/admin/communications', icon: BellRing, permission: 'communications.manage' },
             { title: 'Staff & Roles', url: '/admin/staff', icon: UserCog, permission: 'staff.manage' },
             { title: 'Audit Log', url: '/admin/audit', icon: ScrollText, permission: 'audit.view' },
+            { title: 'AI Agent (OpenRouter)', url: '/admin/ai-agent', icon: Bot, permission: 'settings.manage' },
             { title: 'CI/CD & Deploy', url: '/admin/deployments', icon: Rocket, permission: 'settings.manage' },
             { title: 'Settings', url: '/admin/settings', icon: Settings2, permission: 'settings.manage' },
         ],

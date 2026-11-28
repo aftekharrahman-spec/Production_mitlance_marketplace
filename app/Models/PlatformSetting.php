@@ -1024,6 +1024,128 @@ class PlatformSetting extends Model
         return "{$prefix}••••••••{$suffix}";
     }
 
+    /**
+     * Super Admin encrypted OpenRouter AI Gig Architect configuration & governance controls.
+     *
+     * @return array{
+     *     enabled: bool,
+     *     api_key_encrypted: string|null,
+     *     base_url: string,
+     *     primary_model: string,
+     *     fallback_model: string,
+     *     image_model: string,
+     *     allow_builtin_fallback: bool,
+     *     daily_limit_per_seller: int,
+     *     max_tokens: int,
+     *     temperature: float,
+     *     system_guardrails: string,
+     *     last_verified_at: string|null,
+     *     last_verified_label: string|null
+     * }
+     */
+    public static function aiAgentSettings(): array
+    {
+        $configured = self::getValue('ai_agent_settings', []);
+        $cfg = is_array($configured) ? $configured : [];
+
+        $apiKeyEnc = is_string($cfg['api_key_encrypted'] ?? null) && trim($cfg['api_key_encrypted']) !== ''
+            ? trim($cfg['api_key_encrypted'])
+            : null;
+
+        $baseUrl = is_string($cfg['base_url'] ?? null) && trim($cfg['base_url']) !== ''
+            ? rtrim(trim($cfg['base_url']), '/')
+            : 'https://openrouter.ai/api/v1';
+
+        $primaryModel = is_string($cfg['primary_model'] ?? null) && trim($cfg['primary_model']) !== ''
+            ? trim($cfg['primary_model'])
+            : 'openai/gpt-4o-mini';
+
+        $fallbackModel = is_string($cfg['fallback_model'] ?? null) && trim($cfg['fallback_model']) !== ''
+            ? trim($cfg['fallback_model'])
+            : 'google/gemini-2.0-flash-001';
+
+        $imageModel = is_string($cfg['image_model'] ?? null) && trim($cfg['image_model']) !== ''
+            ? trim($cfg['image_model'])
+            : 'built_in_studio';
+
+        $guardrails = is_string($cfg['system_guardrails'] ?? null) && trim($cfg['system_guardrails']) !== ''
+            ? trim($cfg['system_guardrails'])
+            : 'Write crisp, honest, international marketplace copy with zero off-platform contact details, realistic deliverables, and transparent tiered pricing.';
+
+        return [
+            'enabled' => (bool) ($cfg['enabled'] ?? true),
+            'api_key_encrypted' => $apiKeyEnc,
+            'base_url' => $baseUrl,
+            'primary_model' => $primaryModel,
+            'fallback_model' => $fallbackModel,
+            'image_model' => $imageModel,
+            'allow_builtin_fallback' => (bool) ($cfg['allow_builtin_fallback'] ?? true),
+            'daily_limit_per_seller' => max(1, min(200, (int) ($cfg['daily_limit_per_seller'] ?? 15))),
+            'max_tokens' => max(800, min(8000, (int) ($cfg['max_tokens'] ?? 2600))),
+            'temperature' => max(0.0, min(1.2, round((float) ($cfg['temperature'] ?? 0.65), 2))),
+            'system_guardrails' => $guardrails,
+            'last_verified_at' => is_string($cfg['last_verified_at'] ?? null) && trim($cfg['last_verified_at']) !== ''
+                ? trim($cfg['last_verified_at'])
+                : null,
+            'last_verified_label' => is_string($cfg['last_verified_label'] ?? null) && trim($cfg['last_verified_label']) !== ''
+                ? trim($cfg['last_verified_label'])
+                : null,
+        ];
+    }
+
+    public static function decryptedOpenRouterApiKey(): ?string
+    {
+        $encrypted = self::aiAgentSettings()['api_key_encrypted'];
+        if ($encrypted !== null) {
+            return self::decryptSecret($encrypted);
+        }
+
+        $envKey = config('services.openrouter.api_key');
+
+        return is_string($envKey) && trim($envKey) !== '' ? trim($envKey) : null;
+    }
+
+    /**
+     * Sanitized AI Agent configuration safe for Inertia props (never exposes raw API keys).
+     *
+     * @return array<string, mixed>
+     */
+    public static function safeAiAgentSettings(): array
+    {
+        $raw = self::aiAgentSettings();
+        $dbKey = $raw['api_key_encrypted'] !== null ? self::decryptSecret($raw['api_key_encrypted']) : null;
+        $envKey = is_string(config('services.openrouter.api_key')) && trim((string) config('services.openrouter.api_key')) !== ''
+            ? trim((string) config('services.openrouter.api_key'))
+            : null;
+        $effectiveKey = $dbKey ?? $envKey;
+
+        unset($raw['api_key_encrypted']);
+
+        return [
+            ...$raw,
+            'has_api_key' => $effectiveKey !== null,
+            'api_key_masked' => self::maskSecretKey($effectiveKey),
+            'is_openrouter_configured' => $effectiveKey !== null,
+            'is_ready' => $raw['enabled'] && ($effectiveKey !== null || $raw['allow_builtin_fallback']),
+            'curated_text_models' => [
+                ['id' => 'openai/gpt-4o-mini', 'label' => 'OpenAI GPT-4o Mini (Fast & High Value)'],
+                ['id' => 'openai/gpt-4o', 'label' => 'OpenAI GPT-4o (Flagship Copy & Strategy)'],
+                ['id' => 'anthropic/claude-3.5-sonnet', 'label' => 'Anthropic Claude 3.5 Sonnet (Premium Copywriting)'],
+                ['id' => 'google/gemini-2.5-flash', 'label' => 'Google Gemini 2.5 Flash (Ultra-Fast Structured JSON)'],
+                ['id' => 'google/gemini-2.5-pro', 'label' => 'Google Gemini 2.5 Pro (Deep Reasoning)'],
+                ['id' => 'google/gemini-2.0-flash-001', 'label' => 'Google Gemini 2.0 Flash (Low-Latency Fallback)'],
+                ['id' => 'deepseek/deepseek-chat-v3-0324', 'label' => 'DeepSeek V3 (Cost-Efficient Reasoning)'],
+                ['id' => 'meta-llama/llama-3.3-70b-instruct', 'label' => 'Meta Llama 3.3 70B Instruct'],
+            ],
+            'curated_image_models' => [
+                ['id' => 'built_in_studio', 'label' => 'Mitlance Editorial Cover Studio (1280×769 Built-in GD)'],
+                ['id' => 'google/gemini-2.5-flash-image-preview', 'label' => 'Google Gemini 2.5 Flash Image (OpenRouter Multimodal)'],
+                ['id' => 'openai/gpt-5-image-mini', 'label' => 'OpenAI GPT-5 Image Mini (OpenRouter Multimodal)'],
+                ['id' => 'black-forest-labs/flux.2-klein-4b', 'label' => 'FLUX.2 Klein (OpenRouter Fast Cover Art)'],
+            ],
+        ];
+    }
+
     private static function decryptSecret(string $encrypted): ?string
     {
         try {

@@ -15,12 +15,14 @@ use App\Http\Requests\Gigs\Step2PricingRequest;
 use App\Http\Requests\Gigs\Step3DescriptionRequest;
 use App\Http\Requests\Gigs\Step4RequirementsRequest;
 use App\Http\Requests\Gigs\Step5GalleryRequest;
+use App\Models\AiGigGeneration;
 use App\Models\Category;
 use App\Models\Gig;
 use App\Models\GigMedia;
 use App\Models\GigPackage;
 use App\Models\GigTag;
 use App\Models\User;
+use App\Services\Ai\MitlanceAiGigArchitectService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -258,6 +260,13 @@ class GigWizardController extends Controller
             ];
         }
 
+        $aiArchitect = app(MitlanceAiGigArchitectService::class);
+        $aiQuota = $aiArchitect->quotaSummaryFor($seller);
+        $aiHistoryCount = AiGigGeneration::query()
+            ->where('user_id', $seller->id)
+            ->where('status', '!=', 'failed')
+            ->count();
+
         return [
             'activeStep' => $activeStep,
             'gig' => $gigData,
@@ -265,6 +274,10 @@ class GigWizardController extends Controller
             'popularTags' => $popularTags,
             'verifications' => $seller->verificationChecklist(),
             'devOtp' => $request->session()->get('dev_otp'),
+            'aiAgent' => [
+                ...$aiQuota,
+                'history_count' => $aiHistoryCount,
+            ],
         ];
     }
 }

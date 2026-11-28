@@ -12,6 +12,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import {
     AlertCircle,
     BarChart3,
+    Bot,
     DollarSign,
     Edit3,
     Eye,
@@ -158,6 +159,11 @@ export default function MyGigs({
                         <Button type="button" variant="outline" size="sm" onClick={() => setShowGraph((v) => !v)}>
                             <TrendingUp className="size-4" />
                             {showGraph ? 'Hide Graph' : 'Show Graph'}
+                        </Button>
+                        <Button asChild variant="outline" size="sm" className="border-indigo-500/40 text-indigo-600 hover:bg-indigo-500/10 dark:text-indigo-300">
+                            <Link href={route('seller.ai-gigs.index')}>
+                                <Bot className="size-4" /> AI Gig Architect
+                            </Link>
                         </Button>
                         <Button asChild disabled={!canCreate} className="bg-brand-600 hover:bg-brand-700 shadow-glow text-white">
                             <Link href={route('seller.gigs.create')}>

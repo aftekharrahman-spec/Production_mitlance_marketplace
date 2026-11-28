@@ -42,4 +42,8 @@ return [
         'driver' => env('PAYMENT_GATEWAY_DRIVER', 'sandbox'),
     ],
 
+    'openrouter' => [
+        'api_key' => env('OPENROUTER_API_KEY'),
+    ],
+
 ];
