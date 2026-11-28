@@ -52,6 +52,8 @@ enum Role: string
                 Permission::KycReview,
                 Permission::GigsModerate,
                 Permission::JobsModerate,
+                Permission::ContestsView,
+                Permission::ContestsModerate,
                 Permission::CategoriesManage,
                 Permission::FinanceView,
                 Permission::WithdrawalsApprove,
@@ -64,6 +66,7 @@ enum Role: string
             self::Support => [
                 Permission::AccessSupport,
                 Permission::UsersView,
+                Permission::ContestsView,
                 Permission::TicketsManage,
                 Permission::DisputesMediate,
             ],

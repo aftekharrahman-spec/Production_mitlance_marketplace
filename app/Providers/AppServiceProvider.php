@@ -8,6 +8,8 @@ use App\Listeners\RecordMailDelivery;
 use App\Models\Category;
 use App\Models\CmsPage;
 use App\Models\CmsPost;
+use App\Models\Contest;
+use App\Models\ContestBid;
 use App\Models\ConversationParticipant;
 use App\Models\Gig;
 use App\Models\GigMedia;
@@ -136,6 +138,8 @@ class AppServiceProvider extends ServiceProvider
             GigPackage::class,
             GigMedia::class,
             ProjectJob::class,
+            Contest::class,
+            ContestBid::class,
             SellerProfile::class,
             Review::class,
             Order::class,

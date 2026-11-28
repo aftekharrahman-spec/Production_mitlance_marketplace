@@ -43,3 +43,9 @@ Schedule::command('gigs:recompute-ranking')
     ->withoutOverlapping(25)
     ->onOneServer()
     ->runInBackground();
+
+Schedule::command('contests:close-expired')
+    ->hourly()
+    ->withoutOverlapping(30)
+    ->onOneServer()
+    ->runInBackground();

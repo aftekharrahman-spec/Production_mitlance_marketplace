@@ -17,6 +17,9 @@ enum Permission: string
     // Marketplace moderation
     case GigsModerate = 'gigs.moderate';
     case JobsModerate = 'jobs.moderate';
+    case ContestsView = 'contests.view';
+    case ContestsModerate = 'contests.moderate';
+    case BidcoinsManage = 'bidcoins.manage';
     case CategoriesManage = 'categories.manage';
 
     // Finance

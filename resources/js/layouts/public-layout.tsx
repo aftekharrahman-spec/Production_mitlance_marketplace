@@ -44,6 +44,7 @@ export default function PublicLayout({ children, hideHeaderSearch = false }: Pub
     const navLinks = [
         { label: t('nav.explore_gigs', 'Explore Gigs'), href: route('gigs.index') },
         { label: t('nav.find_work', 'Find Work'), href: route('jobs.index') },
+        { label: t('nav.contests', 'Contests'), href: route('contests.index') },
         { label: t('nav.categories', 'Categories'), href: route('categories.index') },
         { label: t('nav.help', 'Help'), href: route('help.index') },
         {

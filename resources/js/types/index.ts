@@ -175,6 +175,8 @@ export interface User {
     is_staff: boolean;
     active_mode: AccountMode;
     is_seller: boolean;
+    bidcoin_balance?: number;
+    connects_balance?: number;
     locale?: string;
     timezone?: string;
     created_at: string;

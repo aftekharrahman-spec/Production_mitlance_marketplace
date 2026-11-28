@@ -762,6 +762,106 @@ class PlatformSetting extends Model
         return in_array($domain, $blocked, true);
     }
 
+    /**
+     * @return array{
+     *     contests_enabled: bool,
+     *     default_min_bidcoins: int,
+     *     min_prize_cents: int,
+     *     max_prize_cents: int,
+     *     default_duration_days: int,
+     *     max_duration_days: int,
+     *     contest_commission_percent: float,
+     *     refund_bidcoins_on_cancel: bool,
+     *     refund_percent_on_withdraw: int,
+     *     welcome_bidcoins_grant: int
+     * }
+     */
+    public static function contestRules(): array
+    {
+        $configured = self::getValue('contest_rules', []);
+        $merged = array_merge([
+            'contests_enabled' => true,
+            'default_min_bidcoins' => 5,
+            'min_prize_cents' => 2500,
+            'max_prize_cents' => 2500000,
+            'default_duration_days' => 7,
+            'max_duration_days' => 30,
+            'contest_commission_percent' => 15.0,
+            'refund_bidcoins_on_cancel' => true,
+            'refund_percent_on_withdraw' => 50,
+            'welcome_bidcoins_grant' => 25,
+        ], is_array($configured) ? $configured : []);
+
+        return [
+            'contests_enabled' => (bool) $merged['contests_enabled'],
+            'default_min_bidcoins' => max(1, (int) $merged['default_min_bidcoins']),
+            'min_prize_cents' => max(500, (int) $merged['min_prize_cents']),
+            'max_prize_cents' => max(10000, (int) $merged['max_prize_cents']),
+            'default_duration_days' => max(1, min(30, (int) $merged['default_duration_days'])),
+            'max_duration_days' => max(3, min(60, (int) $merged['max_duration_days'])),
+            'contest_commission_percent' => max(0.0, min(40.0, (float) $merged['contest_commission_percent'])),
+            'refund_bidcoins_on_cancel' => (bool) $merged['refund_bidcoins_on_cancel'],
+            'refund_percent_on_withdraw' => max(0, min(100, (int) $merged['refund_percent_on_withdraw'])),
+            'welcome_bidcoins_grant' => max(0, min(1000, (int) $merged['welcome_bidcoins_grant'])),
+        ];
+    }
+
+    /**
+     * @return list<array{key: string, label: string, bidcoins: int, bonus_bidcoins: int, price_cents: int, badge: string|null}>
+     */
+    public static function bidcoinPacks(): array
+    {
+        $configured = self::getValue('bidcoin_packs');
+
+        $defaults = [
+            [
+                'key' => 'starter',
+                'label' => 'Starter Bidcoin Pack',
+                'bidcoins' => 50,
+                'bonus_bidcoins' => 0,
+                'price_cents' => 900,
+                'badge' => null,
+            ],
+            [
+                'key' => 'pro',
+                'label' => 'Pro Competitor Pack',
+                'bidcoins' => 150,
+                'bonus_bidcoins' => 25,
+                'price_cents' => 2400,
+                'badge' => 'Most Popular',
+            ],
+            [
+                'key' => 'agency',
+                'label' => 'Agency Studio Pack',
+                'bidcoins' => 400,
+                'bonus_bidcoins' => 100,
+                'price_cents' => 5500,
+                'badge' => 'Best Value',
+            ],
+        ];
+
+        if (! is_array($configured) || $configured === []) {
+            return $defaults;
+        }
+
+        $packs = [];
+        foreach ($configured as $item) {
+            if (! is_array($item) || empty($item['key']) || empty($item['label'])) {
+                continue;
+            }
+            $packs[] = [
+                'key' => (string) $item['key'],
+                'label' => (string) $item['label'],
+                'bidcoins' => max(1, (int) ($item['bidcoins'] ?? 50)),
+                'bonus_bidcoins' => max(0, (int) ($item['bonus_bidcoins'] ?? 0)),
+                'price_cents' => max(100, (int) ($item['price_cents'] ?? 900)),
+                'badge' => ! empty($item['badge']) ? (string) $item['badge'] : null,
+            ];
+        }
+
+        return $packs !== [] ? $packs : $defaults;
+    }
+
     private static function decryptSecret(string $encrypted): ?string
     {
         try {

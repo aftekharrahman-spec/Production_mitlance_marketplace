@@ -5,6 +5,7 @@ import {
     BellRing,
     BookOpen,
     Briefcase,
+    Coins,
     FileSearch,
     FolderTree,
     Gavel,
@@ -23,6 +24,7 @@ import {
     Sparkles,
     Star,
     Ticket,
+    Trophy,
     UserCog,
     Users,
     Wallet,
@@ -47,6 +49,7 @@ export const buyerNav: NavGroup[] = [
             { title: 'Saved Gigs', url: '/saved', icon: Heart },
             { title: 'Orders', url: '/orders', icon: ShoppingBag },
             { title: 'My Jobs', url: '/jobs/mine', icon: Briefcase },
+            { title: 'My Contests', url: '/contests/mine', icon: Trophy },
             { title: 'Contracts', url: '/contracts', icon: ScrollText },
             { title: 'Disputes', url: '/disputes', icon: Gavel },
             { title: 'Billing', url: '/billing', icon: Wallet },
@@ -76,8 +79,11 @@ export const sellerNav: NavGroup[] = [
             { title: 'Onboarding & KYC', url: '/seller/onboarding', icon: ShieldCheck },
             { title: 'Orders', url: '/seller/orders', icon: ShoppingBag },
             { title: 'Find Work', url: '/jobs', icon: FileSearch },
+            { title: 'Contests', url: '/contests', icon: Trophy },
+            { title: 'My Contest Bids', url: '/seller/contests', icon: Gavel },
             { title: 'Proposals', url: '/seller/proposals', icon: ScrollText },
             { title: 'Contracts', url: '/contracts', icon: Briefcase },
+            { title: 'Bidcoins', url: '/seller/bidcoins', icon: Coins },
             { title: 'Connects', url: '/seller/connects', icon: Sparkles },
         ],
     },
@@ -112,7 +118,10 @@ export const supportNav: NavGroup[] = [
     },
     {
         title: 'Lookup',
-        items: [{ title: 'Users', url: '/support/users', icon: Users }],
+        items: [
+            { title: 'Users', url: '/support/users', icon: Users },
+            { title: 'Contests', url: '/support/contests', icon: Trophy, permission: 'contests.view' },
+        ],
     },
 ];
 
@@ -133,6 +142,7 @@ export const adminNav: NavGroup[] = [
             { title: 'Flagged Messages', url: '/admin/messages/flagged', icon: MessagesSquare, permission: 'gigs.moderate' },
             { title: 'Disputes', url: '/support/disputes', icon: Gavel, permission: 'disputes.resolve' },
             { title: 'Jobs', url: '/admin/jobs', icon: Briefcase, permission: 'jobs.moderate' },
+            { title: 'Contests', url: '/admin/contests', icon: Trophy, permission: 'contests.view' },
             { title: 'Categories', url: '/admin/categories', icon: FolderTree, permission: 'categories.manage' },
         ],
     },
@@ -140,6 +150,7 @@ export const adminNav: NavGroup[] = [
         title: 'Finance',
         items: [
             { title: 'Transactions', url: '/admin/transactions', icon: BadgeDollarSign, permission: 'finance.view' },
+            { title: 'Bidcoin Economy', url: '/admin/bidcoins', icon: Coins, permission: 'contests.view' },
             { title: 'Withdrawals', url: '/admin/withdrawals', icon: Wallet, permission: 'withdrawals.approve' },
         ],
     },

@@ -1,0 +1,162 @@
+import { PaginationBar } from '@/components/jobs/job-badges';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import AppLayout from '@/layouts/app-layout';
+import { type BreadcrumbItem } from '@/types';
+import { type BidcoinPack, type BidcoinTransactionItem, type ContestPagination } from '@/types/contest';
+import { formatMoneyCents } from '@/types/job';
+import { Head, Link, router } from '@inertiajs/react';
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Coins, Sparkles, Trophy } from 'lucide-react';
+
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Bidcoin Wallet', href: '/seller/bidcoins' }];
+
+interface Props {
+    bidcoinBalance: number;
+    packs: BidcoinPack[];
+    transactions: BidcoinTransactionItem[];
+    pagination: ContestPagination;
+}
+
+export default function SellerBidcoinsPage({ bidcoinBalance, packs, transactions, pagination }: Props) {
+    const buyPack = (packKey: string) => {
+        router.post(route('seller.bidcoins.purchase'), { pack_key: packKey });
+    };
+
+    return (
+        <AppLayout breadcrumbs={breadcrumbs} panel="member">
+            <Head title="Bidcoin Wallet & Packs" />
+
+            <div className="flex flex-1 flex-col gap-6 p-6">
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                    <div>
+                        <h1 className="font-display text-2xl font-bold tracking-tight">Bidcoin Wallet &amp; Store</h1>
+                        <p className="text-muted-foreground mt-1 text-sm">
+                            Purchase Bidcoins to compete in buyer-launched Project Contests and boost your application to #1 Top Bid.
+                        </p>
+                    </div>
+                    <div className="flex gap-2">
+                        <Button asChild variant="outline">
+                            <Link href={route('seller.contests.index')}>My Contest Bids</Link>
+                        </Button>
+                        <Button asChild className="bg-brand-600 hover:bg-brand-700 text-white">
+                            <Link href={route('contests.index')}>
+                                <Trophy className="size-4" />
+                                Browse Contests
+                            </Link>
+                        </Button>
+                    </div>
+                </div>
+
+                {/* Balance Banner */}
+                <Card className="border-amber-500/35 bg-amber-500/5">
+                    <CardContent className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
+                        <div className="space-y-1">
+                            <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">Available Bidcoins</p>
+                            <p className="font-display flex items-center gap-2 text-3xl font-extrabold text-amber-600 dark:text-amber-400">
+                                <Coins className="size-7" />
+                                {bidcoinBalance} Bidcoins
+                            </p>
+                        </div>
+                        <p className="text-muted-foreground max-w-md text-xs leading-relaxed">
+                            Stake higher Bidcoins on active contests to earn the Top Bid crown and increase your Top Application score. Cancelled
+                            contests automatically refund your staked Bidcoins.
+                        </p>
+                    </CardContent>
+                </Card>
+
+                {/* Purchasable Packs */}
+                <div className="grid gap-4 md:grid-cols-3">
+                    {packs.map((pack) => {
+                        const total = pack.total_bidcoins ?? pack.bidcoins + pack.bonus_bidcoins;
+                        return (
+                            <Card key={pack.key} className={pack.badge ? 'border-amber-500/45' : ''}>
+                                <CardHeader>
+                                    <div className="flex items-center justify-between gap-2">
+                                        <CardTitle className="text-lg">{pack.label}</CardTitle>
+                                        {pack.badge && <Badge className="bg-amber-500 text-white">{pack.badge}</Badge>}
+                                    </div>
+                                    <CardDescription>
+                                        {pack.bidcoins} Bidcoins
+                                        {pack.bonus_bidcoins > 0 && (
+                                            <span className="ml-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                                                + {pack.bonus_bidcoins} Bonus = {total} BC
+                                            </span>
+                                        )}
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent className="space-y-4">
+                                    <div className="flex items-baseline justify-between">
+                                        <p className="font-display text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                                            {formatMoneyCents(pack.price_cents)}
+                                        </p>
+                                        <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
+                                            <Sparkles className="size-3.5 text-amber-500" />
+                                            Instant credit + invoice
+                                        </span>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        onClick={() => buyPack(pack.key)}
+                                        className="bg-brand-600 hover:bg-brand-700 w-full text-white"
+                                    >
+                                        <CheckCircle2 className="size-4" />
+                                        Buy {total} Bidcoins
+                                    </Button>
+                                </CardContent>
+                            </Card>
+                        );
+                    })}
+                </div>
+
+                {/* Bidcoin Ledger */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-lg">Bidcoin Transaction Ledger</CardTitle>
+                        <CardDescription>Immutable audit history of pack purchases, contest bids, boosts, and automatic refunds.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        {transactions.length > 0 ? (
+                            <div className="divide-y rounded-lg border">
+                                {transactions.map((tx) => {
+                                    const positive = tx.delta >= 0;
+                                    return (
+                                        <div key={tx.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
+                                            <div className="flex items-center gap-3">
+                                                <div
+                                                    className={`flex size-8 items-center justify-center rounded-full ${
+                                                        positive
+                                                            ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
+                                                            : 'bg-amber-500/12 text-amber-600 dark:text-amber-400'
+                                                    }`}
+                                                >
+                                                    {positive ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
+                                                </div>
+                                                <div>
+                                                    <p className="font-medium">{tx.description}</p>
+                                                    <p className="text-muted-foreground text-xs">
+                                                        {tx.type.replaceAll('_', ' ')}
+                                                        {tx.created_at ? ` · ${new Date(tx.created_at).toLocaleString()}` : ''}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div className="text-right">
+                                                <p className={`font-display font-bold ${positive ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>
+                                                    {positive ? `+${tx.delta}` : tx.delta} BC
+                                                </p>
+                                                <p className="text-muted-foreground text-xs">Bal: {tx.balance_after} BC</p>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <p className="text-muted-foreground py-8 text-center text-sm">No Bidcoin activity recorded yet.</p>
+                        )}
+                        <PaginationBar pagination={pagination} />
+                    </CardContent>
+                </Card>
+            </div>
+        </AppLayout>
+    );
+}

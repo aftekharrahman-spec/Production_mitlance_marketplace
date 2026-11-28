@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\CmsPage;
 use App\Models\CmsPost;
+use App\Models\Contest;
 use App\Models\Gig;
 use App\Models\KbArticle;
 use App\Models\PlatformSetting;
@@ -54,6 +55,7 @@ class SitemapController extends Controller
             ['loc' => url('/'), 'lastmod' => $today, 'changefreq' => 'daily', 'priority' => '1.0'],
             ['loc' => route('gigs.index'), 'lastmod' => $today, 'changefreq' => 'hourly', 'priority' => '0.9'],
             ['loc' => route('jobs.index'), 'lastmod' => $today, 'changefreq' => 'hourly', 'priority' => '0.9'],
+            ['loc' => route('contests.index'), 'lastmod' => $today, 'changefreq' => 'hourly', 'priority' => '0.9'],
             ['loc' => route('categories.index'), 'lastmod' => $today, 'changefreq' => 'daily', 'priority' => '0.8'],
             ['loc' => route('help.index'), 'lastmod' => $today, 'changefreq' => 'weekly', 'priority' => '0.7'],
             ['loc' => route('blog.index'), 'lastmod' => $today, 'changefreq' => 'daily', 'priority' => '0.8'],
@@ -158,6 +160,20 @@ class SitemapController extends Controller
                         'loc' => route('jobs.show', ['projectJob' => $job->slug]),
                         'lastmod' => ($job->updated_at ?? now())->toAtomString(),
                         'changefreq' => 'daily',
+                        'priority' => '0.8',
+                    ];
+                });
+
+            Contest::query()
+                ->publiclyBrowseable()
+                ->latest('id')
+                ->limit(500)
+                ->get(['id', 'slug', 'updated_at'])
+                ->each(function (Contest $contest) use (&$entries): void {
+                    $entries[] = [
+                        'loc' => route('contests.show', ['contest' => $contest->slug]),
+                        'lastmod' => ($contest->updated_at ?? now())->toAtomString(),
+                        'changefreq' => 'hourly',
                         'priority' => '0.8',
                     ];
                 });

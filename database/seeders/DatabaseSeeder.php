@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
             KbSeeder::class,
             StarterAccountsSeeder::class,
             StarterGigsSeeder::class,
+            StarterContestsSeeder::class,
         ]);
 
         if (! app()->isProduction()) {

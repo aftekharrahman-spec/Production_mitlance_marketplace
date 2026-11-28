@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\LedgerBucket;
 use App\Enums\LedgerDirection;
 use App\Enums\LedgerEntryType;
+use App\Models\Contest;
 use App\Models\Contract;
 use App\Models\LedgerEntry;
 use App\Models\Order;
@@ -313,6 +314,112 @@ class EscrowLedgerService
             paymentId: $payment->id,
             meta: ['user_id' => $seller->id, 'bundle' => $bundleLabel],
         );
+
+        return $group;
+    }
+
+    public function recordBidcoinPurchase(User $seller, Payment $payment, string $packLabel, int $totalBidcoins): string
+    {
+        $existing = LedgerEntry::query()
+            ->where('payment_id', $payment->id)
+            ->where('entry_type', LedgerEntryType::BidcoinPurchase->value)
+            ->value('transaction_group');
+
+        if (is_string($existing) && $existing !== '') {
+            return $existing;
+        }
+
+        $group = (string) Str::uuid();
+        $clearing = $this->systemWallet(Wallet::SYSTEM_CLEARING);
+        $revenue = $this->systemWallet(Wallet::SYSTEM_REVENUE);
+
+        $this->writeBalancedPair(
+            group: $group,
+            debitWallet: $clearing,
+            debitBucket: LedgerBucket::Clearing,
+            creditWallet: $revenue,
+            creditBucket: LedgerBucket::Revenue,
+            entryType: LedgerEntryType::BidcoinPurchase,
+            amountCents: $payment->amount_cents,
+            description: "Bidcoin pack purchase by @{$seller->username}: {$packLabel} ({$totalBidcoins} Bidcoins)",
+            paymentId: $payment->id,
+            meta: ['user_id' => $seller->id, 'pack' => $packLabel, 'bidcoins' => $totalBidcoins],
+        );
+
+        return $group;
+    }
+
+    public function recordContestPrizeAward(
+        Contest $contest,
+        User $winner,
+        Payment $payment,
+        int $commissionCents,
+    ): string {
+        $existing = LedgerEntry::query()
+            ->where('payment_id', $payment->id)
+            ->where('entry_type', LedgerEntryType::PaymentCapture->value)
+            ->value('transaction_group');
+
+        if (is_string($existing) && $existing !== '') {
+            return $existing;
+        }
+
+        $group = (string) Str::uuid();
+        $clearing = $this->systemWallet(Wallet::SYSTEM_CLEARING);
+        $escrow = $this->systemWallet(Wallet::SYSTEM_ESCROW);
+        $revenue = $this->systemWallet(Wallet::SYSTEM_REVENUE);
+        $winnerWallet = $this->userWallet($winner->id);
+
+        $clearanceDays = PlatformSetting::feeSchedule()['clearance_days'];
+        $availableAt = $clearanceDays <= 0 ? CarbonImmutable::now() : CarbonImmutable::now()->addDays($clearanceDays);
+
+        // 1. Capture buyer prize funding into escrow
+        $this->writeBalancedPair(
+            group: $group,
+            debitWallet: $clearing,
+            debitBucket: LedgerBucket::Clearing,
+            creditWallet: $escrow,
+            creditBucket: LedgerBucket::Escrow,
+            entryType: LedgerEntryType::PaymentCapture,
+            amountCents: $payment->amount_cents,
+            description: "Contest prize funded ({$contest->contest_number}): {$contest->title}",
+            paymentId: $payment->id,
+            meta: ['contest_id' => $contest->id, 'contest_number' => $contest->contest_number],
+        );
+
+        // 2. Release net prize payout to winning seller
+        $sellerNetCents = max(0, $payment->amount_cents - $commissionCents);
+        if ($sellerNetCents > 0) {
+            $this->writeBalancedPair(
+                group: $group,
+                debitWallet: $escrow,
+                debitBucket: LedgerBucket::Escrow,
+                creditWallet: $winnerWallet,
+                creditBucket: LedgerBucket::PendingClearance,
+                entryType: LedgerEntryType::EscrowRelease,
+                amountCents: $sellerNetCents,
+                description: "Contest winner prize payout ({$contest->contest_number}): {$contest->title}",
+                paymentId: $payment->id,
+                availableAt: $availableAt,
+                meta: ['contest_id' => $contest->id, 'winner_id' => $winner->id],
+            );
+        }
+
+        // 3. Record platform contest commission
+        if ($commissionCents > 0) {
+            $this->writeBalancedPair(
+                group: $group,
+                debitWallet: $escrow,
+                debitBucket: LedgerBucket::Escrow,
+                creditWallet: $revenue,
+                creditBucket: LedgerBucket::Revenue,
+                entryType: LedgerEntryType::PlatformFee,
+                amountCents: $commissionCents,
+                description: "Contest commission ({$contest->contest_number})",
+                paymentId: $payment->id,
+                meta: ['contest_id' => $contest->id],
+            );
+        }
 
         return $group;
     }

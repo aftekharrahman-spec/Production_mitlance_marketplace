@@ -3,8 +3,10 @@
 use App\Enums\Permission;
 use App\Enums\Role;
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\BidcoinEconomyController;
 use App\Http\Controllers\Admin\CommunicationsController;
 use App\Http\Controllers\Admin\ContentManagementController;
+use App\Http\Controllers\Admin\ContestModerationController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\DeploymentController;
 use App\Http\Controllers\Admin\FlaggedMessageController;
@@ -18,10 +20,13 @@ use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\Admin\WithdrawalController as AdminWithdrawalController;
 use App\Http\Controllers\Marketplace\AccountModeController;
+use App\Http\Controllers\Marketplace\BidcoinController;
 use App\Http\Controllers\Marketplace\BillingController;
+use App\Http\Controllers\Marketplace\BuyerContestController;
 use App\Http\Controllers\Marketplace\BuyerJobController;
 use App\Http\Controllers\Marketplace\CheckoutController;
 use App\Http\Controllers\Marketplace\ConnectsController;
+use App\Http\Controllers\Marketplace\ContestBidController;
 use App\Http\Controllers\Marketplace\ContractController;
 use App\Http\Controllers\Marketplace\CustomOfferController;
 use App\Http\Controllers\Marketplace\DashboardController;
@@ -38,6 +43,7 @@ use App\Http\Controllers\Marketplace\TicketController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Public\CategoryController;
 use App\Http\Controllers\Public\ContentController;
+use App\Http\Controllers\Public\ContestController as PublicContestController;
 use App\Http\Controllers\Public\CurrencyController;
 use App\Http\Controllers\Public\GigCatalogController;
 use App\Http\Controllers\Public\GigDetailController;
@@ -80,6 +86,9 @@ Route::get('/gigs', [GigCatalogController::class, 'index'])
 Route::get('/jobs', [JobController::class, 'index'])
     ->middleware('throttle:marketplace-browse')
     ->name('jobs.index');
+Route::get('/contests', [PublicContestController::class, 'index'])
+    ->middleware('throttle:marketplace-browse')
+    ->name('contests.index');
 Route::get('/categories', [CategoryController::class, 'index'])
     ->middleware('throttle:marketplace-browse')
     ->name('categories.index');
@@ -204,6 +213,26 @@ Route::middleware(['auth', 'verified', 'member'])->group(function () {
     Route::post('proposals/{proposal}/hire', [ProposalController::class, 'hire'])->name('proposals.hire');
     Route::get('proposals/{proposal}/attachments/{index}', [BuyerJobController::class, 'downloadProposalAttachment'])->name('proposals.attachments.download');
 
+    Route::get('contests/mine', [BuyerContestController::class, 'mine'])->name('contests.mine');
+    Route::get('contests/create', [BuyerContestController::class, 'create'])->name('contests.create');
+    Route::post('contests', [BuyerContestController::class, 'store'])
+        ->middleware('throttle:marketplace-write')
+        ->name('contests.store');
+    Route::get('contests/mine/{contest}', [BuyerContestController::class, 'manage'])->name('contests.mine.show');
+    Route::post('contests/mine/{contest}/bids/{bid}/review', [BuyerContestController::class, 'reviewBid'])->name('contests.bids.review');
+    Route::post('contests/mine/{contest}/bids/{bid}/award', [BuyerContestController::class, 'award'])->name('contests.bids.award');
+    Route::post('contests/mine/{contest}/cancel', [BuyerContestController::class, 'cancel'])->name('contests.cancel');
+
+    Route::post('contests/{contest}/bids', [ContestBidController::class, 'store'])
+        ->middleware(['role:'.Role::Seller->value, 'throttle:marketplace-write'])
+        ->name('contests.bids.store');
+    Route::post('contests/{contest}/bids/{bid}/boost', [ContestBidController::class, 'boost'])
+        ->middleware(['role:'.Role::Seller->value, 'throttle:marketplace-write'])
+        ->name('contests.bids.boost');
+    Route::post('contests/{contest}/bids/{bid}/withdraw', [ContestBidController::class, 'withdraw'])
+        ->middleware('role:'.Role::Seller->value)
+        ->name('contests.bids.withdraw');
+
     Route::get('contracts', [ContractController::class, 'index'])->name('contracts.index');
     Route::get('contracts/{contract}', [ContractController::class, 'show'])->name('contracts.show');
     Route::post('contracts/{contract}/end', [ContractController::class, 'endContract'])->name('contracts.end');
@@ -267,6 +296,12 @@ Route::middleware(['auth', 'verified', 'member'])->group(function () {
             Route::get('proposals', [ProposalController::class, 'sellerIndex'])->name('proposals.index');
             Route::get('connects', [ConnectsController::class, 'index'])->name('connects.index');
             Route::post('connects/purchase', [ConnectsController::class, 'purchase'])->name('connects.purchase');
+
+            Route::get('contests', [ContestBidController::class, 'sellerIndex'])->name('contests.index');
+            Route::get('bidcoins', [BidcoinController::class, 'index'])->name('bidcoins.index');
+            Route::post('bidcoins/purchase', [BidcoinController::class, 'purchase'])
+                ->middleware('throttle:marketplace-write')
+                ->name('bidcoins.purchase');
 
             Route::get('earnings', [EarningsController::class, 'index'])->name('earnings.index');
             Route::post('withdrawals', [EarningsController::class, 'requestWithdrawal'])->name('withdrawals.store');
@@ -364,6 +399,11 @@ Route::middleware(['auth', 'verified', 'permission:'.Permission::AccessSupport->
         Route::get('contracts/{contract}/milestones/{milestone}/files/{index}', [InspectionController::class, 'downloadContractMilestoneFile'])->name('contracts.milestones.download');
 
         Route::get('conversations/{conversation}', [InspectionController::class, 'showConversation'])->name('conversations.show');
+
+        Route::middleware('permission:'.Permission::ContestsView->value)->group(function () {
+            Route::get('contests', [ContestModerationController::class, 'index'])->name('contests.index');
+            Route::get('contests/{contest}', [ContestModerationController::class, 'show'])->name('contests.show');
+        });
     });
 
 /*
@@ -417,6 +457,23 @@ Route::middleware(['auth', 'verified', 'permission:'.Permission::AccessAdmin->va
         Route::middleware('permission:'.Permission::JobsModerate->value)->group(function () {
             Route::get('jobs', [JobModerationController::class, 'index'])->name('jobs.index');
             Route::post('jobs/{projectJob}/moderate', [JobModerationController::class, 'moderate'])->name('jobs.moderate');
+        });
+
+        Route::middleware('permission:'.Permission::ContestsView->value)->group(function () {
+            Route::get('contests', [ContestModerationController::class, 'index'])->name('contests.index');
+            Route::get('contests/{contest}', [ContestModerationController::class, 'show'])->name('contests.show');
+            Route::get('bidcoins', [BidcoinEconomyController::class, 'index'])->name('bidcoins.index');
+        });
+
+        Route::middleware('permission:'.Permission::ContestsModerate->value)->group(function () {
+            Route::post('contests/{contest}/moderate', [ContestModerationController::class, 'moderate'])->name('contests.moderate');
+            Route::post('contests/{contest}/bids/{bid}/disqualify', [ContestModerationController::class, 'disqualifyBid'])->name('contests.bids.disqualify');
+        });
+
+        Route::middleware('permission:'.Permission::BidcoinsManage->value)->group(function () {
+            Route::post('bidcoins/adjust', [BidcoinEconomyController::class, 'adjust'])->name('bidcoins.adjust');
+            Route::put('bidcoins/rules', [BidcoinEconomyController::class, 'updateRules'])->name('bidcoins.rules.update');
+            Route::put('bidcoins/packs', [BidcoinEconomyController::class, 'updatePacks'])->name('bidcoins.packs.update');
         });
 
         Route::middleware('permission:'.Permission::CategoriesManage->value)->group(function () {
@@ -492,6 +549,10 @@ Route::get('/jobs/{projectJob:slug}', [JobController::class, 'show'])
 Route::get('/jobs/{projectJob:slug}/attachments/{index}', [JobController::class, 'downloadAttachment'])
     ->where(['projectJob' => '^(?!mine$|create$)[a-z0-9-]+$', 'index' => '[0-9]+'])
     ->name('jobs.attachments.download');
+
+Route::get('/contests/{contest:slug}', [PublicContestController::class, 'show'])
+    ->where('contest', '^(?!mine$|create$)[a-z0-9-]+$')
+    ->name('contests.show');
 
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';

@@ -73,6 +73,8 @@ class HandleInertiaRequests extends Middleware
                     'is_staff' => $user->is_staff,
                     'active_mode' => $user->active_mode->value,
                     'is_seller' => $user->isSeller(),
+                    'bidcoin_balance' => $user->bidcoin_balance,
+                    'connects_balance' => $user->connects_balance,
                     'locale' => $user->locale,
                     'timezone' => $user->timezone,
                     'created_at' => $user->created_at,

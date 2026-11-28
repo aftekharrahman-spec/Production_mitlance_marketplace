@@ -5,6 +5,8 @@ namespace App\Observers;
 use App\Models\Category;
 use App\Models\CmsPage;
 use App\Models\CmsPost;
+use App\Models\Contest;
+use App\Models\ContestBid;
 use App\Models\Conversation;
 use App\Models\ConversationParticipant;
 use App\Models\Gig;
@@ -49,6 +51,8 @@ class MarketplaceCacheObserver
             $model instanceof GigPackage,
             $model instanceof GigMedia,
             $model instanceof ProjectJob,
+            $model instanceof Contest,
+            $model instanceof ContestBid,
             $model instanceof SellerProfile,
             $model instanceof Review,
             $model instanceof Order => $this->cache->bumpMarketplaceCatalog(),

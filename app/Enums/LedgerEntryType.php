@@ -9,6 +9,7 @@ enum LedgerEntryType: string
     case PlatformFee = 'platform_fee';
     case EscrowRefund = 'escrow_refund';
     case ConnectsPurchase = 'connects_purchase';
+    case BidcoinPurchase = 'bidcoin_purchase';
     case ClearanceSettled = 'clearance_settled';
     case WithdrawalHold = 'withdrawal_hold';
     case WithdrawalPaid = 'withdrawal_paid';
@@ -22,6 +23,7 @@ enum LedgerEntryType: string
             self::PlatformFee => 'Platform Fee & Commission',
             self::EscrowRefund => 'Escrow Refunded to Buyer',
             self::ConnectsPurchase => 'Connects Credit Pack Purchase',
+            self::BidcoinPurchase => 'Bidcoin Pack Purchase',
             self::ClearanceSettled => 'Cleared to Available Balance',
             self::WithdrawalHold => 'Withdrawal Requested (Hold)',
             self::WithdrawalPaid => 'Withdrawal Paid Out',

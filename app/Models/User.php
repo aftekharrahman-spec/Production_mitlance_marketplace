@@ -34,6 +34,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property AccountMode $active_mode
  * @property UserStatus $status
  * @property int $connects_balance
+ * @property int $bidcoin_balance
+ * @property int $connects_balance
  * @property array<string, bool>|null $notification_preferences
  * @property CarbonImmutable|null $last_seen_at
  * @property string|null $google_id
@@ -98,6 +100,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'active_mode' => 'buyer',
         'status' => 'active',
         'connects_balance' => 60,
+        'bidcoin_balance' => 0,
         'notification_preferences' => null,
         'google_id' => null,
         'auth_provider' => 'email',
@@ -119,6 +122,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'terms_accepted_at' => 'datetime',
             'referred_by_user_id' => 'integer',
             'connects_balance' => 'integer',
+            'bidcoin_balance' => 'integer',
             'notification_preferences' => 'array',
             'password' => 'hashed',
             'is_staff' => 'boolean',
@@ -437,6 +441,30 @@ class User extends Authenticatable implements MustVerifyEmail
     public function registrationEvents(): HasMany
     {
         return $this->hasMany(RegistrationEvent::class);
+    }
+
+    /**
+     * @return HasMany<BidcoinTransaction, $this>
+     */
+    public function bidcoinTransactions(): HasMany
+    {
+        return $this->hasMany(BidcoinTransaction::class)->latest('id');
+    }
+
+    /**
+     * @return HasMany<Contest, $this>
+     */
+    public function postedContests(): HasMany
+    {
+        return $this->hasMany(Contest::class, 'buyer_id')->latest('id');
+    }
+
+    /**
+     * @return HasMany<ContestBid, $this>
+     */
+    public function contestBids(): HasMany
+    {
+        return $this->hasMany(ContestBid::class, 'seller_id')->latest('id');
     }
 
     public function isOnline(): bool
