@@ -136,7 +136,7 @@ class OpenRouterClient
             : '';
 
         $modelsToTry = array_values(array_unique(array_filter(
-            [$primary, $fallback],
+            array_map($this->normalizeImageModelSlug(...), [$primary, $fallback]),
             fn (string $m): bool => $m !== '' && $m !== 'built_in_studio',
         )));
 
@@ -289,16 +289,29 @@ class OpenRouterClient
     }
 
     /**
-     * Pure diffusion families on OpenRouter expect ['image'] first; multimodal LLMs expect ['image', 'text'] first.
+     * Automatically map deprecated OpenRouter preview image slugs to their live GA equivalents.
+     */
+    private function normalizeImageModelSlug(string $model): string
+    {
+        $trimmed = trim($model);
+
+        return match ($trimmed) {
+            'google/gemini-2.5-flash-image-preview' => 'google/gemini-2.5-flash-image',
+            default => $trimmed,
+        };
+    }
+
+    /**
+     * Pure image families on OpenRouter expect ['image'] first; multimodal LLMs expect ['image', 'text'] first.
      *
      * @return list<list<string>>
      */
     private function modalityStrategiesFor(string $model): array
     {
         $lower = strtolower($model);
-        $pureDiffusionHints = ['flux', 'riverflow', 'seedream', 'recraft', 'stable-diffusion', 'sdxl', 'ideogram', 'imagen', 'playground'];
+        $pureImageHints = ['flux', 'gpt-image-', 'riverflow', 'seedream', 'recraft', 'stable-diffusion', 'sdxl', 'ideogram', 'imagen', 'playground'];
 
-        foreach ($pureDiffusionHints as $hint) {
+        foreach ($pureImageHints as $hint) {
             if (str_contains($lower, $hint)) {
                 return [['image'], ['image', 'text']];
             }

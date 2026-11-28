@@ -1158,12 +1158,13 @@ class PlatformSetting extends Model
             ],
             'curated_image_models' => [
                 ['id' => 'black-forest-labs/flux.2-klein-4b', 'label' => 'FLUX.2 Klein 4B (~$0.014/img · Lowest Cost, Ultra-Fast · Recommended)'],
-                ['id' => 'openai/gpt-image-2', 'label' => 'OpenAI GPT Image 2 (~$0.006–$0.015/img · Lowest Cost Multimodal)'],
+                ['id' => 'google/gemini-3.1-flash-lite-image', 'label' => 'Google Nano Banana 2 Lite / Gemini 3.1 Flash Lite Image (Ultra-Low Cost)'],
+                ['id' => 'openai/gpt-image-2', 'label' => 'OpenAI GPT Image 2 (Low Cost Commercial Visuals)'],
                 ['id' => 'openai/gpt-5-image-mini', 'label' => 'OpenAI GPT-5 Image Mini (Fast Multimodal Text+Visual)'],
-                ['id' => 'google/gemini-2.5-flash-image', 'label' => 'Google Gemini 2.5 Flash Image (~$0.039/img · Crisp Commercial Art)'],
-                ['id' => 'google/gemini-2.5-flash-image-preview', 'label' => 'Google Gemini 2.5 Flash Image Preview (Multimodal)'],
-                ['id' => 'black-forest-labs/flux.2-flex', 'label' => 'FLUX.2 Flex (~$0.04/img · High-Detail Commercial Visuals)'],
-                ['id' => 'black-forest-labs/flux.2-pro', 'label' => 'FLUX.2 Pro (Flagship Studio Editorial Visuals)'],
+                ['id' => 'google/gemini-2.5-flash-image', 'label' => 'Google Nano Banana / Gemini 2.5 Flash Image (~$0.039/img · Crisp Art)'],
+                ['id' => 'black-forest-labs/flux-3-image-klein', 'label' => 'FLUX 3 Image Klein (Next-Gen Fast Commercial Art)'],
+                ['id' => 'sourceful/riverflow-v2-fast', 'label' => 'Sourceful Riverflow V2 Fast (Low-Latency Creative Art)'],
+                ['id' => 'google/gemini-3.1-flash-image', 'label' => 'Google Nano Banana 2 / Gemini 3.1 Flash Image (High-Detail)'],
                 ['id' => 'built_in_studio', 'label' => 'Emergency Offline GD Template Only (Non-AI · Zero Cost)'],
             ],
         ];
