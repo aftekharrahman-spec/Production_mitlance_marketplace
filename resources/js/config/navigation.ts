@@ -6,6 +6,7 @@ import {
     BookOpen,
     Briefcase,
     Coins,
+    CreditCard,
     FileSearch,
     FolderTree,
     Gavel,
@@ -149,6 +150,7 @@ export const adminNav: NavGroup[] = [
     {
         title: 'Finance',
         items: [
+            { title: 'Stripe & Payments', url: '/admin/payments', icon: CreditCard, permission: 'settings.manage' },
             { title: 'Transactions', url: '/admin/transactions', icon: BadgeDollarSign, permission: 'finance.view' },
             { title: 'Bidcoin Economy', url: '/admin/bidcoins', icon: Coins, permission: 'contests.view' },
             { title: 'Withdrawals', url: '/admin/withdrawals', icon: Wallet, permission: 'withdrawals.approve' },

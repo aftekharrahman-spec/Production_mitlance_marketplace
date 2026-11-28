@@ -7,20 +7,49 @@ import { type BreadcrumbItem } from '@/types';
 import { type BidcoinPack, type BidcoinTransactionItem, type ContestPagination } from '@/types/contest';
 import { formatMoneyCents } from '@/types/job';
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Coins, Sparkles, Trophy } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Coins, CreditCard, ExternalLink, Lock, ShieldCheck, Sparkles, Trophy } from 'lucide-react';
+import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Bidcoin Wallet', href: '/seller/bidcoins' }];
+
+interface PaymentGatewayState {
+    mode: string;
+    is_stripe_active: boolean;
+    is_live_mode: boolean;
+    is_sandbox_allowed: boolean;
+}
 
 interface Props {
     bidcoinBalance: number;
     packs: BidcoinPack[];
     transactions: BidcoinTransactionItem[];
     pagination: ContestPagination;
+    paymentGateway?: PaymentGatewayState;
+    pendingCheckouts?: number;
 }
 
-export default function SellerBidcoinsPage({ bidcoinBalance, packs, transactions, pagination }: Props) {
+export default function SellerBidcoinsPage({
+    bidcoinBalance,
+    packs,
+    transactions,
+    pagination,
+    paymentGateway,
+    pendingCheckouts = 0,
+}: Props) {
+    const [buyingPackKey, setBuyingPackKey] = useState<string | null>(null);
+    const isStripeActive = paymentGateway?.is_stripe_active ?? false;
+    const isLiveMode = paymentGateway?.is_live_mode ?? false;
+
     const buyPack = (packKey: string) => {
-        router.post(route('seller.bidcoins.purchase'), { pack_key: packKey });
+        if (buyingPackKey !== null) return;
+        setBuyingPackKey(packKey);
+        router.post(
+            route('seller.bidcoins.purchase'),
+            { pack_key: packKey },
+            {
+                onFinish: () => setBuyingPackKey(null),
+            },
+        );
     };
 
     return (
@@ -30,7 +59,17 @@ export default function SellerBidcoinsPage({ bidcoinBalance, packs, transactions
             <div className="flex flex-1 flex-col gap-6 p-6">
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div>
-                        <h1 className="font-display text-2xl font-bold tracking-tight">Bidcoin Wallet &amp; Store</h1>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h1 className="font-display text-2xl font-bold tracking-tight">Bidcoin Wallet &amp; Store</h1>
+                            {isStripeActive ? (
+                                <Badge className="gap-1 bg-indigo-600 text-white">
+                                    <Lock className="size-3" />
+                                    {isLiveMode ? 'Stripe Verified Checkout' : 'Stripe Test Checkout'}
+                                </Badge>
+                            ) : (
+                                <Badge variant="secondary">Sandbox Mode</Badge>
+                            )}
+                        </div>
                         <p className="text-muted-foreground mt-1 text-sm">
                             Purchase Bidcoins to compete in buyer-launched Project Contests and boost your application to #1 Top Bid.
                         </p>
@@ -57,11 +96,25 @@ export default function SellerBidcoinsPage({ bidcoinBalance, packs, transactions
                                 <Coins className="size-7" />
                                 {bidcoinBalance} Bidcoins
                             </p>
+                            {pendingCheckouts > 0 && (
+                                <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
+                                    {pendingCheckouts} Stripe Checkout session(s) awaiting payment confirmation.
+                                </p>
+                            )}
                         </div>
-                        <p className="text-muted-foreground max-w-md text-xs leading-relaxed">
-                            Stake higher Bidcoins on active contests to earn the Top Bid crown and increase your Top Application score. Cancelled
-                            contests automatically refund your staked Bidcoins.
-                        </p>
+                        <div className="max-w-md space-y-1.5 text-xs leading-relaxed">
+                            <p className="text-muted-foreground">
+                                Stake higher Bidcoins on active contests to earn the Top Bid crown and increase your Top Application score. Cancelled
+                                contests automatically refund your staked Bidcoins.
+                            </p>
+                            {isStripeActive && (
+                                <p className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-300">
+                                    <ShieldCheck className="size-3.5 shrink-0" />
+                                    Payments open Stripe’s official hosted checkout page. Bidcoins are credited automatically after Stripe verifies
+                                    payment.
+                                </p>
+                            )}
+                        </div>
                     </CardContent>
                 </Card>
 
@@ -69,6 +122,7 @@ export default function SellerBidcoinsPage({ bidcoinBalance, packs, transactions
                 <div className="grid gap-4 md:grid-cols-3">
                     {packs.map((pack) => {
                         const total = pack.total_bidcoins ?? pack.bidcoins + pack.bonus_bidcoins;
+                        const loading = buyingPackKey === pack.key;
                         return (
                             <Card key={pack.key} className={pack.badge ? 'border-amber-500/45' : ''}>
                                 <CardHeader>
@@ -91,17 +145,38 @@ export default function SellerBidcoinsPage({ bidcoinBalance, packs, transactions
                                             {formatMoneyCents(pack.price_cents)}
                                         </p>
                                         <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
-                                            <Sparkles className="size-3.5 text-amber-500" />
-                                            Instant credit + invoice
+                                            {isStripeActive ? (
+                                                <>
+                                                    <CreditCard className="size-3.5 text-indigo-500" />
+                                                    Stripe Verified + Invoice
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Sparkles className="size-3.5 text-amber-500" />
+                                                    Sandbox credit + invoice
+                                                </>
+                                            )}
                                         </span>
                                     </div>
                                     <Button
                                         type="button"
+                                        disabled={buyingPackKey !== null}
                                         onClick={() => buyPack(pack.key)}
                                         className="bg-brand-600 hover:bg-brand-700 w-full text-white"
                                     >
-                                        <CheckCircle2 className="size-4" />
-                                        Buy {total} Bidcoins
+                                        {isStripeActive ? (
+                                            <>
+                                                <ExternalLink className="size-4" />
+                                                {loading
+                                                    ? 'Opening Stripe Checkout...'
+                                                    : `Pay ${formatMoneyCents(pack.price_cents)} via Stripe`}
+                                            </>
+                                        ) : (
+                                            <>
+                                                <CheckCircle2 className="size-4" />
+                                                {loading ? 'Processing...' : `Buy ${total} Bidcoins`}
+                                            </>
+                                        )}
                                     </Button>
                                 </CardContent>
                             </Card>

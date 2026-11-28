@@ -862,6 +862,168 @@ class PlatformSetting extends Model
         return $packs !== [] ? $packs : $defaults;
     }
 
+    /**
+     * Super Admin encrypted Stripe payment gateway & Connect payout configuration.
+     *
+     * @return array{
+     *     mode: string,
+     *     publishable_key: string|null,
+     *     secret_key_encrypted: string|null,
+     *     webhook_secret_encrypted: string|null,
+     *     statement_descriptor: string,
+     *     connect_payouts_enabled: bool,
+     *     connect_default_country: string,
+     *     last_verified_at: string|null,
+     *     last_verified_account_id: string|null
+     * }
+     */
+    public static function stripeSettings(): array
+    {
+        $configured = self::getValue('stripe_settings', []);
+        $cfg = is_array($configured) ? $configured : [];
+
+        $rawMode = is_string($cfg['mode'] ?? null) ? trim($cfg['mode']) : '';
+        $mode = in_array($rawMode, ['sandbox', 'stripe_test', 'stripe_live'], true) ? $rawMode : 'sandbox';
+
+        $publishable = is_string($cfg['publishable_key'] ?? null) && trim($cfg['publishable_key']) !== ''
+            ? trim($cfg['publishable_key'])
+            : (is_string(config('services.stripe.key')) && trim((string) config('services.stripe.key')) !== ''
+                ? trim((string) config('services.stripe.key'))
+                : null);
+
+        $secretEnc = is_string($cfg['secret_key_encrypted'] ?? null) && trim($cfg['secret_key_encrypted']) !== ''
+            ? trim($cfg['secret_key_encrypted'])
+            : null;
+
+        $webhookEnc = is_string($cfg['webhook_secret_encrypted'] ?? null) && trim($cfg['webhook_secret_encrypted']) !== ''
+            ? trim($cfg['webhook_secret_encrypted'])
+            : null;
+
+        $rawDescriptor = is_string($cfg['statement_descriptor'] ?? null) ? trim($cfg['statement_descriptor']) : '';
+        $cleanDescriptor = strtoupper(preg_replace('/[^A-Za-z0-9 ]/', '', $rawDescriptor) ?? '');
+        $descriptor = $cleanDescriptor !== '' ? substr($cleanDescriptor, 0, 22) : 'MITLANCE';
+
+        $country = is_string($cfg['connect_default_country'] ?? null) && preg_match('/^[A-Za-z]{2}$/', trim($cfg['connect_default_country']))
+            ? strtoupper(trim($cfg['connect_default_country']))
+            : 'US';
+
+        return [
+            'mode' => $mode,
+            'publishable_key' => $publishable,
+            'secret_key_encrypted' => $secretEnc,
+            'webhook_secret_encrypted' => $webhookEnc,
+            'statement_descriptor' => $descriptor,
+            'connect_payouts_enabled' => (bool) ($cfg['connect_payouts_enabled'] ?? false),
+            'connect_default_country' => $country,
+            'last_verified_at' => is_string($cfg['last_verified_at'] ?? null) && trim($cfg['last_verified_at']) !== ''
+                ? trim($cfg['last_verified_at'])
+                : null,
+            'last_verified_account_id' => is_string($cfg['last_verified_account_id'] ?? null) && trim($cfg['last_verified_account_id']) !== ''
+                ? trim($cfg['last_verified_account_id'])
+                : null,
+        ];
+    }
+
+    public static function decryptedStripeSecret(): ?string
+    {
+        $encrypted = self::stripeSettings()['secret_key_encrypted'];
+        if ($encrypted !== null) {
+            return self::decryptSecret($encrypted);
+        }
+
+        $envSecret = config('services.stripe.secret');
+
+        return is_string($envSecret) && trim($envSecret) !== '' ? trim($envSecret) : null;
+    }
+
+    public static function decryptedStripeWebhookSecret(): ?string
+    {
+        $encrypted = self::stripeSettings()['webhook_secret_encrypted'];
+        if ($encrypted !== null) {
+            return self::decryptSecret($encrypted);
+        }
+
+        $envWebhook = config('services.stripe.webhook_secret');
+
+        return is_string($envWebhook) && trim($envWebhook) !== '' ? trim($envWebhook) : null;
+    }
+
+    /**
+     * Sanitized view of Stripe configuration safe for Inertia props (NEVER exposes plaintext or ciphertext secrets).
+     *
+     * @return array{
+     *     mode: string,
+     *     publishable_key: string|null,
+     *     has_secret_key: bool,
+     *     secret_key_masked: string|null,
+     *     has_webhook_secret: bool,
+     *     webhook_secret_masked: string|null,
+     *     statement_descriptor: string,
+     *     connect_payouts_enabled: bool,
+     *     connect_default_country: string,
+     *     last_verified_at: string|null,
+     *     last_verified_account_id: string|null,
+     *     is_stripe_active: bool,
+     *     is_live_mode: bool,
+     *     is_connect_ready: bool,
+     *     using_env_secret_fallback: bool
+     * }
+     */
+    public static function safeStripeSettings(): array
+    {
+        $raw = self::stripeSettings();
+        $dbSecret = $raw['secret_key_encrypted'] !== null ? self::decryptSecret($raw['secret_key_encrypted']) : null;
+        $envSecret = is_string(config('services.stripe.secret')) && trim((string) config('services.stripe.secret')) !== ''
+            ? trim((string) config('services.stripe.secret'))
+            : null;
+        $effectiveSecret = $dbSecret ?? $envSecret;
+
+        $dbWebhook = $raw['webhook_secret_encrypted'] !== null ? self::decryptSecret($raw['webhook_secret_encrypted']) : null;
+        $envWebhook = is_string(config('services.stripe.webhook_secret')) && trim((string) config('services.stripe.webhook_secret')) !== ''
+            ? trim((string) config('services.stripe.webhook_secret'))
+            : null;
+        $effectiveWebhook = $dbWebhook ?? $envWebhook;
+
+        $envDriver = (string) config('services.stripe.driver', 'sandbox');
+        $isStripeActive = ($raw['mode'] !== 'sandbox' && $effectiveSecret !== null)
+            || ($raw['mode'] === 'sandbox' && $envDriver === 'stripe' && $effectiveSecret !== null);
+        $isLiveMode = $isStripeActive && ($raw['mode'] === 'stripe_live' || str_starts_with((string) $effectiveSecret, 'sk_live_'));
+
+        return [
+            'mode' => $raw['mode'],
+            'publishable_key' => $raw['publishable_key'],
+            'has_secret_key' => $effectiveSecret !== null,
+            'secret_key_masked' => self::maskSecretKey($effectiveSecret),
+            'has_webhook_secret' => $effectiveWebhook !== null,
+            'webhook_secret_masked' => self::maskSecretKey($effectiveWebhook),
+            'statement_descriptor' => $raw['statement_descriptor'],
+            'connect_payouts_enabled' => $raw['connect_payouts_enabled'],
+            'connect_default_country' => $raw['connect_default_country'],
+            'last_verified_at' => $raw['last_verified_at'],
+            'last_verified_account_id' => $raw['last_verified_account_id'],
+            'is_stripe_active' => $isStripeActive,
+            'is_live_mode' => $isLiveMode,
+            'is_connect_ready' => $isStripeActive && $raw['connect_payouts_enabled'],
+            'using_env_secret_fallback' => $dbSecret === null && $envSecret !== null,
+        ];
+    }
+
+    public static function maskSecretKey(?string $secret): ?string
+    {
+        if ($secret === null || $secret === '') {
+            return null;
+        }
+
+        if (strlen($secret) <= 12) {
+            return str_repeat('•', strlen($secret));
+        }
+
+        $prefix = substr($secret, 0, 8);
+        $suffix = substr($secret, -4);
+
+        return "{$prefix}••••••••{$suffix}";
+    }
+
     private static function decryptSecret(string $encrypted): ?string
     {
         try {

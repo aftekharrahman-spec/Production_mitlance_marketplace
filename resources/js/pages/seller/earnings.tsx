@@ -19,6 +19,7 @@ import {
     CheckCircle2,
     Clock,
     CreditCard,
+    ExternalLink,
     Plus,
     ShieldCheck,
     Trash2,
@@ -110,6 +111,7 @@ export default function SellerEarnings({
     balances,
     withdrawalRules,
     kycApproved,
+    stripeConnect,
     clearanceSchedule,
     payoutMethods,
     withdrawals,
@@ -119,6 +121,13 @@ export default function SellerEarnings({
     balances: Balances;
     withdrawalRules: WithdrawalRules;
     kycApproved: boolean;
+    stripeConnect?: {
+        enabled: boolean;
+        is_live: boolean;
+        has_account: boolean;
+        is_verified: boolean;
+        masked_account: string | null;
+    };
     clearanceSchedule: ClearanceItem[];
     payoutMethods: PayoutMethodRow[];
     withdrawals: WithdrawalRow[];
@@ -127,6 +136,13 @@ export default function SellerEarnings({
 }) {
     const { isBaseUsd, formatUsd, formatDisplayMoney } = useCurrency();
     const [showNewMethodForm, setShowNewMethodForm] = useState(payoutMethods.length === 0);
+    const [connectingStripe, setConnectingStripe] = useState(false);
+
+    const launchStripeConnect = () => {
+        if (connectingStripe) return;
+        setConnectingStripe(true);
+        router.post(route('seller.payout-methods.stripe.connect'), {}, { onFinish: () => setConnectingStripe(false) });
+    };
 
     const defaultMethod = payoutMethods.find((m) => m.is_default) ?? payoutMethods[0];
 
@@ -342,12 +358,57 @@ export default function SellerEarnings({
                                 </Button>
                             </CardHeader>
                             <CardContent className="space-y-3">
+                                {stripeConnect?.enabled && (
+                                    <div className="rounded-xl border border-indigo-500/35 bg-indigo-500/8 p-3.5 text-xs">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <span className="font-semibold text-indigo-700 dark:text-indigo-300">
+                                                Official Stripe Connect Express
+                                            </span>
+                                            {stripeConnect.is_verified ? (
+                                                <Badge className="bg-emerald-600 text-white">Verified Payouts</Badge>
+                                            ) : stripeConnect.has_account ? (
+                                                <Badge variant="outline" className="border-amber-500/40 text-amber-700 dark:text-amber-300">
+                                                    Onboarding Incomplete
+                                                </Badge>
+                                            ) : (
+                                                <Badge variant="outline">Recommended</Badge>
+                                            )}
+                                        </div>
+                                        <p className="text-muted-foreground mt-1 leading-relaxed">
+                                            {stripeConnect.is_verified
+                                                ? `Your Stripe Express account (${stripeConnect.masked_account}) is verified for automatic transfers on approved withdrawals.`
+                                                : 'Connect your bank or debit account directly via Stripe’s official hosted onboarding for fast automated payouts.'}
+                                        </p>
+                                        {!stripeConnect.is_verified && (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                disabled={connectingStripe}
+                                                onClick={launchStripeConnect}
+                                                className="mt-2.5 w-full bg-indigo-600 text-white hover:bg-indigo-700"
+                                            >
+                                                <ExternalLink className="size-3.5" />
+                                                {connectingStripe
+                                                    ? 'Redirecting to Stripe...'
+                                                    : stripeConnect.has_account
+                                                      ? 'Complete Stripe Express Onboarding'
+                                                      : 'Connect with Stripe Express'}
+                                            </Button>
+                                        )}
+                                    </div>
+                                )}
+
                                 {payoutMethods.map((pm) => (
                                     <div key={pm.id} className="flex items-center justify-between gap-3 rounded-lg border p-3 text-xs">
                                         <div className="min-w-0">
-                                            <div className="flex items-center gap-2">
+                                            <div className="flex flex-wrap items-center gap-2">
                                                 <span className="truncate font-semibold">{pm.label}</span>
                                                 {pm.is_default && <Badge variant="secondary">Default</Badge>}
+                                                {pm.is_verified && (
+                                                    <Badge variant="outline" className="border-emerald-500/40 text-emerald-600 dark:text-emerald-400">
+                                                        Verified
+                                                    </Badge>
+                                                )}
                                             </div>
                                             <p className="text-muted-foreground mt-0.5">
                                                 {pm.type_label} · <span className="font-mono">{pm.masked_account}</span>

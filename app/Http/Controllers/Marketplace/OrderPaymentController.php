@@ -3,21 +3,25 @@
 namespace App\Http\Controllers\Marketplace;
 
 use App\Actions\Orders\CaptureOrderPaymentAction;
+use App\Actions\Payments\FulfillVerifiedPaymentAction;
 use App\Enums\GigMediaType;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Services\Payments\PaymentGatewayManager;
+use App\Services\Payments\StripePaymentGateway;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class OrderPaymentController extends Controller
 {
-    public function show(Order $order): Response
+    public function show(Order $order, PaymentGatewayManager $gateways): Response
     {
         Gate::authorize('pay', $order);
 
@@ -32,6 +36,7 @@ class OrderPaymentController extends Controller
         $latestPayment = $order->latestPayment;
 
         return Inertia::render('orders/pay', [
+            'sandboxAllowed' => $gateways->isSandboxAllowed(),
             'order' => [
                 'id' => $order->id,
                 'order_number' => $order->order_number,
@@ -54,9 +59,16 @@ class OrderPaymentController extends Controller
         ]);
     }
 
-    public function confirmSandbox(Request $request, Order $order, CaptureOrderPaymentAction $capture): RedirectResponse
-    {
+    public function confirmSandbox(
+        Request $request,
+        Order $order,
+        CaptureOrderPaymentAction $capture,
+        PaymentGatewayManager $gateways,
+    ): RedirectResponse {
         Gate::authorize('pay', $order);
+
+        // Security invariant: NEVER allow sandbox confirmation when live/test Stripe is active
+        abort_unless($gateways->isSandboxAllowed(), 403, 'Sandbox confirmation is disabled while Stripe is active.');
 
         /** @var Payment|null $payment */
         $payment = $order->latestPayment;
@@ -82,18 +94,62 @@ class OrderPaymentController extends Controller
         return redirect()->route('orders.show', $updated)->with('success', $flash);
     }
 
-    public function returnFromGateway(Order $order): RedirectResponse
-    {
+    public function returnFromGateway(
+        Request $request,
+        Order $order,
+        StripePaymentGateway $stripe,
+        FulfillVerifiedPaymentAction $fulfill,
+    ): RedirectResponse {
         Gate::authorize('view', $order);
+
+        $sessionId = trim((string) $request->query('session_id', ''));
+        /** @var Payment|null $payment */
+        $payment = $order->latestPayment;
+
+        if ($order->status === OrderStatus::PendingPayment && $sessionId !== '' && $payment && $payment->gateway === 'stripe') {
+            try {
+                $session = $stripe->retrieveCheckoutSession($sessionId);
+                if (($session['payment_status'] ?? null) === 'paid') {
+                    /** @var array<string, mixed> $meta */
+                    $meta = is_array($session['metadata'] ?? null) ? $session['metadata'] : [];
+                    $metaOrderId = isset($meta['order_id']) ? (int) $meta['order_id'] : (int) ($session['client_reference_id'] ?? 0);
+
+                    if ($metaOrderId === $order->id || $payment->provider_session_id === $sessionId) {
+                        $rawIntent = $session['payment_intent'] ?? null;
+                        $providerPaymentId = is_array($rawIntent)
+                            ? (string) ($rawIntent['id'] ?? $sessionId)
+                            : (string) ($rawIntent ?: $sessionId);
+
+                        $verifiedAmount = is_numeric($session['amount_total'] ?? null) ? (int) $session['amount_total'] : -1;
+                        $verifiedCurrency = is_string($session['currency'] ?? null) ? (string) $session['currency'] : '';
+
+                        $fulfill->execute(
+                            payment: $payment,
+                            providerPaymentId: $providerPaymentId,
+                            verifiedAmountCents: $verifiedAmount,
+                            verifiedCurrency: $verifiedCurrency,
+                            verificationPayload: [
+                                'source' => 'stripe_order_return_verify',
+                                'session_id' => $sessionId,
+                            ],
+                        );
+
+                        $order->refresh();
+                    }
+                }
+            } catch (Throwable) {
+                // Fall through cleanly so the webhook can still complete confirmation if Stripe API was transiently unreachable
+            }
+        }
 
         if ($order->status === OrderStatus::PendingPayment) {
             return redirect()
                 ->route('orders.show', $order)
-                ->with('info', __('Your payment is being confirmed by the gateway webhook. Refresh shortly if needed.'));
+                ->with('info', __('Your payment is being confirmed by the Stripe webhook. Refresh shortly if needed.'));
         }
 
         return redirect()
             ->route('orders.show', $order)
-            ->with('success', __('Payment confirmed and protected by Hirely Escrow.'));
+            ->with('success', __('Payment verified and protected by Mitlance Escrow.'));
     }
 }

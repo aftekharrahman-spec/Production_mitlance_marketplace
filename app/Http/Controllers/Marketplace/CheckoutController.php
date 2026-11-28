@@ -107,12 +107,16 @@ class CheckoutController extends Controller
             'initialExtraIds' => $validExtraIds,
             'feeSchedule' => PlatformSetting::feeSchedule(),
             'stripeConfigured' => $gateways->isStripeConfigured(),
+            'paymentGateway' => $gateways->publicState(),
             'sampleBreakdown' => $calculator->calculate($selectedPackage->price_cents, 0, $selectedPackage->delivery_days),
         ]);
     }
 
-    public function store(Request $request, CreateOrderAction $createOrder): HttpResponse|RedirectResponse
-    {
+    public function store(
+        Request $request,
+        CreateOrderAction $createOrder,
+        PaymentGatewayManager $gateways,
+    ): HttpResponse|RedirectResponse {
         $data = $request->validate([
             'gig_id' => ['required', 'integer', 'exists:gigs,id'],
             'tier' => ['required', Rule::enum(GigPackageTier::class)],
@@ -120,6 +124,11 @@ class CheckoutController extends Controller
             'extra_ids.*' => ['integer', 'distinct'],
             'gateway' => ['nullable', Rule::in(['sandbox', 'stripe'])],
         ]);
+
+        // Security invariant: block any attempt to force sandbox checkout when Stripe is active
+        if (! $gateways->isSandboxAllowed() && ($data['gateway'] ?? null) === 'sandbox') {
+            abort(403, 'Sandbox checkout is disabled while Stripe payment gateway is active.');
+        }
 
         /** @var User $buyer */
         $buyer = $request->user();

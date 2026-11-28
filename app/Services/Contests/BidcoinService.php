@@ -151,6 +151,44 @@ class BidcoinService
     }
 
     /**
+     * Create a Pending Payment with a server-authoritative Bidcoin pack price snapshot
+     * prior to redirecting the seller to Stripe Hosted Checkout.
+     * Zero Bidcoins are credited until Stripe verifies payment completion.
+     *
+     * @return array{payment: Payment, pack: array{key: string, label: string, bidcoins: int, bonus_bidcoins: int, total_bidcoins: int, price_cents: int, badge: string|null}}
+     */
+    public function createPendingStripePackPayment(User $seller, string $packKey): array
+    {
+        $pack = $this->findPack($packKey);
+        if ($pack === null) {
+            throw ValidationException::withMessages(['pack_key' => __('Invalid Bidcoin pack selected.')]);
+        }
+
+        /** @var Payment $payment */
+        $payment = Payment::query()->create([
+            'order_id' => null,
+            'purpose' => 'bidcoins',
+            'buyer_id' => $seller->id,
+            'gateway' => 'stripe',
+            'idempotency_key' => 'bdc_'.$seller->id.'_'.Str::uuid()->toString(),
+            'amount_cents' => $pack['price_cents'],
+            'currency' => 'USD',
+            'status' => PaymentStatus::Pending,
+            'payload' => [
+                'pack_key' => $pack['key'],
+                'pack' => $pack,
+            ],
+        ]);
+
+        return [
+            'payment' => $payment,
+            'pack' => $pack,
+        ];
+    }
+
+    /**
+     * Sandbox-only immediate pack credit (strictly gated behind PaymentGatewayManager::isSandboxAllowed()).
+     *
      * @return array{payment: Payment, transaction: BidcoinTransaction, total_bidcoins: int}
      */
     public function purchasePack(User $seller, string $packKey): array

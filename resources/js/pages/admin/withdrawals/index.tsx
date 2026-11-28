@@ -28,6 +28,8 @@ interface AdminWithdrawalRow {
         label: string;
         masked_account: string;
     };
+    payout_method_verified?: boolean;
+    can_auto_stripe_transfer?: boolean;
     seller_note: string | null;
     admin_note: string | null;
     provider_reference: string | null;
@@ -58,11 +60,15 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 export default function AdminWithdrawalsIndex({
     statusFilter,
+    stripeConnectPayoutsEnabled = false,
+    stripeLiveMode = false,
     summary,
     withdrawals,
     pagination,
 }: {
     statusFilter: string;
+    stripeConnectPayoutsEnabled?: boolean;
+    stripeLiveMode?: boolean;
     summary: { pending_count: number; pending_cents: number; paid_count: number; paid_cents: number };
     withdrawals: AdminWithdrawalRow[];
     pagination: PaginationMeta;
@@ -192,6 +198,11 @@ export default function AdminWithdrawalsIndex({
                                                         className={WITHDRAWAL_TONES[w.status]}
                                                     />
                                                     <Badge variant="outline">{w.payout_method.type_label}</Badge>
+                                                    {w.can_auto_stripe_transfer && (
+                                                        <Badge className="bg-indigo-600 text-white">
+                                                            Auto Stripe Transfer ({stripeLiveMode ? 'LIVE' : 'TEST'})
+                                                        </Badge>
+                                                    )}
                                                 </div>
                                                 <p className="text-sm font-semibold">
                                                     {w.seller.name}{' '}
@@ -242,9 +253,20 @@ export default function AdminWithdrawalsIndex({
                                         {activeAction?.id === w.id && activeAction.type === 'approve' && (
                                             <div className="space-y-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3.5 text-xs">
                                                 <p className="font-semibold">Confirm Payout Remittance ({w.withdrawal_number})</p>
+                                                {w.can_auto_stripe_transfer && stripeConnectPayoutsEnabled && (
+                                                    <p className="rounded-md border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-indigo-800 dark:text-indigo-200">
+                                                        Stripe Connect Auto-Transfer ready: Leave transfer reference empty to automatically execute a
+                                                        real Stripe Transfer (<code className="font-mono">tr_...</code>) to this seller’s verified
+                                                        Express account.
+                                                    </p>
+                                                )}
                                                 <div className="grid gap-3 sm:grid-cols-2">
                                                     <Input
-                                                        placeholder="Provider transfer ref (optional, auto-generated if empty)"
+                                                        placeholder={
+                                                            w.can_auto_stripe_transfer
+                                                                ? 'Leave blank for automatic Stripe Transfer (tr_...)'
+                                                                : 'Provider transfer ref (optional, auto-generated if empty)'
+                                                        }
                                                         value={providerRef}
                                                         onChange={(e) => setProviderRef(e.target.value)}
                                                     />

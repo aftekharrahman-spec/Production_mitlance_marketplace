@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\JobModerationController;
 use App\Http\Controllers\Admin\KycModerationController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StaffManagementController;
+use App\Http\Controllers\Admin\StripeGatewayController;
 use App\Http\Controllers\Admin\TaxonomyController;
 use App\Http\Controllers\Admin\TransactionController;
 use App\Http\Controllers\Admin\UserManagementController;
@@ -38,6 +39,7 @@ use App\Http\Controllers\Marketplace\OrderWorkflowController;
 use App\Http\Controllers\Marketplace\ProposalController;
 use App\Http\Controllers\Marketplace\ReviewController;
 use App\Http\Controllers\Marketplace\SavedGigController;
+use App\Http\Controllers\Marketplace\StripeCheckoutReturnController;
 use App\Http\Controllers\Marketplace\SupportChatController;
 use App\Http\Controllers\Marketplace\TicketController;
 use App\Http\Controllers\NotificationController;
@@ -187,6 +189,9 @@ Route::middleware(['auth', 'verified', 'member'])->group(function () {
     Route::get('orders/{order}/pay/return', [OrderPaymentController::class, 'returnFromGateway'])->name('orders.pay.return');
     Route::post('orders/{order}/cancel-unpaid', [OrderController::class, 'cancelUnpaid'])->name('orders.cancel-unpaid');
 
+    Route::get('payments/stripe/return', [StripeCheckoutReturnController::class, 'handleReturn'])->name('payments.stripe.return');
+    Route::get('payments/stripe/cancel', [StripeCheckoutReturnController::class, 'handleCancel'])->name('payments.stripe.cancel');
+
     Route::post('orders/{order}/requirements', [OrderWorkflowController::class, 'submitRequirements'])->name('orders.requirements.store');
     Route::post('orders/{order}/deliver', [OrderWorkflowController::class, 'deliver'])->name('orders.deliver');
     Route::post('orders/{order}/accept', [OrderWorkflowController::class, 'accept'])->name('orders.accept');
@@ -307,6 +312,9 @@ Route::middleware(['auth', 'verified', 'member'])->group(function () {
             Route::post('withdrawals', [EarningsController::class, 'requestWithdrawal'])->name('withdrawals.store');
             Route::post('withdrawals/{withdrawal}/cancel', [EarningsController::class, 'cancelWithdrawal'])->name('withdrawals.cancel');
             Route::post('payout-methods', [EarningsController::class, 'storePayoutMethod'])->name('payout-methods.store');
+            Route::post('payout-methods/stripe/connect', [EarningsController::class, 'connectStripeExpress'])->name('payout-methods.stripe.connect');
+            Route::get('payout-methods/stripe/refresh', [EarningsController::class, 'connectStripeExpress'])->name('payout-methods.stripe.refresh');
+            Route::get('payout-methods/stripe/return', [EarningsController::class, 'stripeConnectReturn'])->name('payout-methods.stripe.return');
             Route::post('payout-methods/{payoutMethod}/default', [EarningsController::class, 'setDefaultPayoutMethod'])->name('payout-methods.default');
             Route::delete('payout-methods/{payoutMethod}', [EarningsController::class, 'destroyPayoutMethod'])->name('payout-methods.destroy');
 
@@ -500,6 +508,10 @@ Route::middleware(['auth', 'verified', 'permission:'.Permission::AccessAdmin->va
         });
 
         Route::middleware('permission:'.Permission::SettingsManage->value)->group(function () {
+            Route::get('payments', [StripeGatewayController::class, 'index'])->name('payments.index');
+            Route::put('payments/stripe', [StripeGatewayController::class, 'update'])->name('payments.stripe.update');
+            Route::post('payments/stripe/test', [StripeGatewayController::class, 'testConnection'])->name('payments.stripe.test');
+
             Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
             Route::put('settings/{group}', [SettingsController::class, 'updateGroup'])->name('settings.update');
             Route::post('currencies', [SettingsController::class, 'storeCurrency'])->name('currencies.store');

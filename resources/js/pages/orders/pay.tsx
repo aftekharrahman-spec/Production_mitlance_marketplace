@@ -8,6 +8,7 @@ import { CheckCircle2, CreditCard, Lock, ShieldCheck, XCircle } from 'lucide-rea
 import { useState } from 'react';
 
 interface Props {
+    sandboxAllowed?: boolean;
     order: {
         id: number;
         order_number: string;
@@ -30,7 +31,7 @@ function money(cents: number): string {
     return `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-export default function OrderPay({ order }: Props) {
+export default function OrderPay({ order, sandboxAllowed = true }: Props) {
     const [processing, setProcessing] = useState(false);
 
     const confirmSandboxPayment = () => {
@@ -118,15 +119,17 @@ export default function OrderPay({ order }: Props) {
                                 <Button type="button" variant="outline" disabled={processing} onClick={cancelUnpaid}>
                                     <XCircle className="size-4" /> Cancel Unpaid Order
                                 </Button>
-                                <Button
-                                    type="button"
-                                    disabled={processing}
-                                    onClick={confirmSandboxPayment}
-                                    className="bg-brand-600 hover:bg-brand-700 text-white"
-                                >
-                                    <CheckCircle2 className="size-4" />
-                                    {processing ? 'Capturing into Escrow...' : `Pay ${money(order.total_cents)} & Fund Escrow`}
-                                </Button>
+                                {sandboxAllowed && order.gateway === 'sandbox' && (
+                                    <Button
+                                        type="button"
+                                        disabled={processing}
+                                        onClick={confirmSandboxPayment}
+                                        className="bg-brand-600 hover:bg-brand-700 text-white"
+                                    >
+                                        <CheckCircle2 className="size-4" />
+                                        {processing ? 'Capturing into Escrow...' : `Pay ${money(order.total_cents)} & Fund Escrow`}
+                                    </Button>
+                                )}
                             </div>
                         </CardContent>
                     </Card>

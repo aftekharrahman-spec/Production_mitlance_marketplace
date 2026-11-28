@@ -61,17 +61,26 @@ interface Props {
     initialExtraIds: number[];
     feeSchedule: FeeSchedule;
     stripeConfigured: boolean;
+    paymentGateway?: {
+        mode: string;
+        is_stripe_active: boolean;
+        is_live_mode: boolean;
+        is_sandbox_allowed: boolean;
+    };
 }
 
 function formatMoney(cents: number): string {
     return `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-export default function OrderCheckout({ gig, initialTier, initialExtraIds, feeSchedule, stripeConfigured }: Props) {
+export default function OrderCheckout({ gig, initialTier, initialExtraIds, feeSchedule, stripeConfigured, paymentGateway }: Props) {
     const getInitials = useInitials();
+    const sandboxAllowed = paymentGateway?.is_sandbox_allowed ?? true;
     const [selectedTier, setSelectedTier] = useState<PackageTier>(initialTier);
     const [selectedExtraIds, setSelectedExtraIds] = useState<number[]>(initialExtraIds);
-    const [gateway, setGateway] = useState<'sandbox' | 'stripe'>(stripeConfigured ? 'stripe' : 'sandbox');
+    const [gateway, setGateway] = useState<'sandbox' | 'stripe'>(
+        !sandboxAllowed || stripeConfigured ? 'stripe' : 'sandbox',
+    );
     const [submitting, setSubmitting] = useState(false);
 
     const activePkg = gig.packages.find((p) => p.tier === selectedTier) ?? gig.packages[0];
@@ -230,26 +239,28 @@ export default function OrderCheckout({ gig, initialTier, initialExtraIds, feeSc
                                     <CardTitle className="font-display text-lg">{gig.extras.length > 0 ? '3.' : '2.'} Payment Method</CardTitle>
                                 </CardHeader>
                                 <CardContent className="grid gap-3 sm:grid-cols-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => setGateway('sandbox')}
-                                        className={cn(
-                                            'flex flex-col gap-1.5 rounded-xl border p-4 text-left transition-colors',
-                                            gateway === 'sandbox'
-                                                ? 'border-brand-600 bg-brand-600/5 ring-brand-600/20 ring-2'
-                                                : 'border-border hover:bg-muted/50',
-                                        )}
-                                    >
-                                        <span className="flex items-center justify-between text-sm font-semibold">
-                                            <span className="inline-flex items-center gap-2">
-                                                <Sparkles className="text-brand-500 size-4" /> Mitlance Escrow Sandbox
+                                    {sandboxAllowed && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setGateway('sandbox')}
+                                            className={cn(
+                                                'flex flex-col gap-1.5 rounded-xl border p-4 text-left transition-colors',
+                                                gateway === 'sandbox'
+                                                    ? 'border-brand-600 bg-brand-600/5 ring-brand-600/20 ring-2'
+                                                    : 'border-border hover:bg-muted/50',
+                                            )}
+                                        >
+                                            <span className="flex items-center justify-between text-sm font-semibold">
+                                                <span className="inline-flex items-center gap-2">
+                                                    <Sparkles className="text-brand-500 size-4" /> Mitlance Escrow Sandbox
+                                                </span>
+                                                {gateway === 'sandbox' && <CheckCircle2 className="text-brand-600 size-4" />}
                                             </span>
-                                            {gateway === 'sandbox' && <CheckCircle2 className="text-brand-600 size-4" />}
-                                        </span>
-                                        <span className="text-muted-foreground text-xs">
-                                            Instant test payment funding our double-entry escrow ledger locally.
-                                        </span>
-                                    </button>
+                                            <span className="text-muted-foreground text-xs">
+                                                Instant test payment funding our double-entry escrow ledger locally.
+                                            </span>
+                                        </button>
+                                    )}
 
                                     <button
                                         type="button"
@@ -257,6 +268,7 @@ export default function OrderCheckout({ gig, initialTier, initialExtraIds, feeSc
                                         onClick={() => stripeConfigured && setGateway('stripe')}
                                         className={cn(
                                             'flex flex-col gap-1.5 rounded-xl border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+                                            !sandboxAllowed && 'sm:col-span-2',
                                             gateway === 'stripe'
                                                 ? 'border-brand-600 bg-brand-600/5 ring-brand-600/20 ring-2'
                                                 : 'border-border hover:bg-muted/50',
@@ -264,14 +276,14 @@ export default function OrderCheckout({ gig, initialTier, initialExtraIds, feeSc
                                     >
                                         <span className="flex items-center justify-between text-sm font-semibold">
                                             <span className="inline-flex items-center gap-2">
-                                                <CreditCard className="size-4" /> Stripe Card Checkout
+                                                <CreditCard className="size-4" /> Official Stripe Checkout
                                             </span>
                                             {gateway === 'stripe' && <CheckCircle2 className="text-brand-600 size-4" />}
                                         </span>
                                         <span className="text-muted-foreground text-xs">
                                             {stripeConfigured
-                                                ? 'Pay securely via Stripe Checkout (Visa, Mastercard, Apple Pay).'
-                                                : 'Set STRIPE_SECRET & STRIPE_WEBHOOK_SECRET in .env to enable live Stripe.'}
+                                                ? 'Pay securely via Stripe Hosted Checkout (Visa, Mastercard, Apple Pay, Google Pay).'
+                                                : 'Super Admin can activate live Stripe Checkout in Admin → Stripe & Payments.'}
                                         </span>
                                     </button>
                                 </CardContent>

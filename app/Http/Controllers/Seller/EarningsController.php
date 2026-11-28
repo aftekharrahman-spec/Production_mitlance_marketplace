@@ -13,6 +13,8 @@ use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Models\Withdrawal;
 use App\Services\EscrowLedgerService;
+use App\Services\Payments\PaymentGatewayManager;
+use App\Services\Payments\StripePaymentGateway;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,11 +22,16 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
+use Throwable;
 
 class EarningsController extends Controller
 {
-    public function index(Request $request, EscrowLedgerService $ledger): Response
-    {
+    public function index(
+        Request $request,
+        EscrowLedgerService $ledger,
+        PaymentGatewayManager $gateways,
+    ): Response {
         /** @var User $seller */
         $seller = $request->user();
 
@@ -39,10 +46,18 @@ class EarningsController extends Controller
             ->where('status', WithdrawalStatus::Paid->value)
             ->sum('net_payout_cents');
 
-        $payoutMethods = $seller->payoutMethods()
+        $payoutMethodModels = $seller->payoutMethods()
             ->orderByDesc('is_default')
             ->latest('id')
-            ->get()
+            ->get();
+
+        $stripeConnectMethod = $payoutMethodModels->first(
+            fn (PayoutMethod $pm): bool => $pm->type === PayoutMethodType::StripeConnect
+                && is_string($pm->details_encrypted['stripe_account_id'] ?? null)
+                && str_starts_with($pm->details_encrypted['stripe_account_id'], 'acct_'),
+        );
+
+        $payoutMethods = $payoutMethodModels
             ->map(fn (PayoutMethod $pm) => [
                 'id' => $pm->id,
                 'type' => $pm->type->value,
@@ -85,6 +100,13 @@ class EarningsController extends Controller
             ],
             'withdrawalRules' => PlatformSetting::withdrawalRules(),
             'kycApproved' => $seller->hasApprovedKyc(),
+            'stripeConnect' => [
+                'enabled' => $gateways->isConnectPayoutsEnabled(),
+                'is_live' => $gateways->isLiveMode(),
+                'has_account' => $stripeConnectMethod !== null,
+                'is_verified' => $stripeConnectMethod !== null && $stripeConnectMethod->is_verified,
+                'masked_account' => $stripeConnectMethod?->masked_account,
+            ],
             'clearanceSchedule' => $ledger->upcomingClearanceSchedule($seller->id)->values(),
             'payoutMethods' => $payoutMethods,
             'withdrawals' => collect($withdrawals->items())->map(fn (Withdrawal $w) => [
@@ -113,6 +135,120 @@ class EarningsController extends Controller
             ],
             'ledgerEntries' => $ledgerEntries,
         ]);
+    }
+
+    /**
+     * Launch official Stripe Connect Express Partner Onboarding so sellers can receive automated Stripe Transfers.
+     */
+    public function connectStripeExpress(
+        Request $request,
+        PaymentGatewayManager $gateways,
+        StripePaymentGateway $stripe,
+    ): HttpResponse|RedirectResponse {
+        if (! $gateways->isConnectPayoutsEnabled()) {
+            return redirect()
+                ->route('seller.earnings.index')
+                ->with('error', __('Stripe Connect Express payouts are not currently enabled by the platform administrator.'));
+        }
+
+        /** @var User $seller */
+        $seller = $request->user();
+
+        $existingMethod = $seller->payoutMethods()
+            ->where('type', PayoutMethodType::StripeConnect->value)
+            ->get()
+            ->first(fn (PayoutMethod $pm): bool => is_string($pm->details_encrypted['stripe_account_id'] ?? null)
+                && str_starts_with($pm->details_encrypted['stripe_account_id'], 'acct_'));
+
+        try {
+            if ($existingMethod !== null) {
+                $accountId = (string) $existingMethod->details_encrypted['stripe_account_id'];
+            } else {
+                $created = $stripe->createConnectExpressAccount($seller);
+                $accountId = $created['account_id'];
+                $masked = 'acct_••••'.substr($accountId, -4);
+
+                DB::transaction(function () use ($seller, $accountId, $masked, $created) {
+                    $hasDefault = $seller->payoutMethods()->where('is_default', true)->exists();
+                    $method = $seller->payoutMethods()->create([
+                        'type' => PayoutMethodType::StripeConnect,
+                        'label' => 'Stripe Connect Express (USD)',
+                        'currency' => 'USD',
+                        'masked_account' => $masked,
+                        'details_encrypted' => [
+                            'stripe_account_id' => $accountId,
+                            'identifier' => $accountId,
+                            'onboarding_type' => 'express',
+                        ],
+                        'is_default' => ! $hasDefault,
+                    ]);
+
+                    if ($created['payouts_enabled']) {
+                        $method->forceFill(['is_verified' => true])->save();
+                    }
+                });
+            }
+
+            $onboardingUrl = $stripe->createAccountOnboardingLink(
+                accountId: $accountId,
+                refreshUrl: route('seller.payout-methods.stripe.refresh'),
+                returnUrl: route('seller.payout-methods.stripe.return'),
+            );
+        } catch (Throwable $e) {
+            return redirect()
+                ->route('seller.earnings.index')
+                ->with('error', __('Unable to launch Stripe Connect onboarding: :msg', ['msg' => $e->getMessage()]));
+        }
+
+        return Inertia::location($onboardingUrl);
+    }
+
+    /**
+     * Server-to-server verification after seller returns from Stripe Connect Express onboarding.
+     */
+    public function stripeConnectReturn(
+        Request $request,
+        PaymentGatewayManager $gateways,
+        StripePaymentGateway $stripe,
+    ): RedirectResponse {
+        if (! $gateways->isStripeActive()) {
+            return redirect()->route('seller.earnings.index');
+        }
+
+        /** @var User $seller */
+        $seller = $request->user();
+
+        $method = $seller->payoutMethods()
+            ->where('type', PayoutMethodType::StripeConnect->value)
+            ->get()
+            ->first(fn (PayoutMethod $pm): bool => is_string($pm->details_encrypted['stripe_account_id'] ?? null)
+                && str_starts_with($pm->details_encrypted['stripe_account_id'], 'acct_'));
+
+        if (! $method) {
+            return redirect()->route('seller.earnings.index')->with('error', __('No Stripe Connect account found to verify.'));
+        }
+
+        $accountId = (string) $method->details_encrypted['stripe_account_id'];
+
+        try {
+            $account = $stripe->retrieveConnectAccount($accountId);
+        } catch (Throwable $e) {
+            return redirect()
+                ->route('seller.earnings.index')
+                ->with('error', __('Unable to verify your Stripe Connect status: :msg', ['msg' => $e->getMessage()]));
+        }
+
+        $method->forceFill(['is_verified' => $account['payouts_enabled']])->save();
+
+        if ($account['payouts_enabled']) {
+            return redirect()
+                ->route('seller.earnings.index')
+                ->with('success', __('Stripe Connect Express verified! Your account is now enabled for automated payouts.'));
+        }
+
+        return redirect()
+            ->route('seller.earnings.index')
+            ->with('info', __('Stripe Connect onboarding saved. Complete any remaining Stripe verification steps to enable automated payouts.'));
     }
 
     public function requestWithdrawal(Request $request, RequestWithdrawalAction $action): RedirectResponse
